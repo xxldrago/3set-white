@@ -4,6 +4,8 @@ import "package:dio/dio.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:mobile/core/ping/libbox_core.dart";
+import "package:mobile/core/vpn/captive_portal_probe.dart"
+    show CaptiveProbeResult, captiveProbeProvider;
 import "package:mobile/core/vpn/config_repository.dart";
 import "package:mobile/core/vpn/connection_notifier.dart";
 import "package:mobile/core/vpn/connection_state.dart";
@@ -226,6 +228,7 @@ void main() {
         vpnBridgeProvider.overrideWithValue(bridge),
         connectionToastProvider.overrideWithValue(toasts.add),
         connectionErrorLogProvider.overrideWithValue((_) {}),
+        captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
         connectionTransitionLogProvider.overrideWithValue(logs.add),
         restartBackoffProvider.overrideWithValue(backoff),
       ],
@@ -292,6 +295,7 @@ void main() {
         vpnBridgeProvider.overrideWithValue(bridge),
         connectionToastProvider.overrideWithValue(toasts.add),
         connectionErrorLogProvider.overrideWithValue((_) {}),
+        captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
         connectionTransitionLogProvider.overrideWithValue(logs.add),
         restartBackoffProvider.overrideWithValue(backoff),
       ],
@@ -354,6 +358,7 @@ void main() {
         vpnBridgeProvider.overrideWithValue(bridge),
         connectionToastProvider.overrideWithValue(toasts.add),
         connectionErrorLogProvider.overrideWithValue((_) {}),
+        captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
         connectionTransitionLogProvider.overrideWithValue(logs.add),
         restartBackoffProvider.overrideWithValue(backoff),
       ],
@@ -394,6 +399,7 @@ void main() {
         vpnBridgeProvider.overrideWithValue(bridge),
         connectionToastProvider.overrideWithValue(toasts.add),
         connectionErrorLogProvider.overrideWithValue((_) {}),
+        captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
         connectionTransitionLogProvider.overrideWithValue((_) {}),
         restartBackoffProvider.overrideWithValue(backoff),
       ],
@@ -437,6 +443,7 @@ void main() {
         vpnBridgeProvider.overrideWithValue(bridge),
         connectionToastProvider.overrideWithValue((_) {}),
         connectionErrorLogProvider.overrideWithValue((_) {}),
+        captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
         connectionTransitionLogProvider.overrideWithValue((_) {}),
         restartBackoffProvider.overrideWithValue(backoff),
       ],

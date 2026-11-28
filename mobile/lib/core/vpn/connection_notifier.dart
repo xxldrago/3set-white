@@ -17,6 +17,7 @@ import "../../features/servers/providers.dart"
         selectionProvider;
 import "../../features/servers/server.dart" show PoolTab;
 import "../../utils/logger.dart";
+import "captive_portal_probe.dart" show CaptiveProbeResult, captiveProbeProvider;
 import "config_repository.dart";
 import "connection_state.dart";
 import "error_mapping.dart";
@@ -65,6 +66,19 @@ final Provider<bool> connectionReconnectListenerProvider =
   ref.onDispose(subscription.cancel);
   return true;
 });
+
+/// Injectable D-15 debounce timer factory; overridden in unit tests so a
+/// cancelled reconnect timer can be asserted without waiting 500 ms.
+typedef ReconnectDebounceTimer = Timer Function(
+  Duration duration,
+  void Function() callback,
+);
+
+/// Seam for the network-change debounce timer (no timer waiting in tests).
+final Provider<ReconnectDebounceTimer> reconnectDebounceTimerProvider =
+    Provider<ReconnectDebounceTimer>(
+  (ref) => (duration, callback) => Timer(duration, callback),
+);
 
 /// Guarded connection FSM: pinging → connecting → connected, with `error`.
 class ConnectionNotifier extends Notifier<ConnectionState> {
@@ -118,7 +132,7 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
 
   /// Disconnects an active tunnel, awaiting stop before idle. Kill switch is
   /// always on, so the user is told traffic outside the VPN is blocked (D-12).
-  Future<void> disconnect() async {
+  Future<void> disconnect({bool notifyKillSwitch = true}) async {
     if (state.phase != ConnPhase.connected) return;
     ref.read(restartBackoffProvider).cancel();
     final generation = ++_generation;
@@ -126,9 +140,13 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     if (!await _awaitStop(generation)) return;
     if (generation != _generation) return;
     _transition(ConnPhase.idle, reason: "disconnected");
-    ref
-        .read(connectionToastProvider)
-        (errorToastFor(ErrorCode.killSwitchNotice));
+    // A captive-portal disconnect emits its own locked toast instead; showing
+    // the kill-switch notice too would produce two toasts for one event.
+    if (notifyKillSwitch) {
+      ref
+          .read(connectionToastProvider)
+          (errorToastFor(ErrorCode.killSwitchNotice));
+    }
   }
 
   /// Awaits the native stop; on failure stays in `error` (never a fake idle).
@@ -320,6 +338,46 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     );
     // A healthy session clears the restart failure count (D-18).
     ref.read(restartBackoffProvider).reset();
+    // D-02/D-03: run the real probe ONLY from this guarded tunnel-up generation.
+    // Never awaited — the portal branch owns its own disconnect/toast/retry and
+    // must not block the FSM that just reached `connected`.
+    unawaited(_probeCaptivePortal(generation));
+  }
+
+  /// Real generate_204 probe through the live tunnel (D-02/D-03).
+  ///
+  /// The generation and connected-phase guards repeat the tunnel-up checks so
+  /// a late/stale result can never touch a newer session. On a portal result
+  /// the D-15 debounce is cancelled first, the existing `disconnect()` path is
+  /// awaited to a real idle, and exactly one fixed toast with a real retry
+  /// callback is emitted. No auto-reconnect and no second disconnect path.
+  Future<void> _probeCaptivePortal(int generation) async {
+    try {
+      final result = await ref.read(captiveProbeProvider)();
+      if (generation != _generation || state.phase != ConnPhase.connected) {
+        return;
+      }
+      if (result != CaptiveProbeResult.portal) return;
+
+      // T-23-06: a queued 500 ms network-change reconnect must not race this
+      // disconnect; cancel it before touching the tunnel.
+      _reconnectDebounce?.cancel();
+      _reconnectDebounce = null;
+
+      // Reuse the native stop → idle path (kill switch untouched). The portal
+      // toast below replaces the redundant kill-switch notice.
+      await disconnect(notifyKillSwitch: false);
+
+      final toast = errorToastFor(ErrorCode.captivePortal);
+      ref.read(connectionToastProvider)(ErrorToast(
+        toast.message,
+        retry: true,
+        // IN-01: the snack-bar action re-runs the same failed connect.
+        action: () => unawaited(retryLastAction()),
+      ));
+    } on Object {
+      // Fail open: a probe failure never emits a toast or changes the FSM.
+    }
   }
 
   /// Maps a start failure to the next bounded retry, except for terminal auth
@@ -473,10 +531,13 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     if (state.phase != ConnPhase.connected) return;
 
     _reconnectDebounce?.cancel();
-    _reconnectDebounce = Timer(ConnectivityConfig.debounceDuration, () {
-      _reconnectDebounce = null;
-      unawaited(reconnect());
-    });
+    _reconnectDebounce = ref.read(reconnectDebounceTimerProvider)(
+      ConnectivityConfig.debounceDuration,
+      () {
+        _reconnectDebounce = null;
+        unawaited(reconnect());
+      },
+    );
   }
 
   /// Order-independent comparison of two full result sets.

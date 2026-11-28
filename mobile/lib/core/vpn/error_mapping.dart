@@ -29,7 +29,10 @@ enum ErrorCode {
   /// Network changed (reconnect toast; trigger wired in plan 06).
   networkChanged("network_changed"),
   /// Always-on kill switch notice (D-12).
-  killSwitchNotice("kill_switch_notice");
+  killSwitchNotice("kill_switch_notice"),
+  /// Captive Wi-Fi intercepted the tunnel probe (D-02/D-03); the FSM wraps
+  /// this fixed copy with a real «Повторить» action and disconnects to idle.
+  captivePortal("captive_portal");
 
   /// Creates a code with its stable wire value.
   const ErrorCode(this.wire);
@@ -89,6 +92,9 @@ ErrorToast errorToastFor(ErrorCode code) => switch (code) {
   ErrorCode.killSwitchNotice => const ErrorToast(
     "Kill switch: трафик вне VPN заблокирован",
   ),
+  // Locked D-02/D-03 copy. The retry flag/action are supplied by the guarded
+  // FSM branch (it owns the real retry callback), so no raw text is passed.
+  ErrorCode.captivePortal => const ErrorToast("Авторизуйтесь в Wi-Fi"),
 };
 
 /// Builds the only structured error-log payload allowed (D-19).

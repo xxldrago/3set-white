@@ -77,7 +77,7 @@ class FakeConnectionNotifier extends ConnectionNotifier {
   }
 
   @override
-  Future<void> disconnect() async {
+  Future<void> disconnect({bool notifyKillSwitch = true}) async {
     calls.add("disconnect");
   }
 }

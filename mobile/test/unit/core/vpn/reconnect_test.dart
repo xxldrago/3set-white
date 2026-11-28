@@ -10,6 +10,8 @@ import "package:mobile/core/db/app_database.dart";
 import "package:mobile/core/db/ping_cache_dao.dart";
 import "package:mobile/core/ping/libbox_core.dart";
 import "package:mobile/core/ping/ping_repository.dart";
+import "package:mobile/core/vpn/captive_portal_probe.dart"
+    show CaptiveProbeResult, captiveProbeProvider;
 import "package:mobile/core/vpn/config_repository.dart";
 import "package:mobile/core/vpn/connection_notifier.dart"
     show
@@ -147,6 +149,8 @@ ProviderContainer buildContainer(List<String> serverIds) {
       connectionTransitionLogProvider.overrideWithValue(logs.add),
       connectionToastProvider.overrideWithValue(toasts.add),
       connectionErrorLogProvider.overrideWithValue((_) {}),
+      // No real HTTP probe in unit tests (D-04); always report no portal.
+      captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
     ],
   );
 }

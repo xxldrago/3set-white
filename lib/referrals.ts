@@ -128,6 +128,8 @@ export interface ReferralSettings {
   userDays: number;
   /** Bonus days for the invited account (always days, first payment only). */
   inviteeDays: number;
+  /** Bonus days for the invited account when a PARTNER's link brought it. */
+  partnerInviteeDays: number;
   minWithdraw: number;
 }
 
@@ -138,6 +140,7 @@ const DEFAULTS: ReferralSettings = {
   userMode: "money",
   userDays: 5,
   inviteeDays: 5,
+  partnerInviteeDays: 5,
   minWithdraw: 500,
 };
 
@@ -148,6 +151,7 @@ const SETTING_KEYS = [
   "referral.userMode",
   "referral.userDays",
   "referral.inviteeDays",
+  "referral.partnerInviteeDays",
   "referral.minWithdraw",
 ] as const;
 
@@ -172,6 +176,7 @@ export async function getReferralSettings(): Promise<ReferralSettings> {
     userMode: mode === "days" ? "days" : "money",
     userDays: num("referral.userDays", DEFAULTS.userDays),
     inviteeDays: num("referral.inviteeDays", DEFAULTS.inviteeDays),
+    partnerInviteeDays: num("referral.partnerInviteeDays", DEFAULTS.partnerInviteeDays),
     minWithdraw: num("referral.minWithdraw", DEFAULTS.minWithdraw),
   };
 }
@@ -198,6 +203,12 @@ export async function setReferralSettings(
   }
   if (input.inviteeDays !== undefined) {
     entries.push(["referral.inviteeDays", String(Math.max(0, Math.floor(input.inviteeDays)))]);
+  }
+  if (input.partnerInviteeDays !== undefined) {
+    entries.push([
+      "referral.partnerInviteeDays",
+      String(Math.max(0, Math.floor(input.partnerInviteeDays))),
+    ]);
   }
   if (input.minWithdraw !== undefined) {
     entries.push(["referral.minWithdraw", String(Math.max(0, Math.floor(input.minWithdraw)))]);
@@ -715,8 +726,15 @@ export async function creditReferralForPaidOrder(
     });
     if (!inviteeCredited) {
       if (settings.userMode === "days") {
-        if (settings.inviteeDays > 0) {
-          await creditDays(userId, settings.inviteeDays, String(userId));
+        // The invitee bonus depends on WHOSE link brought them: a partner's
+        // link pays its own configured days, a regular client's link the
+        // base value. Admins tune both independently.
+        const inviteeDays =
+          inviterIsPartner || commissionedSubpartner
+            ? settings.partnerInviteeDays
+            : settings.inviteeDays;
+        if (inviteeDays > 0) {
+          await creditDays(userId, inviteeDays, String(userId));
         }
       } else if (settings.inviteeValue > 0) {
         await prisma.walletTx.create({

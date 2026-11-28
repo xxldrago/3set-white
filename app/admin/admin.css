@@ -1532,7 +1532,7 @@
 /* /admin/referrals — template-styled program console. Reuses the .anl-*
    cards, KPI, pills, tables and segments; adds program-specific blocks. */
 
-.ref-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ref-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 
 .anl-btn.primary {
   border-color: transparent;
@@ -1938,9 +1938,109 @@
 .ref-toast.warn .ref-toast-i { background: rgba(255, 209, 102, 0.16); color: var(--amber); }
 .ref-toast.err .ref-toast-i { background: rgba(255, 122, 107, 0.16); color: #ff7a6b; }
 
+/* ---------- invitee day rows / partner rows / matrix / journal ---------- */
+.ref-days { display: flex; flex-direction: column; gap: 9px; }
+.ref-srow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--adm-line);
+  border-radius: var(--r-md);
+  background: var(--adm-panel-2);
+  flex-wrap: wrap;
+  transition: 0.28s var(--ease);
+  animation: anl-in 0.4s var(--ease) both;
+}
+.ref-srow:hover { border-color: rgba(183, 255, 69, 0.28); background: var(--adm-panel-3); }
+.ref-srow-av {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 800;
+  background: rgba(183, 255, 69, 0.13);
+  color: var(--lime);
+  border: 1px solid rgba(183, 255, 69, 0.24);
+}
+.ref-srow-av.cy { background: rgba(99, 215, 200, 0.13); color: var(--cyan); border-color: rgba(99, 215, 200, 0.24); }
+.ref-srow-t { flex: 1; min-width: 150px; }
+.ref-srow-t b { display: block; font-size: 13px; font-weight: 800; }
+.ref-srow-t span { display: block; font-size: 11.2px; color: var(--adm-dim); font-weight: 600; }
+.ref-srow-ctl { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.ref-days-input { width: 84px; height: 38px; text-align: center; font-weight: 800; }
+.ref-days-unit { font-size: 11.5px; font-weight: 800; color: var(--adm-dim); }
+.ref-staff { display: flex; flex-direction: column; gap: 9px; }
+.ref-metrics { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ref-metric { display: flex; flex-direction: column; gap: 1px; min-width: 52px; }
+.ref-metric b { font-size: 12.8px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.ref-metric span { font-size: 9.6px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--adm-dim); font-weight: 800; }
+
+.ref-matrix-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--adm-line);
+  border-radius: var(--r-md);
+  background: rgba(0, 0, 0, 0.14);
+}
+table.ref-matrix { width: 100%; min-width: 380px; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+table.ref-matrix th,
+table.ref-matrix td { padding: 10px 12px; border-bottom: 1px solid var(--adm-line); text-align: center; }
+table.ref-matrix tbody tr:last-child td { border-bottom: none; }
+table.ref-matrix thead th {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--adm-dim);
+  font-weight: 800;
+  background: rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
+}
+table.ref-matrix th:first-child,
+table.ref-matrix td:first-child { text-align: left; color: var(--adm-muted); font-weight: 700; }
+table.ref-matrix td:not(:first-child) { color: var(--adm-fg); font-weight: 800; }
+table.ref-matrix tbody tr:hover td { background: rgba(183, 255, 69, 0.05); }
+
+.ref-tl { position: relative; padding-left: 22px; display: flex; flex-direction: column; gap: 14px; }
+.ref-tl::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: linear-gradient(180deg, rgba(183, 255, 69, 0.5), rgba(183, 255, 69, 0.05));
+}
+.ref-tl-i { position: relative; font-size: 12.6px; line-height: 1.5; color: var(--adm-muted); }
+.ref-tl-i::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 3px rgba(183, 255, 69, 0.16);
+}
+.ref-tl-i.days::before { background: var(--amber); box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.16); }
+.ref-tl-i.neg::before { background: var(--adm-dim); box-shadow: 0 0 0 3px rgba(233, 255, 214, 0.1); }
+.ref-tl-i b { color: var(--adm-fg); font-weight: 800; }
+.ref-tl-i em { font-style: normal; font-weight: 800; color: var(--lime); }
+.ref-tl-i span { display: block; font-size: 10.6px; color: var(--adm-dim); font-weight: 700; margin-top: 2px; }
+
 @media (max-width: 1400px) {
   .ref-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ref-funnel-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1140px) {
+  .ref-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .ref-metrics { gap: 10px; }
+  .ref-srow-ctl { width: 100%; }
 }
 @media (max-width: 1140px) {
   .ref-how { grid-template-columns: repeat(2, minmax(0, 1fr)); }

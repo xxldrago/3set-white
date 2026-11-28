@@ -10,12 +10,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
-  ArrowDownRight,
-  ArrowUpRight,
   CalendarDays,
   CreditCard,
   Link2,
-  MonitorSmartphone,
   MousePointerClick,
   TrendingUp,
   UserPlus,
@@ -129,6 +126,7 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
   const [minWithdraw, setMinWithdraw] = useState(String(settings.minWithdraw));
   const [userDays, setUserDays] = useState(String(settings.userDays));
   const [inviteeDays, setInviteeDays] = useState(String(settings.inviteeDays));
+  const [partnerInviteeDays, setPartnerInviteeDays] = useState(String(settings.partnerInviteeDays));
   const [saving, setSaving] = useState(false);
 
   const toast = useCallback((msg: string, kind: ToastKind = 'ok') => {
@@ -212,6 +210,7 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
       minWithdraw: Number(minWithdraw),
       userDays: Number(userDays),
       inviteeDays: Number(inviteeDays),
+      partnerInviteeDays: Number(partnerInviteeDays),
     };
     if (Object.values(nums).some((n) => !Number.isSafeInteger(n) || n < 0)) {
       toast('Поля должны быть целыми неотрицательными числами', 'err');
@@ -225,7 +224,7 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
       toast('Фикс. сумма: от 1 до 100 000 ₽', 'err');
       return;
     }
-    if (nums.userDays > 365 || nums.inviteeDays > 365) {
+    if (nums.userDays > 365 || nums.inviteeDays > 365 || nums.partnerInviteeDays > 365) {
       toast('Дней: 0–365', 'err');
       return;
     }
@@ -255,6 +254,7 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
     setMinWithdraw(String(settings.minWithdraw));
     setUserDays(String(settings.userDays));
     setInviteeDays(String(settings.inviteeDays));
+    setPartnerInviteeDays(String(settings.partnerInviteeDays));
     toast('Форма сброшена к сохранённым значениям', 'warn');
   };
 
@@ -331,6 +331,8 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
       ['settings', 'inviter_value', settings.inviterValue].join(';'),
       ['settings', 'invitee_value', settings.inviteeValue].join(';'),
       ['settings', 'min_withdraw', settings.minWithdraw].join(';'),
+      ['settings', 'invitee_days_client', settings.inviteeDays].join(';'),
+      ['settings', 'invitee_days_partner', settings.partnerInviteeDays].join(';'),
       ...partners.map((p) =>
         ['partner', p.id, p.name, p.code ?? '', p.clicks, p.regs, p.purchases, p.revenue, p.accrued, p.balance].join(';'),
       ),
@@ -355,7 +357,7 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
       'Правила реферальной программы 3set VPN:',
       '1. Награда начисляется после первой оплаты друга.',
       settings.userMode === 'days'
-        ? `2. Пользователи получают ${settings.userDays} дн., приглашённый — ${settings.inviteeDays} дн.`
+        ? `2. Пользователи получают ${settings.userDays} дн., приглашённый по ссылке клиента — ${settings.inviteeDays} дн., по ссылке партнёра — ${settings.partnerInviteeDays} дн.`
         : `2. Пользователи получают ${settings.inviterKind === 'percent' ? `${settings.inviterValue}%` : `${settings.inviterValue} ₽`} с оплаты.`,
       `3. Минимальный вывод — ${settings.minWithdraw} ₽.`,
       '4. Самоприведение и накрутки запрещены.',
@@ -398,6 +400,7 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
   const partnersWithPays = partners.filter((p) => p.purchases > 0).length;
   const accruedTotal = partners.reduce((sum, p) => sum + p.accrued, 0);
   const balancesTotal = partners.reduce((sum, p) => sum + p.balance, 0);
+  const moneyRateLabel = `${settings.inviterKind === 'percent' ? `${settings.inviterValue}%` : `${settings.inviterValue} ₽`}`;
 
   const rateLabel = (p: AdminReferralPartner) => {
     if (p.customReward !== null) {
@@ -429,15 +432,18 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
           <span className="anl-kick">Партнёрская программа · МСК</span>
           <h2>Рефералы</h2>
           <p>
-            Награда пригласившему и бонус приглашённому. Процент считается от оплаченной суммы заказа.
-            Партнёры получают деньгами, обычные пользователи — выбранной системой.
+            Награда пригласившему и бонус приглашённому. Партнёры получают деньги с каждой оплаты,
+            клиенты — дни подписки или деньги по выбранной системе.
           </p>
         </div>
         <div className="anl-head-side">
           <div className="anl-pills">
             <span className="anl-pill ok"><i />программа активна</span>
             <span className="anl-pill info">
-              <i />ставка: {settings.userMode === 'days' ? `${settings.userDays} дн. / ${settings.inviteeDays} дн.` : `${settings.inviterValue}${settings.inviterKind === 'percent' ? '%' : ' ₽'}`}
+              <i />
+              {settings.userMode === 'days'
+                ? `приглашённому: ${settings.partnerInviteeDays} / ${settings.inviteeDays} дн.`
+                : `бонус приглашённому: ${rub(settings.inviteeValue)}`}
             </span>
             {pending.length > 0 && (
               <span className="anl-pill warn"><i />{pending.length} заявка ждёт</span>
@@ -452,11 +458,11 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
 
       <nav className="anl-subnav" aria-label="Разделы страницы">
         {[
-          ['ref-settings', 'Настройки'],
+          ['ref-settings', 'Награды'],
+          ['ref-partners', 'Партнёры'],
           ['ref-requests', 'Заявки'],
           ['ref-funnel', 'Воронка'],
-          ['ref-partners', 'Партнёры'],
-          ['ref-accruals', 'Начисления'],
+          ['ref-accruals', 'Журнал'],
         ].map(([id, label]) => (
           <a key={id} href={`#${id}`}>{label}</a>
         ))}
@@ -468,10 +474,8 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
           <KpiCard icon={<UserPlus size={14} />} label="Регистраций" value={nf.format(stats.registrations)} sub={`конверсия ${pctOf(convClicks)} из кликов`} />
           <KpiCard icon={<CreditCard size={14} />} label="Покупок" value={nf.format(stats.purchases)} sub={`конверсия ${pctOf(convRegs)} из регистраций`} tone="cy" />
           <KpiCard icon={<TrendingUp size={14} />} label="Выручка рефералов" value={rub(stats.revenue)} sub="оборот приведённых клиентов" />
-          <KpiCard icon={<Users size={14} />} label="Партнёров" value={nf.format(partners.length)} sub={`${partnersWithPays} с оплатами`} />
-          <KpiCard icon={<Wallet size={14} />} label="Начислено партнёрам" value={rub(accruedTotal)} sub={`балансы к выводу ${rub(balancesTotal)}`} tone="am" />
-          <KpiCard icon={<Link2 size={14} />} label="Заявок на вывод" value={nf.format(pending.length)} sub={pendingSum > 0 ? `${rub(pendingSum)} к выплате` : 'очередь пуста'} />
-          <KpiCard icon={<MonitorSmartphone size={14} />} label="Устройств у рефералов" value={nf.format(stats.devices)} sub="подключено приведёнными" tone="cy" />
+          <KpiCard icon={<Users size={14} />} label="Участников" value={nf.format(partners.length)} sub={`${partnersWithPays} с оплатами`} />
+          <KpiCard icon={<Wallet size={14} />} label="Начислено" value={rub(accruedTotal)} sub={`балансы к выводу ${rub(balancesTotal)}`} tone="am" />
         </div>
 
         <div className="ref-how">
@@ -535,6 +539,61 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
               ))}
             </div>
 
+            <div className="ref-set">
+              <h4><span className="ref-dot" />Дни приглашённому</h4>
+              <div className="ref-days">
+                <div className="ref-srow">
+                  <span className="ref-srow-av cy">П</span>
+                  <span className="ref-srow-t">
+                    <b>Пришёл по ссылке партнёра</b>
+                    <span>бонусные дни после его первой оплаты</span>
+                  </span>
+                  <span className="ref-srow-ctl">
+                    <input
+                      className="ref-input ref-days-input"
+                      inputMode="numeric"
+                      aria-label="Дней приглашённому по партнёрской ссылке"
+                      value={partnerInviteeDays}
+                      onChange={(e) => setPartnerInviteeDays(e.target.value.replace(/\D/g, ''))}
+                      disabled={sys !== 'days'}
+                    />
+                    <span className="ref-days-unit">дн.</span>
+                  </span>
+                </div>
+                <div className="ref-srow">
+                  <span className="ref-srow-av">К</span>
+                  <span className="ref-srow-t">
+                    <b>Пришёл по ссылке клиента</b>
+                    <span>бонусные дни после его первой оплаты</span>
+                  </span>
+                  <span className="ref-srow-ctl">
+                    <input
+                      className="ref-input ref-days-input"
+                      inputMode="numeric"
+                      aria-label="Дней приглашённому по ссылке клиента"
+                      value={inviteeDays}
+                      onChange={(e) => setInviteeDays(e.target.value.replace(/\D/g, ''))}
+                      disabled={sys !== 'days'}
+                    />
+                    <span className="ref-days-unit">дн.</span>
+                  </span>
+                </div>
+              </div>
+              <div className="ref-preview">
+                {sys === 'days' ? (
+                  <>
+                    Друг партнёра получит <b>+{partnerInviteeDays || 0} дн.</b>, друг клиента — <b>+{inviteeDays || 0} дн.</b>
+                    {' '}после первой оплаты. Тип ссылки определяется по роли пригласившего.
+                  </>
+                ) : (
+                  <>
+                    В режиме «Деньги» приглашённый получает фиксированный бонус{' '}
+                    <b>{rub(Number(invitee) || 0)}</b>. Переключите систему на «Дни», чтобы начислять дни.
+                  </>
+                )}
+              </div>
+            </div>
+
             <div className={`ref-set${sys === 'money' ? '' : ' off'}`}>
               <h4><span className="ref-dot am" />Деньги (партнёры и money-режим)</h4>
               <div className="ref-form-2">
@@ -565,20 +624,17 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
             </div>
 
             <div className={`ref-set${sys === 'days' ? '' : ' off'}`}>
-              <h4><span className="ref-dot" />Дни (days-режим)</h4>
+              <h4><span className="ref-dot" />Дни пригласившему</h4>
               <div className="ref-form-2">
                 <label className="ref-field">
-                  <span>Дней пригласившему</span>
+                  <span>Дней пригласившему клиенту</span>
                   <input className="ref-input" inputMode="numeric" value={userDays} onChange={(e) => setUserDays(e.target.value.replace(/\D/g, ''))} disabled={sys === 'money'} />
                 </label>
                 <label className="ref-field">
-                  <span>Дней приглашённому</span>
-                  <input className="ref-input" inputMode="numeric" value={inviteeDays} onChange={(e) => setInviteeDays(e.target.value.replace(/\D/g, ''))} disabled={sys === 'money'} />
+                  <span>Минимальный вывод (₽)</span>
+                  <input className="ref-input" inputMode="numeric" value={minWithdraw} onChange={(e) => setMinWithdraw(e.target.value.replace(/\D/g, ''))} />
+                  <em>работает и в режиме «Дни»</em>
                 </label>
-              </div>
-              <div className="ref-preview">
-                Пользователь получит <b>+{userDays || 0} дн.</b> за друга, друг — <b>+{inviteeDays || 0} дн.</b> после первой оплаты.
-                Дни падают на баланс и продлевают любой ключ.
               </div>
             </div>
 
@@ -595,78 +651,134 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
             <div className="anl-card">
               <div className="anl-card-h">
                 <div>
-                  <span className="anl-kick">Предпросмотр</span>
-                  <h3 style={{ marginTop: 6 }}>Так видит пользователь</h3>
+                  <span className="anl-kick">Матрица</span>
+                  <h3 style={{ marginTop: 6 }}>Кто что получает</h3>
+                  <p>Значения из сохранённых настроек — именно так начисляет сервер.</p>
                 </div>
               </div>
-              <div className="ref-phone">
-                <div className="ref-phone-h">
-                  <span className="ref-phone-av">3S</span>
-                  <span><b>Реферальная программа</b><span>личный кабинет · 3set VPN</span></span>
-                </div>
-                <div className="ref-phone-bub">
-                  {sys === 'days' ? (
-                    <>Пригласите друга — и вы, и он получите по <b>+{inviteeDays || 0} дн.</b> подписки после его первой оплаты. Днями можно продлить любой ваш ключ.</>
-                  ) : (
-                    <>Приводите друзей: вы получаете <b>{kind === 'percent' ? `${inviter || 0}%` : rub(Number(inviter) || 0)}</b> с каждой оплаты, друг — <b>{Number(invitee) > 0 ? rub(Number(invitee)) : 'бонус дней'}</b>. Вывод от {rub(Number(minWithdraw) || 0)}.</>
-                  )}
-                </div>
-                <div className="ref-phone-cta">{sys === 'days' ? 'Скопировать ссылку' : 'Стать партнёром'}</div>
+              <div className="ref-matrix-wrap">
+                <table className="ref-matrix">
+                  <thead>
+                    <tr>
+                      <th>Награда</th>
+                      <th>Партнёр</th>
+                      <th>Клиент</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Дни приглашённому</td>
+                      <td>{sys === 'days' ? `${settings.partnerInviteeDays} дн.` : rub(settings.inviteeValue)}</td>
+                      <td>{sys === 'days' ? `${settings.inviteeDays} дн.` : rub(settings.inviteeValue)}</td>
+                    </tr>
+                    <tr>
+                      <td>Награда пригласившему</td>
+                      <td>{moneyRateLabel}</td>
+                      <td>{sys === 'days' ? `${settings.userDays} дн.` : moneyRateLabel}</td>
+                    </tr>
+                    <tr>
+                      <td>Когда начисляется</td>
+                      <td>каждая оплата</td>
+                      <td>первая оплата</td>
+                    </tr>
+                    <tr>
+                      <td>Вывод средств</td>
+                      <td>от {rub(settings.minWithdraw)}</td>
+                      <td>—</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
-              <p className="anl-hint">Текст обновляется при изменении настроек — пользователи увидят его в кабинете и в рассылках.</p>
             </div>
 
             <div className="anl-card">
               <div className="anl-card-h">
                 <div>
-                  <span className="anl-kick">Источники</span>
-                  <h3 style={{ marginTop: 6 }}>Откуда приходят регистрации</h3>
-                  <p>За последние 30 дней</p>
+                  <span className="anl-kick">Правила</span>
+                  <h3 style={{ marginTop: 6 }}>Политика программы</h3>
                 </div>
               </div>
-              <div className="anl-donut-wrap">
-                <div className="anl-donut">
-                  <svg viewBox="0 0 132 132" aria-hidden="true">
-                    <circle cx="66" cy="66" r="54" fill="none" stroke="rgba(255,255,255,.06)" strokeWidth="14" />
-                    {(() => {
-                      const total = Math.max(1, sourceTotal);
-                      const segments = [
-                        { value: initial.sources.referral, color: 'var(--lime)' },
-                        { value: initial.sources.promo, color: 'var(--cyan)' },
-                        { value: initial.sources.organic, color: 'var(--cream)' },
-                      ];
-                      const C = 2 * Math.PI * 54;
-                      let offset = 0;
-                      return segments.map((seg, i) => {
-                        const len = (seg.value / total) * C;
-                        const el = (
-                          <circle
-                            key={i}
-                            cx="66"
-                            cy="66"
-                            r="54"
-                            fill="none"
-                            stroke={seg.color}
-                            strokeWidth="14"
-                            strokeDasharray={`${len.toFixed(2)} ${(C - len).toFixed(2)}`}
-                            strokeDashoffset={(-offset).toFixed(2)}
-                          />
-                        );
-                        offset += len;
-                        return el;
-                      });
-                    })()}
-                  </svg>
-                  <div className="anl-donut-ct"><b>{nf.format(sourceTotal)}</b><span>регистр.</span></div>
-                </div>
-                <div className="anl-dlist">
-                  <div className="anl-dl"><i className="lime" /><span>Реферальные ссылки</span><b>{nf.format(initial.sources.referral)}</b></div>
-                  <div className="anl-dl"><i className="cy" /><span>Промокоды</span><b>{nf.format(initial.sources.promo)}</b></div>
-                  <div className="anl-dl"><i className="dim" /><span>Органика</span><b>{nf.format(initial.sources.organic)}</b></div>
-                </div>
-              </div>
+              <div className="anl-kv"><span>Награда</span><b>после первой оплаты друга</b></div>
+              <div className="anl-kv"><span>Партнёр: начисление</span><b>с каждой оплаты</b></div>
+              <div className="anl-kv"><span>Клиент: система</span><b>{settings.userMode === 'days' ? 'дни подписки' : 'деньги'}</b></div>
+              <div className="anl-kv"><span>Дни приглашённому</span><b>партнёр {settings.partnerInviteeDays} · клиент {settings.inviteeDays}</b></div>
+              <div className="anl-kv"><span>Самоприведение</span><b>запрещено</b></div>
+              <p className="anl-hint" style={{ margin: '10px 0 0' }}>
+                Дни падают на баланс аккаунта и продлевают любой ключ. Деньги выводятся от {rub(settings.minWithdraw)}.
+              </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="anl-sec" id="ref-partners">
+        <div className="anl-sec-head">
+          <div>
+            <span className="anl-kick">Участники</span>
+            <h2>Партнёры и их ставки</h2>
+          </div>
+          <div className="anl-tools">
+            <span className="anl-pill dim">участников: <b className="lime">{nf.format(partners.length)}</b></span>
+            <button type="button" className="anl-btn" onClick={exportCsv}>Экспорт</button>
+          </div>
+        </div>
+        <div className="anl-card">
+          {partners.length === 0 ? (
+            <div className="ref-empty">
+              <span className="ref-empty-ic"><Users size={22} /></span>
+              <b>Партнёров пока нет</b>
+              <p>Партнёр появляется здесь после первого клика по его ссылке, реферала или начисления.</p>
+            </div>
+          ) : (
+            <div className="ref-staff">
+              {partners.map((p) => (
+                <div className="ref-srow" key={p.id}>
+                  <span className="ref-srow-av cy">{p.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="ref-srow-t">
+                    <b>{p.name}</b>
+                    <span className="mono">#{p.id} · {p.contact} · {p.code ?? 'без кода'}</span>
+                  </span>
+                  <span className="ref-metrics">
+                    <span className="ref-metric"><b>{nf.format(p.clicks)}</b><span>клики</span></span>
+                    <span className="ref-metric"><b>{nf.format(p.regs)}</b><span>рег.</span></span>
+                    <span className="ref-metric"><b>{nf.format(p.purchases)}</b><span>оплаты</span></span>
+                    <span className="ref-metric"><b>{p.revenue > 0 ? rub(p.revenue) : '—'}</b><span>оборот</span></span>
+                    <span className="ref-metric"><b className="lime">{p.accrued > 0 ? rub(p.accrued) : '—'}</b><span>начислено</span></span>
+                    <span className="ref-metric"><b>{p.balance > 0 ? rub(p.balance) : '—'}</b><span>баланс</span></span>
+                  </span>
+                  <span className="ref-srow-ctl">
+                    <button
+                      type="button"
+                      className="anl-btn small"
+                      onClick={() => {
+                        const baseKind = p.customKind === 'percent' || p.customKind === 'fixed' ? p.customKind : settings.inviterKind;
+                        const baseValue = p.customReward ?? settings.inviterValue;
+                        setModal({
+                          title: `Ставка партнёра ${p.name}`,
+                          body: (
+                            <RateEditor
+                              initialKind={baseKind}
+                              initialValue={String(baseValue)}
+                              custom={p.customReward !== null}
+                              onSave={(nextKind, value) => void saveRate(p, nextKind, value)}
+                              onReset={() => void saveRate(p, 'fixed', null)}
+                            />
+                          ),
+                          actions: [],
+                        });
+                      }}
+                    >
+                      {rateLabel(p)}
+                    </button>
+                    <button type="button" className="ref-ibtn" title="Скопировать ссылку" onClick={() => void copyLink(p.code)}>
+                      <Link2 size={13} />
+                    </button>
+                    <Link className="ref-ibtn" href={`/admin/users/${p.id}`} title="Открыть профиль">→</Link>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -968,98 +1080,6 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
         </div>
       </section>
 
-      <section className="anl-sec" id="ref-partners">
-        <div className="anl-sec-head">
-          <div>
-            <span className="anl-kick">Партнёры</span>
-            <h2>Партнёрские аккаунты и ставки</h2>
-          </div>
-          <button type="button" className="anl-btn" onClick={exportCsv}>Экспорт</button>
-        </div>
-        <div className="anl-card">
-          {partners.length === 0 ? (
-            <div className="ref-empty">
-              <span className="ref-empty-ic"><Users size={22} /></span>
-              <b>Партнёров пока нет</b>
-              <p>Партнёр появляется здесь после первого клика по его ссылке, реферала или начисления.</p>
-            </div>
-          ) : (
-            <div className="anl-tbl-wrap">
-              <table className="anl-tbl ref-tbl wide">
-                <thead>
-                  <tr>
-                    <th>Партнёр</th>
-                    <th>Код / ссылка</th>
-                    <th className="num">Клики</th>
-                    <th className="num">Рег.</th>
-                    <th className="num">Оплаты</th>
-                    <th className="num">Оборот</th>
-                    <th className="num">Начислено</th>
-                    <th className="num">Баланс</th>
-                    <th style={{ textAlign: 'right' }}>Ставка</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {partners.map((p) => (
-                    <tr key={p.id}>
-                      <td>
-                        <span className="ref-who">
-                          <span className="ref-who-av cy">{p.name.slice(0, 1).toUpperCase()}</span>
-                          <span>
-                            <b>{p.name}</b>
-                            <span>{p.contact}</span>
-                          </span>
-                        </span>
-                      </td>
-                      <td>
-                        <span className="ref-code">{p.code ?? '—'}</span>
-                        <button type="button" className="ref-ibtn" title="Скопировать ссылку" onClick={() => void copyLink(p.code)}>
-                          <Link2 size={13} />
-                        </button>
-                      </td>
-                      <td className="num">{nf.format(p.clicks)}</td>
-                      <td className="num">{nf.format(p.regs)}</td>
-                      <td className="num">{nf.format(p.purchases)}</td>
-                      <td className="num">{p.revenue > 0 ? rub(p.revenue) : '—'}</td>
-                      <td className="num lime">{p.accrued > 0 ? rub(p.accrued) : '—'}</td>
-                      <td className="num">{p.balance > 0 ? rub(p.balance) : '—'}</td>
-                      <td>
-                        <div className="ref-acts">
-                          <button
-                            type="button"
-                            className="anl-btn small"
-                            onClick={() => {
-                              const baseKind = p.customKind === 'percent' || p.customKind === 'fixed' ? p.customKind : settings.inviterKind;
-                              const baseValue = p.customReward ?? settings.inviterValue;
-                              setModal({
-                                title: `Ставка партнёра ${p.name}`,
-                                body: (
-                                  <RateEditor
-                                    initialKind={baseKind}
-                                    initialValue={String(baseValue)}
-                                    custom={p.customReward !== null}
-                                    onSave={(nextKind, value) => void saveRate(p, nextKind, value)}
-                                    onReset={() => void saveRate(p, 'fixed', null)}
-                                  />
-                                ),
-                                actions: [],
-                              });
-                            }}
-                          >
-                            {rateLabel(p)}
-                          </button>
-                          <Link className="ref-ibtn" href={`/admin/users/${p.id}`} title="Открыть профиль">→</Link>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </section>
-
       <section className="anl-sec" id="ref-accruals">
         <div className="anl-sec-head">
           <div>
@@ -1072,29 +1092,27 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
           <div className="anl-card">
             <div className="anl-card-h">
               <div>
-                <h3>Последние начисления</h3>
-                <p>Деньги и дни по журналу wallet_tx</p>
+                <h3>Последние события</h3>
+                <p>Кто, сколько и когда получил — по журналу wallet_tx</p>
               </div>
             </div>
             {initial.accruals.length === 0 ? (
               <p className="anl-empty">Начислений ещё не было.</p>
             ) : (
-              <div className="anl-list">
+              <div className="ref-tl">
                 {initial.accruals.map((row) => {
                   const isDays = row.reason === 'referral_days';
                   const negative = row.amount < 0;
                   return (
-                    <div className="anl-row" key={row.id}>
-                      <span className={`ref-journal-ic${isDays ? ' days' : negative ? ' neg' : ''}`}>
-                        {isDays ? <CalendarDays size={15} /> : negative ? <ArrowDownRight size={15} /> : <ArrowUpRight size={15} />}
-                      </span>
-                      <span className="anl-row-t">
-                        <b>{row.userName}</b>
-                        <span>{REASON_LABEL[row.reason] ?? row.reason} · {fmtDateTime(row.createdAt)}</span>
-                      </span>
-                      <span className={`anl-num ${isDays ? 'lime' : negative ? 'dim' : 'lime'}`}>
-                        {isDays ? 'дни' : `${negative ? '−' : '+'}${rub(Math.abs(row.amount))}`}
-                      </span>
+                    <div className={`ref-tl-i${isDays ? ' days' : negative ? ' neg' : ''}`} key={row.id}>
+                      <b>{row.userName}</b>{' '}
+                      {REASON_LABEL[row.reason] ?? row.reason}{' '}
+                      <em>
+                        {isDays
+                          ? 'дни'
+                          : `${negative ? '−' : '+'}${rub(Math.abs(row.amount))}`}
+                      </em>
+                      <span>{fmtDateTime(row.createdAt)}</span>
                     </div>
                   );
                 })}
@@ -1102,37 +1120,89 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
             )}
           </div>
 
-          <div className="anl-card">
-            <div className="anl-card-h">
-              <div>
-                <h3>Награды по неделям</h3>
-                <p>Денежные начисления, 8 недель</p>
+          <div className="anl-col">
+            <div className="anl-card">
+              <div className="anl-card-h">
+                <div>
+                  <h3>Награды по неделям</h3>
+                  <p>Денежные начисления, 8 недель</p>
+                </div>
+              </div>
+              <svg className="anl-chart" viewBox="0 0 420 180" preserveAspectRatio="none" style={{ height: 180 }} role="img" aria-label="Денежные начисления по неделям">
+                {[0, 1, 2].map((k) => {
+                  const y = 14 + (140 * k) / 2;
+                  return <line key={k} x1={26} y1={y} x2={410} y2={y} className="anl-grid" />;
+                })}
+                {initial.weekly.map((week, i) => {
+                  const slotW = (420 - 26 - 10) / Math.max(1, initial.weekly.length);
+                  const cx = 26 + slotW * i + slotW / 2;
+                  const h = week.money > 0 ? Math.max(2, (week.money / maxWeekly) * 140) : 0;
+                  return (
+                    <g key={week.week}>
+                      {h > 0 && (
+                        <rect x={cx - 11} y={14 + 140 - h} width={22} height={h} rx={4} fill="var(--lime)">
+                          <title>{`${ddmm(week.week)} · ${rub(week.money)}`}</title>
+                        </rect>
+                      )}
+                      <text className="anl-axis" x={cx} y={172} textAnchor="middle">{ddmm(week.week)}</text>
+                    </g>
+                  );
+                })}
+              </svg>
+              <div className="anl-kv" style={{ marginTop: 12 }}><span>Начислено денег всего</span><b className="lime">{rub(accruedTotal)}</b></div>
+              <div className="anl-kv"><span>Дней на балансах пользователей</span><b>{nf.format(initial.totals.daysOnBalances)}</b></div>
+              <div className="anl-kv"><span>Средняя денежная награда</span><b>{rub(accruedTotal / Math.max(1, partners.filter((p) => p.accrued > 0).length))}</b></div>
+            </div>
+
+            <div className="anl-card">
+              <div className="anl-card-h">
+                <div>
+                  <h3>Источники регистраций</h3>
+                  <p>За последние 30 дней</p>
+                </div>
+              </div>
+              <div className="anl-donut-wrap">
+                <div className="anl-donut">
+                  <svg viewBox="0 0 132 132" aria-hidden="true">
+                    <circle cx="66" cy="66" r="54" fill="none" stroke="rgba(255,255,255,.06)" strokeWidth="14" />
+                    {(() => {
+                      const total = Math.max(1, sourceTotal);
+                      const segments = [
+                        { value: initial.sources.referral, color: 'var(--lime)' },
+                        { value: initial.sources.promo, color: 'var(--cyan)' },
+                        { value: initial.sources.organic, color: 'var(--cream)' },
+                      ];
+                      const C = 2 * Math.PI * 54;
+                      let offset = 0;
+                      return segments.map((seg, i) => {
+                        const len = (seg.value / total) * C;
+                        const el = (
+                          <circle
+                            key={i}
+                            cx="66"
+                            cy="66"
+                            r="54"
+                            fill="none"
+                            stroke={seg.color}
+                            strokeWidth="14"
+                            strokeDasharray={`${len.toFixed(2)} ${(C - len).toFixed(2)}`}
+                            strokeDashoffset={(-offset).toFixed(2)}
+                          />
+                        );
+                        offset += len;
+                        return el;
+                      });
+                    })()}
+                  </svg>
+                  <div className="anl-donut-ct"><b>{nf.format(sourceTotal)}</b><span>регистр.</span></div>
+                </div>
+                <div className="anl-dlist">
+                  <div className="anl-dl"><i className="lime" /><span>Реферальные ссылки</span><b>{nf.format(initial.sources.referral)}</b></div>
+                  <div className="anl-dl"><i className="cy" /><span>Промокоды</span><b>{nf.format(initial.sources.promo)}</b></div>
+                  <div className="anl-dl"><i className="dim" /><span>Органика</span><b>{nf.format(initial.sources.organic)}</b></div>
+                </div>
               </div>
             </div>
-            <svg className="anl-chart" viewBox="0 0 420 180" preserveAspectRatio="none" style={{ height: 180 }} role="img" aria-label="Денежные начисления по неделям">
-              {[0, 1, 2].map((k) => {
-                const y = 14 + (140 * k) / 2;
-                return <line key={k} x1={26} y1={y} x2={410} y2={y} className="anl-grid" />;
-              })}
-              {initial.weekly.map((week, i) => {
-                const slotW = (420 - 26 - 10) / Math.max(1, initial.weekly.length);
-                const cx = 26 + slotW * i + slotW / 2;
-                const h = week.money > 0 ? Math.max(2, (week.money / maxWeekly) * 140) : 0;
-                return (
-                  <g key={week.week}>
-                    {h > 0 && (
-                      <rect x={cx - 11} y={14 + 140 - h} width={22} height={h} rx={4} fill="var(--lime)">
-                        <title>{`${ddmm(week.week)} · ${rub(week.money)}`}</title>
-                      </rect>
-                    )}
-                    <text className="anl-axis" x={cx} y={172} textAnchor="middle">{ddmm(week.week)}</text>
-                  </g>
-                );
-              })}
-            </svg>
-            <div className="anl-kv" style={{ marginTop: 12 }}><span>Начислено денег всего</span><b className="lime">{rub(accruedTotal)}</b></div>
-            <div className="anl-kv"><span>Дней на балансах пользователей</span><b>{nf.format(initial.totals.daysOnBalances)}</b></div>
-            <div className="anl-kv"><span>Средняя денежная награда</span><b>{rub(accruedTotal / Math.max(1, partners.filter((p) => p.accrued > 0).length))}</b></div>
           </div>
         </div>
       </section>

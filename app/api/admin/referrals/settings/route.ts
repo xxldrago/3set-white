@@ -19,6 +19,7 @@ const bodySchema = z
     userMode: z.enum(["days", "money"]).optional(),
     userDays: z.number().min(0).max(3650).optional(),
     inviteeDays: z.number().min(0).max(3650).optional(),
+    partnerInviteeDays: z.number().min(0).max(3650).optional(),
     minWithdraw: z.number().min(0).max(100_000_000).optional(),
   })
   .strict();

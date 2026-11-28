@@ -33,7 +33,7 @@ Extracted actionable directives (authority equal to locked decisions):
 - **Single server / HTTPS:** `dash.3set.online`, Nginx TLS termination for webhooks. `[VERIFIED: AGENTS.md:40-58]`
 - **API discipline:** retry 429/502/503 with `Retry-After`; trial cannot renew/upgrade; permanent delete has no refund; branch on stable codes, never provider text. `[VERIFIED: AGENTS.md:38-51; lib/artemida.ts:8-12]`
 - **Config:** `.planning/config.json` has `commit_docs: true`, `workflow.nyquist_validation: true`, `workflow.security_enforcement: true`, `security_asvs_level: 1`, `human_verify_mode: "end-of-phase"`. `[VERIFIED: .planning/config.json]`
-- **Git hygiene:** branch `main...origin/main [ahead 178]` with ~44 modified unrelated files; commit **only** RESEARCH.md, never `git add -A`. `[VERIFIED: git status -sb, 2026-11-29]`
+- **Git hygiene:** at research start the branch was `ahead 178` with ~44 unrelated modified files; commit **only** RESEARCH.md, never `git add -A`. During research a concurrent process committed and pushed those unrelated edits as `526a42a`; the research commit `300b1d3` contains only this file and is `ahead 1` at handoff. `[VERIFIED: git status -sb / git log -1 --stat, 2026-11-29]`
 
 <phase_requirements>
 ## Phase Requirements
@@ -544,7 +544,7 @@ Fields limited to stable codes/durations — no config, token, link, or raw erro
 - **Decision:** add `CrashReporter` interface + no-op provider, emit `connect_success` at guarded tunnel-up and `payment_complete` at `PaymentOutcome.provisioned` `[VERIFIED: mobile/lib/core/payment/payment_flow.dart:19-29,304-305]`. Actual SDK install + init = **BLOCKED** behind DSN and `checkpoint:human-verify`. No Crashlytics without a new Firebase project.
 
 ### 8. Internal testing / metadata / version bump — **PARTIAL (source), BLOCKED (external)**
-- **Evidence:** `mobile/pubspec.yaml:7` → `version: 1.0.0+1`; `package.json:3` → `"version": "0.1.0"`; ROADMAP `[VERIFIED: .planning/ROADMAP.md:307-311]`; git `[VERIFIED: git status -sb]` → `main...origin/main [ahead 178]`.
+- **Evidence:** `mobile/pubspec.yaml:7` → `version: 1.0.0+1`; `package.json:3` → `"version": "0.1.0"`; ROADMAP `[VERIFIED: .planning/ROADMAP.md:307-311]`; git at handoff `[VERIFIED: git status -sb]` → `main...origin/main [ahead 1]` (research commit `300b1d3`, not yet pushed).
 - **Decision:** source-level — bump both to `2.0.0` (`2.0.0+1` for pubspec) and create local tag `mobile/v2.0.0`; add store metadata templates/privacy-manifest/data-safety drafts (no fabricated screenshots). **BLOCKED:** push to origin, five testers, real screenshots, Play/App Store submissions, privacy-manifest/data-safety sign-off, TestFlight build.
 
 ## Environment Availability
@@ -561,7 +561,7 @@ Fields limited to stable codes/durations — no config, token, link, or raw erro
 | App Store API key + distribution cert | 23.8 | ✗ | — | BLOCKED |
 | Apple packet-tunnel entitlement | iOS VPN/TestFlight | ✗ (not approved) | — | BLOCKED (D-07) |
 | Sentry DSN | 23.9 | ✗ | — | No-op `CrashReporter` provider |
-| `git push` to origin | 23.12 tag push | ✗ (ahead 178, no push performed) | — | Local tag only |
+| `git push` to origin | 23.12 tag push | ✗ (research commit `300b1d3` ahead 1, not pushed) | — | Local tag only |
 
 **Missing dependencies with no fallback:** store credentials, Apple entitlement, Sentry DSN, legal sign-off, live captive Wi-Fi / device UAT.
 **Missing dependencies with fallback:** crash reporting (no-op seam), CI (templates), Android build (CI runner after credentials).

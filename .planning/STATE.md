@@ -5,16 +5,16 @@ milestone_name: Мобильный клиент
 current_phase: 23
 current_phase_name: Hardening & Release
 status: executing
-stopped_at: Completed 23-01-PLAN.md
-last_updated: "2026-11-28T21:59:40.204Z"
+stopped_at: Completed 23-03-PLAN.md
+last_updated: "2026-11-28T22:08:17.615Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 23 execution started
-state_head: 9de15feea80b9699b35aa3942309b030d3365f98
+state_head: 8abc7d44a2fb71a6d34348ecb3aac1d75a3af5fd
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 39
-  completed_plans: 34
+  completed_plans: 35
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-25)
 ## Current Position
 
 Phase: 23 (Hardening & Release) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Ready to execute
 **Progress:** [░░░░░░░░░░] 0%
 Last activity: 2026-11-29 — Phase 23 execution started
@@ -159,6 +159,9 @@ None (flat mode)
 - [Phase 22-devices-settings-polish-5-days]: 22-05: raised AppTheme.dim to 0xFF829486 (5.42:1/5.00:1 on dark cards) and added computed WCAG AA assertions — Contrast rises with luminance on dark surfaces; the old token measured 4.24:1/3.92:1 and failed AA.
 - [Phase 22-devices-settings-polish-5-days]: 22-05: labelled icon-only header actions and excluded confetti/ring painters from semantics while keeping status labels announced — Screen-reader legibility without fake affordances; no token, link or provider text in labels.
 - [Phase 23]: Phase 23-01: D-01/D-02/D-03 confirmed 'proceed-locked' at the blocking decision checkpoint before any code — IPv4-only DNS 1.1.1.1/1.0.0.1 (not 1.0.1.1), backend sole config source, real generate_204 302->http probe, disconnect to idle with fixed RU toast and real Повторить callback, no auto-reconnect, always-on kill switch; no implementation file written by the gate
+- [Phase 23]: 23-03: battery permission is additive only — one stable-code channel method and a claim-before-await single-shot Dart guard; no tunnel/FSM/kill-switch or iOS background-mode change
+- [Phase 23]: 23-03: privacy link opens CONTEXT-locked https://3set.online/privacy via an injectable url_launcher seam with fixed Russian failure copy; tests never open a browser
+- [Phase 23]: 23-03: GPL-3.0 notice is source-only with a placeholder source-offer host; legal sign-off, page publication, store forms and device UAT remain BLOCKED
 
 ## Performance Metrics
 
@@ -198,9 +201,10 @@ None (flat mode)
 | Phase 22-devices-settings-polish-5-days P22-04 | 13min | 3 tasks | 9 files |
 | Phase 22-devices-settings-polish-5-days P05 | 11 min | 2 tasks | 7 files |
 | Phase 23-hardening-release-7-days P01 | 10 min | 2 tasks | 4 files |
+| Phase 23 P03 | 6 min | 3 tasks | 7 files |
 
 ## Session
 
-**Last session:** 2026-11-28T21:59:40.007Z
-**Stopped at:** Completed 23-01-PLAN.md
+**Last session:** 2026-11-28T22:08:09.494Z
+**Stopped at:** Completed 23-03-PLAN.md
 **Resume file:** None

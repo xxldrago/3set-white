@@ -24,11 +24,13 @@ export async function GET(): Promise<Response> {
       getReferralSummary(userId),
       getReferralSettings(),
     ]);
+    // `summary.inviteeDays` is role-aware (partner/sub-partner link vs a
+    // regular client's) and matches what creditReferralForPaidOrder pays, so
+    // it must not be overwritten with the flat `settings.inviteeDays`.
     return Response.json({
       ...summary,
       minWithdraw: settings.minWithdraw,
       userDays: settings.userDays,
-      inviteeDays: settings.inviteeDays,
     });
   } catch {
     logger.error({ route: "wallet", outcome: "summary_error" });

@@ -329,9 +329,7 @@ bot.action("menu:referrals", async (ctx) => {
           days: summary.bonusDays,
           inviterDays: settings.userMode === "days" ? settings.userDays : summary.myRate.value,
           inviterDaysLabel: settings.userMode === "days" ? "дней" : "дней",
-          inviteeDays: summary.isPartner
-            ? settings.partnerInviteeDays
-            : settings.inviteeDays,
+          inviteeDays: summary.inviteeDays,
           inviteeDaysLabel: "дней",
         }),
         { reply_markup: { inline_keyboard: withMenu([]) } },

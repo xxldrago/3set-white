@@ -223,6 +223,23 @@ export async function setReferralSettings(
   return getReferralSettings();
 }
 
+/**
+ * Days the invited side receives, resolved from WHO brought them: a partner's
+ * link (or a sub-partner commissioned by a partner) pays
+ * `partnerInviteeDays`, a regular client's link `inviteeDays`. The payout
+ * (creditReferralForPaidOrder) and every read-only display (bot panel) must
+ * call this helper, so the number shown is exactly the number credited.
+ */
+export function effectiveInviteeDays(
+  settings: Pick<ReferralSettings, "inviteeDays" | "partnerInviteeDays">,
+  inviterIsPartner: boolean,
+  inviterHasPartnerRate: boolean,
+): number {
+  return inviterIsPartner || inviterHasPartnerRate
+    ? settings.partnerInviteeDays
+    : settings.inviteeDays;
+}
+
 function randomCode(): string {
   const bytes = randomBytes(6);
   let suffix = "";
@@ -351,6 +368,11 @@ export interface ReferralSummary {
   /** What this account shares with its own referrals (null = global). */
   downline: RateView | null;
   isPartner: boolean;
+  /**
+   * Days an invited account actually receives when this account's link
+   * brought it — the same value creditReferralForPaidOrder pays out.
+   */
+  inviteeDays: number;
   userMode: "days" | "money";
 }
 
@@ -400,6 +422,11 @@ export async function getReferralSummary(userId: number): Promise<ReferralSummar
         ? { kind: me.subRateKind, value: me.subRateValue }
         : null,
     isPartner: partnerEarner,
+    inviteeDays: effectiveInviteeDays(
+      settings,
+      partnerEarner,
+      me?.partnerRateKind !== null && me?.partnerRateKind !== undefined,
+    ),
     userMode: settings.userMode,
   };
 }
@@ -728,11 +755,13 @@ export async function creditReferralForPaidOrder(
       if (settings.userMode === "days") {
         // The invitee bonus depends on WHOSE link brought them: a partner's
         // link pays its own configured days, a regular client's link the
-        // base value. Admins tune both independently.
-        const inviteeDays =
-          inviterIsPartner || commissionedSubpartner
-            ? settings.partnerInviteeDays
-            : settings.inviteeDays;
+        // base value. Admins tune both independently. Same helper the bot
+        // panel reads, so the shown number is the credited number.
+        const inviteeDays = effectiveInviteeDays(
+          settings,
+          inviterIsPartner,
+          commissionedSubpartner,
+        );
         if (inviteeDays > 0) {
           await creditDays(userId, inviteeDays, String(userId));
         }

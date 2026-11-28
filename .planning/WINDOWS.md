@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 39
+open_count: 40
 waived_count: 0
 fixed_count: 1
-total_count: 40
-last_updated: 2026-11-28T10:23:12.015Z
+total_count: 41
+last_updated: 2026-11-28T22:07:24.959Z
 ---
 
 # Broken Windows Ledger
@@ -55,6 +55,7 @@ last_updated: 2026-11-28T10:23:12.015Z
 | 38 | 22 | deviation | mobile/lib/core/settings/reset_demo.dart |  | Reset Demo clears the biometric-scoped secure-storage namespace in addition to TokenStore.clearAll and SecureStorage.clearAll so no biometric prompt can resurrect a session (Rule 2 correction) | open |  | 2026-11-28T10:09:23.030Z |  |
 | 39 | 22 | deviation | mobile/lib/features/profile/profile_sheet.dart | 52 | Profile settings section needed SingleChildScrollView to avoid RenderFlex overflow (22-03 Rule 1) | open |  | 2026-11-28T10:23:11.950Z |  |
 | 40 | 22 | deviation | mobile/test/widget/features/profile/reset_row_test.dart |  | Added reset-row widget test beyond the plan file list to prove zero-outbound acceptance (22-03 Rule 2) | open |  | 2026-11-28T10:23:12.015Z |  |
+| 41 | 23 | stub | mobile/LICENSES/GPL-3.0-NOTICE | 37 | GPL source-offer endpoint host is an intentional placeholder (https://<SOURCE-OFFER-HOST>/source-offer); owner must confirm/publish the real host — legal/external blocker, no fake live URL | open |  | 2026-11-28T22:07:24.959Z |  |
 
 ````json
 [
@@ -536,6 +537,18 @@ last_updated: 2026-11-28T10:23:12.015Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-11-28T10:23:12.015Z",
+    "resolved_at": null
+  },
+  {
+    "id": 41,
+    "kind": "stub",
+    "phase": "23",
+    "file": "mobile/LICENSES/GPL-3.0-NOTICE",
+    "line": 37,
+    "description": "GPL source-offer endpoint host is an intentional placeholder (https://<SOURCE-OFFER-HOST>/source-offer); owner must confirm/publish the real host — legal/external blocker, no fake live URL",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-11-28T22:07:24.959Z",
     "resolved_at": null
   }
 ]

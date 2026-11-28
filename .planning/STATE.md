@@ -5,16 +5,16 @@ milestone_name: Мобильный клиент
 current_phase: 23
 current_phase_name: Hardening & Release
 status: executing
-stopped_at: Completed 23-03-PLAN.md
-last_updated: "2026-11-28T22:08:17.615Z"
+stopped_at: Completed 23-05-PLAN.md
+last_updated: "2026-11-28T22:17:14.227Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 23 execution started
-state_head: 8abc7d44a2fb71a6d34348ecb3aac1d75a3af5fd
+state_head: 1e77bc4f009c354559d17a41020655df56434c11
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 39
-  completed_plans: 35
+  completed_plans: 36
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-25)
 ## Current Position
 
 Phase: 23 (Hardening & Release) — EXECUTING
-Plan: 3 of 6
+Plan: 4 of 6
 Status: Ready to execute
 **Progress:** [░░░░░░░░░░] 0%
 Last activity: 2026-11-29 — Phase 23 execution started
@@ -57,6 +57,7 @@ None (flat mode)
 - Phase 18 UAT: signed App Links/Universal Links (assetlinks fingerprint + AASA Team ID), biometric hardware
 - Mobile app hardcodes the production base URL (`dio_client.dart:23`, `auth_interceptor.dart:99`) — no non-prod target, so login/restart UAT cannot be exercised without creating production accounts
 - REQ-NOTIF-02 (FCM token registration) deferred by D-08: no Firebase project, credentials or backend token route exist; no fake token/route added. Requires owner decision before a future scoped task.
+- Phase 23-05: Play Console / App Store credentials, Android release signing and store form sign-off are external blockers; iOS TestFlight is additionally BLOCKED on the unapproved packet-tunnel entitlement (Phase 20 D-07). Source templates exist but no submission was performed.
 
 ## Next Actions
 
@@ -162,6 +163,10 @@ None (flat mode)
 - [Phase 23]: 23-03: battery permission is additive only — one stable-code channel method and a claim-before-await single-shot Dart guard; no tunnel/FSM/kill-switch or iOS background-mode change
 - [Phase 23]: 23-03: privacy link opens CONTEXT-locked https://3set.online/privacy via an injectable url_launcher seam with fixed Russian failure copy; tests never open a browser
 - [Phase 23]: 23-03: GPL-3.0 notice is source-only with a placeholder source-offer host; legal sign-off, page publication, store forms and device UAT remain BLOCKED
+- [Phase 23-hardening-release-7-days]: 23-05: All release artifacts are source-only templates with CI secret names only; no gem install, build, upload, tag or push was performed and every external acceptance stays BLOCKED
+- [Phase 23-hardening-release-7-days]: 23-05: fastlane pinned to exact stable 2.242.0 (RubyGems prerelease=false, Ruby >=3.2); pin is proposed and owner legitimacy review is still required before any install
+- [Phase 23-hardening-release-7-days]: 23-05: Android release still debug-signed, so the workflow fails via preflight instead of modifying build.gradle.kts; release signing is an owner-side prerequisite
+- [Phase 23-hardening-release-7-days]: 23-05: iOS workflow hard-gates on IOS_ENTITLEMENT_APPROVED for Phase 20 D-07; no entitlement workaround, fake build or UIBackgroundModes added
 
 ## Performance Metrics
 
@@ -202,9 +207,10 @@ None (flat mode)
 | Phase 22-devices-settings-polish-5-days P05 | 11 min | 2 tasks | 7 files |
 | Phase 23-hardening-release-7-days P01 | 10 min | 2 tasks | 4 files |
 | Phase 23 P03 | 6 min | 3 tasks | 7 files |
+| Phase 23-hardening-release-7-days P05 | 11 min | 3 tasks | 13 files |
 
 ## Session
 
-**Last session:** 2026-11-28T22:08:09.494Z
-**Stopped at:** Completed 23-03-PLAN.md
+**Last session:** 2026-11-28T22:17:14.019Z
+**Stopped at:** Completed 23-05-PLAN.md
 **Resume file:** None

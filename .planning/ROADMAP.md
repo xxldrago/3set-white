@@ -300,7 +300,7 @@ Plans:
 
 - [x] 23-01-PLAN.md — Blocking D-01/D-02/D-03 gate + IPv4-only DNS tracer: backend config, TS/Go vectors, iOS fallback; CheckConfig (23.3)
 - [x] 23-03-PLAN.md — Additive Android battery permission, real in-app privacy link, source-level GPL notice (23.4/23.5/23.6)
-- [ ] 23-05-PLAN.md — Source-only Android/iOS CI + fastlane + store metadata/privacy drafts; secret names only (23.7/23.8/23.11)
+- [x] 23-05-PLAN.md — Source-only Android/iOS CI + fastlane + store metadata/privacy drafts; secret names only (23.7/23.8/23.11)
 - [ ] 23-06-PLAN.md — Blocking version gate + synced 2.0.0 files with local-only tag + five-slot tester checklist (23.10/23.12)
 
 **Wave 2** *(blocked on Wave 1 completion)*

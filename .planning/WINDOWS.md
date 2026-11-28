@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 40
+open_count: 44
 waived_count: 0
 fixed_count: 1
-total_count: 41
-last_updated: 2026-11-28T22:07:24.959Z
+total_count: 45
+last_updated: 2026-11-28T22:17:21.409Z
 ---
 
 # Broken Windows Ledger
@@ -56,6 +56,10 @@ last_updated: 2026-11-28T22:07:24.959Z
 | 39 | 22 | deviation | mobile/lib/features/profile/profile_sheet.dart | 52 | Profile settings section needed SingleChildScrollView to avoid RenderFlex overflow (22-03 Rule 1) | open |  | 2026-11-28T10:23:11.950Z |  |
 | 40 | 22 | deviation | mobile/test/widget/features/profile/reset_row_test.dart |  | Added reset-row widget test beyond the plan file list to prove zero-outbound acceptance (22-03 Rule 2) | open |  | 2026-11-28T10:23:12.015Z |  |
 | 41 | 23 | stub | mobile/LICENSES/GPL-3.0-NOTICE | 37 | GPL source-offer endpoint host is an intentional placeholder (https://<SOURCE-OFFER-HOST>/source-offer); owner must confirm/publish the real host — legal/external blocker, no fake live URL | open |  | 2026-11-28T22:07:24.959Z |  |
+| 42 | 23 | unmet-truth | .github/workflows/android.yml | 1 | Play Internal upload is a source-only template; BLOCKED on owner service-account JSON, upload keystore and release signing | open |  | 2026-11-28T22:17:21.202Z |  |
+| 43 | 23 | unmet-truth | .github/workflows/ios.yml | 1 | TestFlight upload is a source-only template; BLOCKED on unapproved packet-tunnel entitlement (D-07) and App Store credentials | open |  | 2026-11-28T22:17:21.273Z |  |
+| 44 | 23 | unmet-truth | mobile/fastlane/metadata/android/data_safety.md | 1 | Data-safety draft awaiting owner/legal sign-off and Play Console form completion; no store approval asserted | open |  | 2026-11-28T22:17:21.341Z |  |
+| 45 | 23 | unmet-truth | mobile/ios/Runner/PrivacyInfo.xcprivacy | 3 | Privacy manifest draft awaiting owner verification of the final App Store privacy nutrition label | open |  | 2026-11-28T22:17:21.409Z |  |
 
 ````json
 [
@@ -549,6 +553,54 @@ last_updated: 2026-11-28T22:07:24.959Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-11-28T22:07:24.959Z",
+    "resolved_at": null
+  },
+  {
+    "id": 42,
+    "kind": "unmet-truth",
+    "phase": "23",
+    "file": ".github/workflows/android.yml",
+    "line": 1,
+    "description": "Play Internal upload is a source-only template; BLOCKED on owner service-account JSON, upload keystore and release signing",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-11-28T22:17:21.202Z",
+    "resolved_at": null
+  },
+  {
+    "id": 43,
+    "kind": "unmet-truth",
+    "phase": "23",
+    "file": ".github/workflows/ios.yml",
+    "line": 1,
+    "description": "TestFlight upload is a source-only template; BLOCKED on unapproved packet-tunnel entitlement (D-07) and App Store credentials",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-11-28T22:17:21.273Z",
+    "resolved_at": null
+  },
+  {
+    "id": 44,
+    "kind": "unmet-truth",
+    "phase": "23",
+    "file": "mobile/fastlane/metadata/android/data_safety.md",
+    "line": 1,
+    "description": "Data-safety draft awaiting owner/legal sign-off and Play Console form completion; no store approval asserted",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-11-28T22:17:21.341Z",
+    "resolved_at": null
+  },
+  {
+    "id": 45,
+    "kind": "unmet-truth",
+    "phase": "23",
+    "file": "mobile/ios/Runner/PrivacyInfo.xcprivacy",
+    "line": 3,
+    "description": "Privacy manifest draft awaiting owner verification of the final App Store privacy nutrition label",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-11-28T22:17:21.409Z",
     "resolved_at": null
   }
 ]

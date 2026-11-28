@@ -6,6 +6,24 @@ import 'package:mobile/core/auth/auth_state.dart';
 import 'package:mobile/features/auth/providers.dart';
 import 'package:mobile/features/auth/widgets/auth_form.dart';
 import 'package:mobile/features/auth/widgets/error_toast.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// 23.5 / T-23-10: the one published privacy URL. Fixed by CONTEXT; the nginx
+/// rewrite already serves it. Never assembled from user input.
+const String privacyPolicyUrl = 'https://3set.online/privacy';
+
+/// Fixed failure copy — a raw exception or platform message is never rendered.
+const String privacyLaunchErrorText =
+    'Не удалось открыть политику конфиденциальности.';
+
+/// Injectable launcher seam so widget tests never open a real browser.
+typedef PrivacyUrlLauncher = Future<bool> Function(Uri uri);
+
+/// Production launcher over the already-declared `url_launcher` dependency.
+final Provider<PrivacyUrlLauncher> privacyUrlLauncherProvider =
+    Provider<PrivacyUrlLauncher>((ref) {
+  return (Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
+});
 
 /// Registration screen with email/password.
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -55,6 +73,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   void _navigateToLogin() {
     context.go('/auth');
+  }
+
+  /// 23.5 / T-23-10: open the fixed published URL through the injectable seam.
+  /// On failure only fixed Russian copy is shown — never the raw exception.
+  Future<void> _openPrivacy() async {
+    final uri = Uri.parse(privacyPolicyUrl);
+    try {
+      final launched = await ref.read(privacyUrlLauncherProvider)(uri);
+      if (!launched && mounted) {
+        showErrorToast(context, privacyLaunchErrorText);
+      }
+    } catch (_) {
+      if (mounted) {
+        showErrorToast(context, privacyLaunchErrorText);
+      }
+    }
   }
 
   @override
@@ -133,13 +167,30 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                   const SizedBox(height: 24),
 
-                  // Terms and privacy (stub)
-                  Text(
-                    'Регистрируясь, вы соглашаетесь с условиями использования и политикой конфиденциальности.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    textAlign: TextAlign.center,
+                  // 23.5 / T-23-10: real tappable privacy link. The stub
+                  // sentence is gone; only the fixed published URL is opened.
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'Нажимая «Зарегистрироваться», вы принимаете ',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      InkWell(
+                        onTap: _openPrivacy,
+                        child: Text(
+                          'политику конфиденциальности',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppTheme.teal,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

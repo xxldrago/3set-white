@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 44
+open_count: 46
 waived_count: 0
 fixed_count: 1
-total_count: 45
-last_updated: 2026-11-28T22:17:21.409Z
+total_count: 47
+last_updated: 2026-11-28T22:24:16.791Z
 ---
 
 # Broken Windows Ledger
@@ -60,6 +60,8 @@ last_updated: 2026-11-28T22:17:21.409Z
 | 43 | 23 | unmet-truth | .github/workflows/ios.yml | 1 | TestFlight upload is a source-only template; BLOCKED on unapproved packet-tunnel entitlement (D-07) and App Store credentials | open |  | 2026-11-28T22:17:21.273Z |  |
 | 44 | 23 | unmet-truth | mobile/fastlane/metadata/android/data_safety.md | 1 | Data-safety draft awaiting owner/legal sign-off and Play Console form completion; no store approval asserted | open |  | 2026-11-28T22:17:21.341Z |  |
 | 45 | 23 | unmet-truth | mobile/ios/Runner/PrivacyInfo.xcprivacy | 3 | Privacy manifest draft awaiting owner verification of the final App Store privacy nutrition label | open |  | 2026-11-28T22:17:21.409Z |  |
+| 46 | 23 | unmet-truth | mobile/pubspec.yaml |  | 23-06: local tag mobile/v2.0.0 created, but branch/tag push is BLOCKED on owner authorization (branch ahead of origin by 6; origin untouched) | open |  | 2026-11-28T22:24:16.724Z |  |
+| 47 | 23 | unmet-truth | .planning/phases/23-hardening-release-7-days/23-TESTERS-CHECKLIST.md |  | 23-06: five tester slots (3 Android / 2 iOS) intentionally unfilled; recruitment, distribution and feedback BLOCKED on owner access; no results fabricated | open |  | 2026-11-28T22:24:16.791Z |  |
 
 ````json
 [
@@ -601,6 +603,30 @@ last_updated: 2026-11-28T22:17:21.409Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-11-28T22:17:21.409Z",
+    "resolved_at": null
+  },
+  {
+    "id": 46,
+    "kind": "unmet-truth",
+    "phase": "23",
+    "file": "mobile/pubspec.yaml",
+    "line": null,
+    "description": "23-06: local tag mobile/v2.0.0 created, but branch/tag push is BLOCKED on owner authorization (branch ahead of origin by 6; origin untouched)",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-11-28T22:24:16.724Z",
+    "resolved_at": null
+  },
+  {
+    "id": 47,
+    "kind": "unmet-truth",
+    "phase": "23",
+    "file": ".planning/phases/23-hardening-release-7-days/23-TESTERS-CHECKLIST.md",
+    "line": null,
+    "description": "23-06: five tester slots (3 Android / 2 iOS) intentionally unfilled; recruitment, distribution and feedback BLOCKED on owner access; no results fabricated",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-11-28T22:24:16.791Z",
     "resolved_at": null
   }
 ]

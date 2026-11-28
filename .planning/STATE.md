@@ -5,16 +5,16 @@ milestone_name: Мобильный клиент
 current_phase: 23
 current_phase_name: Hardening & Release
 status: executing
-stopped_at: Completed 23-05-PLAN.md
-last_updated: "2026-11-28T22:17:14.227Z"
+stopped_at: Completed 23-06-PLAN.md
+last_updated: "2026-11-28T22:23:33.438Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 23 execution started
-state_head: 1e77bc4f009c354559d17a41020655df56434c11
+state_head: 4656754a858926655705795a002a01aec320fc9c
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 39
-  completed_plans: 36
+  completed_plans: 37
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-25)
 ## Current Position
 
 Phase: 23 (Hardening & Release) — EXECUTING
-Plan: 4 of 6
+Plan: 5 of 6
 Status: Ready to execute
 **Progress:** [░░░░░░░░░░] 0%
 Last activity: 2026-11-29 — Phase 23 execution started
@@ -58,6 +58,8 @@ None (flat mode)
 - Mobile app hardcodes the production base URL (`dio_client.dart:23`, `auth_interceptor.dart:99`) — no non-prod target, so login/restart UAT cannot be exercised without creating production accounts
 - REQ-NOTIF-02 (FCM token registration) deferred by D-08: no Firebase project, credentials or backend token route exist; no fake token/route added. Requires owner decision before a future scoped task.
 - Phase 23-05: Play Console / App Store credentials, Android release signing and store form sign-off are external blockers; iOS TestFlight is additionally BLOCKED on the unapproved packet-tunnel entitlement (Phase 20 D-07). Source templates exist but no submission was performed.
+- 23-06: git push of branch/tag mobile/v2.0.0 is BLOCKED on owner authorization; branch ahead of origin by 6, origin untouched.
+- 23-06: five real testers (3 Android, 2 iOS) and store/TestFlight distribution remain BLOCKED on owner access; checklist slots unfilled and no results fabricated.
 
 ## Next Actions
 
@@ -167,6 +169,7 @@ None (flat mode)
 - [Phase 23-hardening-release-7-days]: 23-05: fastlane pinned to exact stable 2.242.0 (RubyGems prerelease=false, Ruby >=3.2); pin is proposed and owner legitimacy review is still required before any install
 - [Phase 23-hardening-release-7-days]: 23-05: Android release still debug-signed, so the workflow fails via preflight instead of modifying build.gradle.kts; release signing is an owner-side prerequisite
 - [Phase 23-hardening-release-7-days]: 23-05: iOS workflow hard-gates on IOS_ENTITLEMENT_APPROVED for Phase 20 D-07; no entitlement workaround, fake build or UIBackgroundModes added
+- [Phase 23]: 23-06: owner approved release 2.0.0 (pubspec 2.0.0+1, package.json 2.0.0) with a LOCAL-ONLY tag mobile/v2.0.0 and no push — Blocking Task 1 decision gate resolved by owner before any file or tag change; branch is ahead of origin and push authorization was absent, so only a local tag was created.
 
 ## Performance Metrics
 
@@ -208,9 +211,10 @@ None (flat mode)
 | Phase 23-hardening-release-7-days P01 | 10 min | 2 tasks | 4 files |
 | Phase 23 P03 | 6 min | 3 tasks | 7 files |
 | Phase 23-hardening-release-7-days P05 | 11 min | 3 tasks | 13 files |
+| Phase 23-hardening-release-7-days P06 | 1min | 3 tasks | 3 files |
 
 ## Session
 
-**Last session:** 2026-11-28T22:17:14.019Z
-**Stopped at:** Completed 23-05-PLAN.md
+**Last session:** 2026-11-28T22:23:32.694Z
+**Stopped at:** Completed 23-06-PLAN.md
 **Resume file:** None

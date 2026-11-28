@@ -5,16 +5,16 @@ milestone_name: Мобильный клиент
 current_phase: 23
 current_phase_name: Hardening & Release
 status: executing
-stopped_at: Phase 23 context gathered
-last_updated: "2026-11-28T21:53:06.017Z"
-last_activity: 2026-11-28
-last_activity_desc: Phase 22 execution started
-state_head: 15522cb8d5f42e2f723e7caa3a33ffbf9823fcbb
+stopped_at: Completed 23-01-PLAN.md
+last_updated: "2026-11-28T21:59:40.204Z"
+last_activity: 2026-11-29
+last_activity_desc: Phase 23 execution started
+state_head: 9de15feea80b9699b35aa3942309b030d3365f98
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 39
-  completed_plans: 33
+  completed_plans: 34
   percent: 0
 ---
 
@@ -25,15 +25,15 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-25)
 
 **Core value:** Пользователь за пару кликов покупает или продлевает VPN-подписку через бота или кабинет и сразу получает рабочую ссылку подписки.
-**Current focus:** Phase 22 — Devices, Settings & Polish
+**Current focus:** Phase 23 — Hardening & Release
 
 ## Current Position
 
-Phase: 23 (Hardening & Release) — READY TO EXECUTE
-Plan: 5 of 5
+Phase: 23 (Hardening & Release) — EXECUTING
+Plan: 2 of 6
 Status: Ready to execute
 **Progress:** [░░░░░░░░░░] 0%
-Last activity: 2026-11-28 — Phase 22 execution started
+Last activity: 2026-11-29 — Phase 23 execution started
 
 ## Per-Milestone Progress
 
@@ -158,6 +158,7 @@ None (flat mode)
 - [Phase 22-devices-settings-polish-5-days]: 22-05: removed the 0.8-1.3 text-scale clamp via AppTextScalePolicy so 200% platform text renders at 200% — Accessibility must honor real system text settings; a forced MediaQuery test proves the resolved scale.
 - [Phase 22-devices-settings-polish-5-days]: 22-05: raised AppTheme.dim to 0xFF829486 (5.42:1/5.00:1 on dark cards) and added computed WCAG AA assertions — Contrast rises with luminance on dark surfaces; the old token measured 4.24:1/3.92:1 and failed AA.
 - [Phase 22-devices-settings-polish-5-days]: 22-05: labelled icon-only header actions and excluded confetti/ring painters from semantics while keeping status labels announced — Screen-reader legibility without fake affordances; no token, link or provider text in labels.
+- [Phase 23]: Phase 23-01: D-01/D-02/D-03 confirmed 'proceed-locked' at the blocking decision checkpoint before any code — IPv4-only DNS 1.1.1.1/1.0.0.1 (not 1.0.1.1), backend sole config source, real generate_204 302->http probe, disconnect to idle with fixed RU toast and real Повторить callback, no auto-reconnect, always-on kill switch; no implementation file written by the gate
 
 ## Performance Metrics
 
@@ -196,9 +197,10 @@ None (flat mode)
 | Phase 22-devices-settings-polish-5-days P03 | 9 min 47s | 2 tasks | 13 files |
 | Phase 22-devices-settings-polish-5-days P22-04 | 13min | 3 tasks | 9 files |
 | Phase 22-devices-settings-polish-5-days P05 | 11 min | 2 tasks | 7 files |
+| Phase 23-hardening-release-7-days P01 | 10 min | 2 tasks | 4 files |
 
 ## Session
 
-**Last session:** 2026-11-28T21:25:51.198Z
-**Stopped at:** Phase 23 context gathered
-**Resume file:** .planning/phases/23-hardening-release-7-days/23-CONTEXT.md
+**Last session:** 2026-11-28T21:59:40.007Z
+**Stopped at:** Completed 23-01-PLAN.md
+**Resume file:** None

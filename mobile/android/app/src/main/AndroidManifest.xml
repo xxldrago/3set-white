@@ -11,6 +11,12 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- 23.4 / T-23-09: additive battery-optimization exemption request. The
+         VPN/FGS service block below is unchanged; this permission only lets
+         the app ask the user (via one stable-code channel method) to exempt
+         the app from Doze so the tunnel stays alive in the background. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <application
         android:label="mobile"
         android:name="${applicationName}"

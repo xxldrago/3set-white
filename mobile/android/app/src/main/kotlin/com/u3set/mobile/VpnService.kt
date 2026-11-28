@@ -2,8 +2,11 @@ package com.u3set.mobile
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
+import android.os.PowerManager
+import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -187,6 +190,12 @@ object VpnMethodChannel {
     private const val ERROR_PERMISSION = "permission_denied"
     private const val ERROR_NO_CONTEXT = "unavailable"
 
+    // 23.4 / T-23-09: only these stable result codes cross the channel for the
+    // additive battery request — never an fd, config, token, package text or
+    // raw platform message.
+    private const val BATTERY_GRANTED = "granted"
+    private const val BATTERY_REQUESTED = "requested"
+
     private var channel: MethodChannel? = null
     private var appContext: Context? = null
     private var pendingStart: MethodChannel.Result? = null
@@ -213,6 +222,7 @@ object VpnMethodChannel {
             "start" -> start(result)
             "stop" -> stop(result)
             "protect" -> protect(call, result)
+            "requestIgnoreBatteryOptimizations" -> requestIgnoreBatteryOptimizations(result)
             else -> result.notImplemented()
         }
     }
@@ -258,6 +268,43 @@ object VpnMethodChannel {
             context.stopService(Intent(context, VpnForegroundService::class.java))
         }
         result.success(null)
+    }
+
+    /**
+     * 23.4 / T-23-09: additive OS battery-exemption request on the existing
+     * channel. Uses the application context and returns ONLY a stable result
+     * code — never an fd, config, token, package text or raw platform message.
+     * The Dart requester owns the single-shot guard so dialogs cannot stack;
+     * tunnel, FSM and always-on kill-switch behaviour is unchanged.
+     */
+    private fun requestIgnoreBatteryOptimizations(result: MethodChannel.Result) {
+        val context = appContext
+        if (context == null) {
+            result.success(ERROR_NO_CONTEXT)
+            return
+        }
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        if (powerManager == null) {
+            result.success(ERROR_NO_CONTEXT)
+            return
+        }
+        val packageName = context.packageName
+        if (powerManager.isIgnoringBatteryOptimizations(packageName)) {
+            result.success(BATTERY_GRANTED)
+            return
+        }
+        try {
+            // Application context needs NEW_TASK to launch the OS dialog.
+            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                .setData(Uri.parse("package:$packageName"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            result.success(BATTERY_REQUESTED)
+        } catch (_: Exception) {
+            // No resolver / non-activity context: fail closed with a stable
+            // code, never the exception's raw platform text.
+            result.success(ERROR_NO_CONTEXT)
+        }
     }
 
     private fun protect(call: MethodCall, result: MethodChannel.Result) {

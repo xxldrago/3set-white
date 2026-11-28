@@ -1,0 +1,16 @@
+# frozen_string_literal: true
+#
+# SOURCE-ONLY TEMPLATE — EXECUTION BLOCKED
+# ---------------------------------------------------------------------------
+# fastlane 2.242.0 is an exact pinned proposed stable version (RubyGems:
+# prerelease=false, requires Ruby >= 3.2). No package-legitimacy approval or
+# `gem install` was performed by the plan that created this template; the owner
+# must review the gem and configure CI secrets before any release job runs.
+# No credential value or signing material is present in this file.
+# ---------------------------------------------------------------------------
+
+source "https://rubygems.org"
+
+ruby ">= 3.2.0"
+
+gem "fastlane", "2.242.0"

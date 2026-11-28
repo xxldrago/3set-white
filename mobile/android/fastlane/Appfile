@@ -1,0 +1,12 @@
+# frozen_string_literal: true
+#
+# SOURCE-ONLY TEMPLATE — EXECUTION BLOCKED
+# ---------------------------------------------------------------------------
+# No credential value, service-account JSON, keystore or key material is stored
+# here. The application id is public metadata already present in
+# mobile/android/app/build.gradle.kts. Credentials come only from CI encrypted
+# secrets mapped to environment variables by .github/workflows/android.yml.
+# Execution stays BLOCKED on owner-supplied credentials and release signing.
+# ---------------------------------------------------------------------------
+
+app_identifier(ENV["PLAY_STORE_PACKAGE_NAME"] || "com.u3set.mobile")

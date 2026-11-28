@@ -1,0 +1,54 @@
+# frozen_string_literal: true
+#
+# SOURCE-ONLY TEMPLATE — EXECUTION BLOCKED
+# ---------------------------------------------------------------------------
+# This lane is a reviewable release-engineering template. It performs no upload
+# until the owner supplies Play Console credentials and an upload keystore via
+# GitHub Actions encrypted secrets. No secret value, key material or fabricated
+# upload result lives in this file. All inputs arrive as environment variables
+# mapped from `secrets.*` in .github/workflows/android.yml; nothing is logged.
+#
+# This plan did NOT run `gem install`, `bundle exec`, a build, or an upload.
+# Play Internal availability stays BLOCKED on owner credentials and signing.
+# ---------------------------------------------------------------------------
+
+default_platform(:android)
+
+platform :android do
+  desc "Upload the release AAB to the Play Internal track (BLOCKED until owner credentials exist)"
+  lane :internal do
+    json_key_path = ENV["PLAY_STORE_JSON_PATH"]
+    aab_path = ENV["ANDROID_AAB_PATH"]
+    package_name = ENV["PLAY_STORE_PACKAGE_NAME"] || "com.u3set.mobile"
+
+    missing = []
+    missing << "PLAY_STORE_JSON_PATH" if json_key_path.nil? || json_key_path.empty?
+    missing << "ANDROID_AAB_PATH" if aab_path.nil? || aab_path.empty?
+    missing << "PLAY_STORE_PACKAGE_NAME" if package_name.empty?
+
+    unless missing.empty?
+      UI.user_error!(
+        "Release BLOCKED: missing CI secret-backed variables (#{missing.join(', ')}). " \
+        "No upload was attempted."
+      )
+    end
+
+    unless File.file?(json_key_path)
+      UI.user_error!("Release BLOCKED: Play service-account file is absent. No upload was attempted.")
+    end
+
+    unless File.file?(aab_path)
+      UI.user_error!("Release BLOCKED: release AAB is absent. Build it first; no upload was attempted.")
+    end
+
+    upload_to_play_store(
+      track: "internal",
+      package_name: package_name,
+      json_key: json_key_path,
+      aab: aab_path,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end

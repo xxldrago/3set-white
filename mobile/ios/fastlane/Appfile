@@ -1,0 +1,14 @@
+# frozen_string_literal: true
+#
+# SOURCE-ONLY TEMPLATE — EXECUTION BLOCKED
+# ---------------------------------------------------------------------------
+# No API key, certificate, team credential or signing material is stored here.
+# The bundle identifier is public metadata already present in the Xcode project.
+# The packet-tunnel extension (com.3set.mobile.PacketTunnel) is declared in the
+# existing Xcode target and Runner.entitlements; this file adds no entitlement
+# workaround and no UIBackgroundModes declaration. Credentials come only from CI
+# encrypted secrets. Execution stays BLOCKED on Apple's D-07 approval and on
+# owner-supplied credentials.
+# ---------------------------------------------------------------------------
+
+app_identifier(ENV["IOS_APP_IDENTIFIER"] || "com.3set.mobile")

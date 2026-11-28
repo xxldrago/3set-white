@@ -1,0 +1,63 @@
+# frozen_string_literal: true
+#
+# SOURCE-ONLY TEMPLATE — EXECUTION BLOCKED
+# ---------------------------------------------------------------------------
+# This lane is a reviewable release-engineering template. It performs no upload
+# until (a) Apple approves the packet-tunnel-provider entitlement (Phase 20
+# D-07) and (b) the owner supplies App Store Connect credentials plus a
+# distribution certificate via GitHub Actions encrypted secrets.
+#
+# No API key (.p8), certificate, signing material, entitlement workaround,
+# UIBackgroundModes change or fabricated TestFlight result lives in this file.
+# All inputs arrive as environment variables mapped from `secrets.*` in
+# .github/workflows/ios.yml; nothing is logged.
+#
+# This plan did NOT run `gem install`, `bundle exec`, a build, or an upload.
+# TestFlight availability stays BLOCKED on entitlement approval and credentials.
+# ---------------------------------------------------------------------------
+
+default_platform(:ios)
+
+platform :ios do
+  desc "Upload the release IPA to TestFlight (BLOCKED on entitlement D-07 and credentials)"
+  lane :testflight do
+    api_key_path = ENV["APP_STORE_API_KEY_PATH"]
+    api_key_id = ENV["APP_STORE_API_KEY_ID"]
+    api_issuer = ENV["APP_STORE_API_ISSUER_ID"]
+    ipa_path = ENV["IOS_IPA_PATH"]
+    app_identifier = ENV["IOS_APP_IDENTIFIER"] || "com.3set.mobile"
+
+    missing = []
+    missing << "APP_STORE_API_KEY_PATH" if api_key_path.nil? || api_key_path.empty?
+    missing << "APP_STORE_API_KEY_ID" if api_key_id.nil? || api_key_id.empty?
+    missing << "APP_STORE_API_ISSUER_ID" if api_issuer.nil? || api_issuer.empty?
+    missing << "IOS_IPA_PATH" if ipa_path.nil? || ipa_path.empty?
+
+    unless missing.empty?
+      UI.user_error!(
+        "Release BLOCKED: missing CI secret-backed variables (#{missing.join(', ')}). " \
+        "No upload was attempted."
+      )
+    end
+
+    unless File.file?(api_key_path)
+      UI.user_error!("Release BLOCKED: App Store API key file is absent. No upload was attempted.")
+    end
+
+    unless File.file?(ipa_path)
+      UI.user_error!("Release BLOCKED: release IPA is absent. Build it first; no upload was attempted.")
+    end
+
+    api_key(
+      api_key_path: api_key_path,
+      api_key_id: api_key_id,
+      api_issuer: api_issuer
+    )
+
+    upload_to_testflight(
+      app_identifier: app_identifier,
+      ipa: ipa_path,
+      skip_waiting_for_build_processing: true
+    )
+  end
+end

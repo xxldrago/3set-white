@@ -1,0 +1,128 @@
+# SOURCE-ONLY RELEASE TEMPLATE — EXECUTION BLOCKED
+# ---------------------------------------------------------------------------
+# This file is a reviewable release-engineering template. It does not build,
+# sign, upload or publish anything by itself. Running it stays BLOCKED on TWO
+# independent external items:
+#   1. Apple has NOT approved the packet-tunnel-provider NetworkExtension
+#      entitlement (Phase 20 decision D-07). The entitlement declaration that
+#      exists in mobile/ios/Runner/Runner.entitlements is source-only; no
+#      workaround, no fabricated entitlement and no UIBackgroundModes addition
+#      is made here.
+#   2. The owner must supply App Store Connect credentials and a distribution
+#      certificate through GitHub Actions encrypted secrets.
+#
+# No secret VALUE, API key (.p8), certificate, signing material or fabricated
+# TestFlight result is stored here. Only secret NAMES are referenced via
+# `secrets.*` / env indirection. Nothing is echoed to logs.
+#
+# Owner-side prerequisites (all external, none provided by this plan):
+#   - APP_STORE_API_KEY_ID, APP_STORE_API_ISSUER_ID, APP_STORE_API_KEY_BASE64
+#   - IOS_DISTRIBUTION_CERT_BASE64, IOS_DISTRIBUTION_CERT_PASSWORD
+#   - IOS_TEMP_KEYCHAIN_PASSWORD (runner-local temporary keychain only)
+#   - repository variable IOS_ENTITLEMENT_APPROVED=true after Apple approval
+#
+# fastlane 2.242.0 is an exact pinned proposed stable name (RubyGems,
+# prerelease=false, Ruby >= 3.2). No `gem install` and no package-legitimacy
+# approval has been performed by the plan that created this template.
+# ---------------------------------------------------------------------------
+
+name: "iOS — IPA to TestFlight (TEMPLATE, BLOCKED)"
+
+on:
+  push:
+    tags:
+      - "mobile/v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ipa:
+    name: Build signed IPA and upload to TestFlight
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Gate — Apple packet-tunnel entitlement approval (Phase 20 D-07)
+        env:
+          IOS_ENTITLEMENT_APPROVED: ${{ vars.IOS_ENTITLEMENT_APPROVED }}
+        run: |
+          if [ "$IOS_ENTITLEMENT_APPROVED" != "true" ]; then
+            echo "::error::Apple packet-tunnel-provider entitlement is not approved (Phase 20 D-07). TestFlight is BLOCKED — no build, no upload, no workaround."
+            exit 1
+          fi
+
+      - name: Set up Ruby 3.3 (fastlane)
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          working-directory: mobile/ios
+          bundler-cache: true
+
+      - name: Set up Flutter 3.50.1
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Install Dart dependencies
+        working-directory: mobile
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: mobile
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Unit tests
+        working-directory: mobile
+        run: flutter test
+
+      - name: Import distribution certificate into a temporary keychain
+        env:
+          IOS_DISTRIBUTION_CERT_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERT_BASE64 }}
+          IOS_DISTRIBUTION_CERT_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERT_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.IOS_TEMP_KEYCHAIN_PASSWORD }}
+        run: |
+          test -n "$IOS_DISTRIBUTION_CERT_BASE64" || { echo "::error::IOS_DISTRIBUTION_CERT_BASE64 is not configured — release BLOCKED."; exit 1; }
+          test -n "$IOS_DISTRIBUTION_CERT_PASSWORD" || { echo "::error::IOS_DISTRIBUTION_CERT_PASSWORD is not configured — release BLOCKED."; exit 1; }
+          test -n "$KEYCHAIN_PASSWORD" || { echo "::error::IOS_TEMP_KEYCHAIN_PASSWORD is not configured — release BLOCKED."; exit 1; }
+          printf '%s' "$IOS_DISTRIBUTION_CERT_BASE64" | base64 --decode > "$RUNNER_TEMP/distribution.p12"
+          chmod 600 "$RUNNER_TEMP/distribution.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$RUNNER_TEMP/release.keychain-db"
+          security import "$RUNNER_TEMP/distribution.p12" -k "$RUNNER_TEMP/release.keychain-db" -P "$IOS_DISTRIBUTION_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-keychain-settings -lut 3600 "$RUNNER_TEMP/release.keychain-db"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$RUNNER_TEMP/release.keychain-db"
+          security list-keychains -d user -s "$RUNNER_TEMP/release.keychain-db"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$RUNNER_TEMP/release.keychain-db"
+
+      - name: Build release IPA
+        working-directory: mobile
+        run: flutter build ipa --release
+
+      - name: Materialise App Store API key on the runner only
+        env:
+          APP_STORE_API_KEY_ID: ${{ secrets.APP_STORE_API_KEY_ID }}
+          APP_STORE_API_KEY_BASE64: ${{ secrets.APP_STORE_API_KEY_BASE64 }}
+        run: |
+          test -n "$APP_STORE_API_KEY_ID" || { echo "::error::APP_STORE_API_KEY_ID is not configured — release BLOCKED."; exit 1; }
+          test -n "$APP_STORE_API_KEY_BASE64" || { echo "::error::APP_STORE_API_KEY_BASE64 is not configured — release BLOCKED."; exit 1; }
+          printf '%s' "$APP_STORE_API_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey_${APP_STORE_API_KEY_ID}.p8"
+          chmod 600 "$RUNNER_TEMP/AuthKey_${APP_STORE_API_KEY_ID}.p8"
+
+      - name: Upload IPA to TestFlight
+        working-directory: mobile/ios
+        env:
+          APP_STORE_API_KEY_ID: ${{ secrets.APP_STORE_API_KEY_ID }}
+          APP_STORE_API_KEY_PATH: ${{ runner.temp }}/AuthKey_${{ secrets.APP_STORE_API_KEY_ID }}.p8
+          APP_STORE_API_ISSUER_ID: ${{ secrets.APP_STORE_API_ISSUER_ID }}
+          IOS_APP_IDENTIFIER: com.3set.mobile
+          IOS_IPA_PATH: ${{ github.workspace }}/mobile/build/ios/ipa/mobile.ipa
+        run: bundle exec fastlane testflight

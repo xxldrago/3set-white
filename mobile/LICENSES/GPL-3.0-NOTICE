@@ -1,0 +1,63 @@
+# GPL-3.0 Notice and Written Source Offer — 3set VPN Mobile Client
+
+STATUS: SOURCE-LEVEL ARTIFACT ONLY.
+This file is a source artifact prepared for the mobile client. It is NOT legal
+sign-off, NOT store acceptance, and NOT evidence that the offer endpoint below
+is live. Legal review of this text, confirmation of the offer host, and the
+store's GPL compliance answers are external blockers and remain OPEN.
+
+## 1. GPL-3.0-licensed components used by the mobile client
+
+The mobile client links against the following GPL-3.0-licensed software:
+
+- github.com/sagernet/sing-box v1.14.4, including its `experimental/libbox`
+  package (the "libbox" engine) and the GPL-3.0-licensed modules in its
+  dependency graph (for example github.com/sagernet/sing-tun).
+
+The exact, pinned dependency set is recorded in `mobile/native/libbox_shim/go.mod`
+and is not modified by this notice. Other dependencies of the Flutter/Dart
+application are distributed under their own licenses; this notice covers only
+the GPL-3.0 components identified above.
+
+## 2. Linking statement — dynamic, not static
+
+The GPL-3.0 components are linked DYNAMICALLY. They are NOT statically embedded
+into our Dart/Flutter application binaries. Our own C-shared Go shim
+(`mobile/native/libbox_shim`) is compiled from the unmodified upstream sources
+into a separate shared library (libbox_shim). The Flutter app loads that library
+at runtime through FFI using generated bindings; the GPL-licensed code is not
+copied into, or compiled as part of, the application's own source or executable.
+No upstream GPL source file is vendored into this repository.
+
+## 3. Written source offer (GPL-3.0 section 6)
+
+For the GPL-3.0 components above, we offer the complete corresponding source
+code, including any modifications, to everyone who receives a covered binary.
+To obtain it, send a written request to the source-offer endpoint:
+
+    https://<SOURCE-OFFER-HOST>/source-offer
+
+PLACEHOLDER: the host and path above are a placeholder. The final host and
+endpoint must be confirmed, published and verified by the owner before this
+notice is relied upon. The endpoint is NOT claimed to be live, and no request
+is processed by this repository.
+
+This is a written offer, addressed to anyone obtaining the covered binary, and
+it remains valid for three years from distribution of that binary. Source will
+be supplied at no charge, in a form reasonably preferred by the requester where
+practicable, or by download from the offer endpoint once that endpoint is live.
+
+## 4. External blockers (not resolved here)
+
+- Legal sign-off of this text and of the dynamic-linking analysis (A8).
+- Confirmation, publication and verification of the source-offer host/endpoint.
+- The store's GPL compliance answers and any privacy / data-safety submission.
+
+None of these are claimed as complete. No legal approval, store acceptance, or
+live-host verification is represented by this file.
+
+## 5. Secrets
+
+No API key, token, credential, password or other secret VALUE appears in this
+notice. If configuration names are needed in a future offer implementation,
+only names (never values) may be added.

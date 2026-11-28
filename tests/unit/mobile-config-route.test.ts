@@ -208,23 +208,40 @@ describe('complete TUN config + minimal metadata (D-01 / D-08)', () => {
       route: Record<string, unknown>;
     };
     expect(config.log).toEqual({ level: 'error' });
-    expect(config.dns).toEqual({ servers: [{ type: 'local', tag: 'local' }], final: 'local' });
+    // D-01: exactly two new-format IPv4 UDP resolvers, both detoured through
+    // the paid outbound, ipv4_only strategy, no legacy `address` key.
+    expect(config.dns).toEqual({
+      servers: [
+        { type: 'udp', tag: 'cf-v4-1', server: '1.1.1.1', server_port: 53, detour: tagOf(VLESS) },
+        { type: 'udp', tag: 'cf-v4-2', server: '1.0.0.1', server_port: 53, detour: tagOf(VLESS) },
+      ],
+      strategy: 'ipv4_only',
+      final: 'cf-v4-1',
+    });
     expect(config.inbounds).toHaveLength(1);
     expect(config.inbounds[0]).toMatchObject({
       type: 'tun', tag: 'tun-in',
+      // IPv6 TUN address stays for the always-on ::/0 kill switch.
       address: ['172.18.0.1/30', 'fdfe:dcba:9876::1/126'],
       mtu: 1500, dns_mode: 'hijack',
-      dns_address: ['172.18.0.2', 'fdfe:dcba:9876::2'],
+      dns_address: ['172.18.0.2'],
       auto_route: true, strict_route: true, stack: 'gvisor',
     });
+    // No IPv6 resolver string survives anywhere in the built config, and the
+    // documented short-form typo is never used as the secondary address.
+    expect(JSON.stringify(config.inbounds[0].dns_address)).not.toContain(':');
+    expect(JSON.stringify(config.dns)).not.toContain('fdfe:');
+    expect(JSON.stringify(config.dns)).not.toContain('1.0.1.1');
     expect(config.endpoints).toEqual([]);
     expect(config.outbounds[0]).toEqual({ type: 'direct', tag: 'direct' });
     expect(config.outbounds[1]).toMatchObject({ type: 'vless', tag: `srv-${vlessId}` });
-    // CR-01: the paid server is the effective default, not a dead outbound.
+    // CR-01 + D-01: hijack-dns is FIRST, the paid outbound follows it, and
+    // the paid server remains the effective default (never a dead outbound).
     expect(config.route).toEqual({
-      rules: [{ outbound: tagOf(VLESS) }],
+      rules: [{ action: 'hijack-dns' }, { outbound: tagOf(VLESS) }],
       final: tagOf(VLESS),
     });
+    expect((config.route.rules as Array<Record<string, unknown>>)[0].action).toBe('hijack-dns');
     expect(config.route.final).not.toBe('direct');
 
     const meta = body.server as Record<string, unknown>;
@@ -258,9 +275,10 @@ describe('complete TUN config + minimal metadata (D-01 / D-08)', () => {
     expect(config.endpoints[0]).toMatchObject({ type: 'wireguard', private_key: 'private-key' });
     expect(config.outbounds).toEqual([{ type: 'direct', tag: 'direct' }]);
     expect(JSON.stringify(config.outbounds)).not.toContain('wireguard');
-    // CR-01: a WireGuard endpoint is routed through its own tag as default.
+    // CR-01: a WireGuard endpoint is routed through its own tag as default;
+    // D-01: the DNS hijack rule still leads the route rules.
     expect(config.route).toEqual({
-      rules: [{ outbound: tagOf(WG) }],
+      rules: [{ action: 'hijack-dns' }, { outbound: tagOf(WG) }],
       final: tagOf(WG),
     });
     expect(config.route.final).not.toBe('direct');
@@ -277,7 +295,10 @@ describe('route targets the selected server for every endpoint kind (CR-01)', ()
   ])('builds a config whose default outbound is the %s server', (_label, link) => {
     const config = buildMobileConfig(server(link));
     const tag = tagOf(link);
-    expect(config.route.rules).toEqual([{ outbound: tag }]);
+    expect(config.route.rules).toEqual([
+      { action: 'hijack-dns' },
+      { outbound: tag },
+    ]);
     expect(config.route.final).toBe(tag);
     expect(config.route.final).not.toBe('direct');
     // The chosen tag really exists in the section sing-box reads it from.
@@ -347,5 +368,28 @@ describe('pure builder vectors (D-08 / never-throw)', () => {
     const wg = server(WG); // whitelist tab but the link has no sni
     expect(wg.tab).toBe('whitelist');
     expect(serverMeta(wg)).not.toHaveProperty('sni');
+  });
+
+  it('builds IPv4-only DNS with detour and a leading hijack rule (D-01 / T-23-01/02/03)', () => {
+    const config = buildMobileConfig(server(VLESS));
+    const tag = tagOf(VLESS);
+
+    expect(config.dns.servers).toEqual([
+      { type: 'udp', tag: 'cf-v4-1', server: '1.1.1.1', server_port: 53, detour: tag },
+      { type: 'udp', tag: 'cf-v4-2', server: '1.0.0.1', server_port: 53, detour: tag },
+    ]);
+    expect(config.dns.strategy).toBe('ipv4_only');
+    expect(config.dns.final).toBe('cf-v4-1');
+    expect(config.inbounds[0].dns_address).toEqual(['172.18.0.2']);
+    expect(config.route.rules?.[0]).toEqual({ action: 'hijack-dns' });
+    expect(config.route.rules?.[1]).toEqual({ outbound: tag });
+
+    // The IPv6 TUN address/route (kill switch) is retained, but no IPv6
+    // *resolver* and no brief-typo secondary address may survive anywhere.
+    const text = JSON.stringify(config);
+    expect(text).toContain('fdfe:dcba:9876::1/126');
+    expect(text).not.toContain('fdfe:dcba:9876::2');
+    expect(text).not.toContain('1.0.1.1');
+    expect(text).not.toContain('"address":"1.1.1.1"'); // new key, not legacy `address`
   });
 });

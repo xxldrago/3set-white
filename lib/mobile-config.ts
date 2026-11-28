@@ -20,9 +20,24 @@ export interface MobileConfigServerMeta {
   tab: PoolTab;
 }
 
+/** sing-box 1.14 UDP DNS server. The new format uses `server`/`server_port`,
+ * never the legacy `address` key (the real parser rejects `address`). */
+export interface MobileConfigDnsServer {
+  type: string;
+  tag: string;
+  server?: string;
+  server_port?: number;
+  /** Forces DNS through the paid outbound — a new UDP server dials DIRECT by default. */
+  detour?: string;
+}
+
 export interface MobileConfig {
   log: { level: string };
-  dns: { servers: Array<{ type: string; tag: string }>; final: string };
+  dns: {
+    servers: MobileConfigDnsServer[];
+    strategy?: string;
+    final: string;
+  };
   inbounds: Array<{
     type: string;
     tag: string;
@@ -36,8 +51,8 @@ export interface MobileConfig {
   }>;
   endpoints: ServerOutbound[];
   outbounds: ServerOutbound[];
-  /** Route rule + default outbound: the selected server, never silent direct. */
-  route: { rules?: Array<{ outbound: string }>; final: string };
+  /** First rule hijacks DNS; the second selects the paid outbound. */
+  route: { rules?: Array<{ action?: string; outbound?: string }>; final: string };
 }
 
 /** Smoke-proven TUN values (20-RESEARCH.md §1/§9, CheckConfig accepted). */
@@ -45,10 +60,12 @@ function tunInbound(): MobileConfig["inbounds"][number] {
   return {
     type: "tun",
     tag: "tun-in",
+    // D-01: keep the IPv6 TUN address — the always-on kill switch must still
+    // cover ::/0. Only the IPv6 *resolver* is removed (no fdfe:...::2 below).
     address: ["172.18.0.1/30", "fdfe:dcba:9876::1/126"],
     mtu: 1500,
     dns_mode: "hijack",
-    dns_address: ["172.18.0.2", "fdfe:dcba:9876::2"],
+    dns_address: ["172.18.0.2"],
     auto_route: true,
     strict_route: true,
     stack: "gvisor",
@@ -89,12 +106,36 @@ export function buildMobileConfig(server: unknown): MobileConfig {
 
   return {
     log: { level: "error" },
-    dns: { servers: [{ type: "local", tag: "local" }], final: "local" },
+    // D-01: IPv4-only Cloudflare resolvers, always detoured through the paid
+    // outbound (a new-format UDP server otherwise dials DIRECT). The server
+    // holds the whole DNS shape; the client assembles nothing (phase 20 D-01).
+    dns: {
+      servers: [
+        {
+          type: "udp",
+          tag: "cf-v4-1",
+          server: "1.1.1.1",
+          server_port: 53,
+          detour: chosenTag ?? "direct",
+        },
+        {
+          type: "udp",
+          tag: "cf-v4-2",
+          server: "1.0.0.1",
+          server_port: 53,
+          detour: chosenTag ?? "direct",
+        },
+      ],
+      strategy: "ipv4_only",
+      final: "cf-v4-1",
+    },
     inbounds: [tunInbound()],
     endpoints,
     outbounds,
+    // hijack-dns must be the FIRST rule so the explicit 172.18.0.2 hijack
+    // address is not swallowed by the ordinary paid-outbound rule.
     route: chosenTag
-      ? { rules: [{ outbound: chosenTag }], final: chosenTag }
+      ? { rules: [{ action: "hijack-dns" }, { outbound: chosenTag }], final: chosenTag }
       : { final: "direct" },
   };
 }

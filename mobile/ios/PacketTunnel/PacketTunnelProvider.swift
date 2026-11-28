@@ -27,7 +27,9 @@ private struct TunnelValues {
 
   static let fallback = TunnelValues(
     mtu: 1500,
-    dnsServers: ["172.18.0.2", "fdfe:dcba:9876::2"],
+    // D-01: IPv4-only resolver mirror; no IPv6 DNS when options are absent.
+    // The IPv6 TUN address/route below is intentionally kept for the kill switch.
+    dnsServers: ["172.18.0.2"],
     address: "172.18.0.1",
     subnetMask: "255.255.255.252",
     includedRoutes: [(destination: "0.0.0.0", mask: "0.0.0.0")],

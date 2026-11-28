@@ -293,6 +293,24 @@ Plans:
 
 **Goal**: Production-ready apps on Play Store (Internal) + TestFlight.
 
+**Plans:** 6 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 23-01-PLAN.md — Blocking D-01/D-02/D-03 gate + IPv4-only DNS tracer: backend config, TS/Go vectors, iOS fallback; CheckConfig (23.3)
+- [ ] 23-03-PLAN.md — Additive Android battery permission, real in-app privacy link, source-level GPL notice (23.4/23.5/23.6)
+- [ ] 23-05-PLAN.md — Source-only Android/iOS CI + fastlane + store metadata/privacy drafts; secret names only (23.7/23.8/23.11)
+- [ ] 23-06-PLAN.md — Blocking version gate + synced 2.0.0 files with local-only tag + five-slot tester checklist (23.10/23.12)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 23-02-PLAN.md — Real captive-portal probe + guarded FSM disconnect/toast/retry; ARTEMIDA stable-code map with Retry-After (23.1/23.2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 23-04-PLAN.md — CrashReporter seam, blocking-human package gate, two honest events from real transitions (23.9)
+
 #### Tasks
 
 | Task | Description | Acceptance |

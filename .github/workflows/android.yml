@@ -16,7 +16,11 @@
 #   - ANDROID_UPLOAD_KEY_ALIAS
 #   - ANDROID_UPLOAD_KEY_PASSWORD
 #   - a real release signingConfig in mobile/android/app/build.gradle.kts
-#     (the repo currently signs release builds with the DEBUG key)
+#     (the repo currently signs release builds with the DEBUG key). That config
+#     must read storeFile / storePassword / keyAlias / keyPassword from
+#     mobile/android/key.properties — the "Wire signing properties" step below
+#     places the runner-only generated file at exactly that path. No value is
+#     ever echoed or committed.
 #
 # fastlane 2.242.0 is an exact pinned proposed stable name (RubyGems,
 # prerelease=false, Ruby >= 3.2). No `gem install` and no package-legitimacy
@@ -107,6 +111,15 @@ jobs:
             printf 'keyPassword=%s\n' "$ANDROID_UPLOAD_KEY_PASSWORD"
           } > "$RUNNER_TEMP/key.properties"
           chmod 600 "$RUNNER_TEMP/key.properties"
+
+      - name: Wire signing properties into the Gradle module
+        # WR-03: decoding the material is useless unless Gradle reads it. Copy
+        # the runner-only properties file to the path an owner release
+        # signingConfig is documented to consume. No value is echoed here.
+        run: |
+          cp "$RUNNER_TEMP/key.properties" mobile/android/key.properties
+          chmod 600 mobile/android/key.properties
+          test -s mobile/android/key.properties
 
       - name: Build release AAB
         working-directory: mobile

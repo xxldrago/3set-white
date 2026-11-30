@@ -103,18 +103,22 @@ export function buildMobileConfig(server: unknown): MobileConfig {
     outbound && typeof outbound.tag === "string" && outbound.tag
       ? outbound.tag
       : null;
-  // WR-05 / research A2: a WireGuard server lives in `endpoints`, so its tag is
-  // NOT declared in `outbounds`. CheckConfig only proved `detour` with an
-  // outbound tag; pointing DNS at an endpoint tag risks losing DNS for the
-  // «Обход белых списков» pool. Fall back to the always-declared `direct`
-  // outbound for WireGuard DNS only. Normal servers keep the paid-outbound
-  // detour, and the route target still uses the chosen tag unchanged.
-  const dnsDetour = isWireGuard ? "direct" : (chosenTag ?? "direct");
+  // WR-05 / research A2 RESOLVED: sing-box 1.14 resolves a DNS `detour` tag
+  // through the endpoint manager when it is not declared in `outbounds`
+  // (OutboundManager.Outbound falls back to EndpointManager.Get). Verified with
+  // the real libbox.CheckConfig and a runtime resolution probe in
+  // 23-SECURITY-FIX.md: the WireGuard endpoint tag is accepted and resolves as
+  // a wireguard outbound. So every selected server — including the WireGuard
+  // «Обход белых списков» pool — detours DNS through the paid tunnel; `direct`
+  // is used only when no server could be selected at all.
+  const dnsDetour = chosenTag ?? "direct";
 
   return {
     log: { level: "error" },
-    // D-01: IPv4-only Cloudflare resolvers, always detoured through the paid
-    // outbound (a new-format UDP server otherwise dials DIRECT). The server
+    // D-01: IPv4-only Cloudflare resolvers. A new-format UDP server dials
+    // DIRECT unless detoured, so both are detoured through the paid server —
+    // an `outbounds` tag for regular servers, the WireGuard endpoint tag for
+    // the white-list pool (both resolve; see 23-SECURITY-FIX.md). The server
     // holds the whole DNS shape; the client assembles nothing (phase 20 D-01).
     dns: {
       servers: [

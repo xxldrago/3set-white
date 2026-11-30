@@ -44,6 +44,10 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Android release signing properties — CI materialises secrets here (WR-03);
+# never commit keystore paths or passwords.
+/android/key.properties
+
 # Widget Preview related
 .widget_preview/
 

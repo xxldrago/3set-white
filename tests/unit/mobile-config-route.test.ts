@@ -393,16 +393,17 @@ describe('pure builder vectors (D-08 / never-throw)', () => {
     expect(text).not.toContain('"address":"1.1.1.1"'); // new key, not legacy `address`
   });
 
-  it('detours WireGuard DNS through `direct` — the endpoint tag is not an outbound (WR-05 / A2)', () => {
+  it('detours WireGuard DNS through the paid endpoint tag (WR-05 / A2 resolved)', () => {
     const config = buildMobileConfig(server(WG));
     const tag = tagOf(WG);
 
-    // CheckConfig only proved `detour` with an outbound tag. The WireGuard
-    // endpoint tag lives in `endpoints`, so falling back to the always-declared
-    // `direct` outbound keeps DNS resolvable for the white-list pool.
-    expect(config.dns.servers.map((server) => server.detour)).toEqual([
-      'direct',
-      'direct',
+    // The WireGuard endpoint tag resolves as a DNS detour target (proved with
+    // the real libbox.CheckConfig + OutboundManager.Outbound resolution in
+    // 23-SECURITY-FIX.md), so DNS stays inside the paid tunnel instead of
+    // leaking out through `direct` on the device's local network.
+    expect(config.dns.servers.map((srv) => srv.detour)).toEqual([
+      tag,
+      tag,
     ]);
     expect(config.outbounds.map((out) => out.tag)).not.toContain(tag);
     expect(config.endpoints.map((out) => out.tag)).toContain(tag);

@@ -3,7 +3,7 @@ status: partial
 phase: 18-foundation-auth-5-days
 source: [18-01a-SUMMARY.md, 18-01b-SUMMARY.md, 18-01c-SUMMARY.md, 18-01d-SUMMARY.md, 18-01e-SUMMARY.md, 18-02-SUMMARY.md, 18-03-SUMMARY.md, 18-VERIFICATION.md]
 started: 2026-11-27T10:35:00Z
-updated: 2026-11-30T10:19:34Z
+updated: 2026-11-30T10:33:41Z
 ---
 
 ## Current Test
@@ -15,24 +15,24 @@ updated: 2026-11-30T10:19:34Z
 ### 1. Cold start smoke test
 
 expected: Backend boots without errors, the app launches on the login screen, and `GET /api/mobile/subscription` without a token returns 401 (server is live).
-result: pass — backend boots on `next start -p 3200` against the local `test` database (`/api/health` → `{status:"ok",worker:true}`), and `GET /api/mobile/subscription` without a token returns 401.
+result: pass — backend boots on `next start -p 3200` against the local `test` database (`/api/health` → `{status:"ok",worker:true}`), and `GET /api/mobile/subscription` without a token returns 401. Re-run 2026-11-30: backend on :3200 returned `{"status":"ok","uptime":6.65,"worker":true}` and the simulator tests launched against it.
 
 ### 2. Email/password login and register
 
 expected: Register with a fresh email + password ≥ 8 (confirm matches) → auto-login → home screen. Logout → «Вход». Wrong password → toast «Неверный email или пароль». Short password → inline «Пароль должен быть минимум 8 символов».
-result: pass — run on the iOS 26.5 simulator against `http://localhost:3200` with real HTTP and real Postgres. `uat2_auth_local_test.dart`: register `uat18-local@example.com` → home («Простой VPN», greeting «Uat…»), logout via profile → confirm dialog → «Вход», wrong password → snackbar «Неверный email или пароль». `uat2b_login_local_test.dart`: correct email/password → home. Client-side validation (short password, invalid email, confirm mismatch) was already green in `auth_validation_test.dart`. Evidence: `All tests passed!` for both files; the user row exists in the `test` database (`users.email = uat18-local@example.com`).
+result: pass — run on the iOS 26.5 simulator against `http://localhost:3200` with real HTTP and real Postgres. `uat2_auth_local_test.dart`: register `uat18-local@example.com` → home («Простой VPN», greeting «Uat…»), logout via profile → confirm dialog → «Вход», wrong password → snackbar «Неверный email или пароль». `uat2b_login_local_test.dart`: correct email/password → home. Client-side validation (short password, invalid email, confirm mismatch) was already green in `auth_validation_test.dart`. Re-run 2026-11-30 on iPhone 17 Pro simulator (iOS 26.5) against local backend :3200: `uat2_auth_local_test.dart` and `uat2b_login_local_test.dart` both green; the late Drift `ConnectionClosedException` in uat2b was a harness race and was fixed in quick task `261130-se5` (500 ms pump before teardown).. Evidence: `All tests passed!` for both files; the user row exists in the `test` database (`users.email = uat18-local@example.com`).
 
 ### 3. Session restore across app restart
 
 expected: While logged in, kill and relaunch the app → it skips «Вход» and shows the home screen without asking for the password again.
-result: pass — after fixing the router redirect (G-18-3, defect F5), `uat3_restore_local_test.dart --dart-define=API_BASE_URL=http://localhost:3200` on a fresh app process prints `DIAG relaunch tokens: access=163 refresh=164 userId=16583` and lands on home (`All tests passed!`, 1/1). Root cause of the earlier «Вход»: GoRouter re-ran its redirect synchronously from `refreshListenable` before Riverpod recomputed the derived `authStateProvider`, so the redirect still saw `AuthState.loading` and bounced the restored session back to `/auth`; the redirect now reads `authNotifierProvider` (the source of truth) directly. Instrumented evidence from the failing build: `router.listener fired value=_Authenticated` immediately followed by `redirect loc=/auth auth=false value=_Loading notifier=_Authenticated`. Regression check: `flutter test test/widget/app/router_test.dart` — 6/6 pass (unauth → auth, auth → home, auth routes preserved).
+result: pass — after fixing the router redirect (G-18-3, defect F5), `uat3_restore_local_test.dart --dart-define=API_BASE_URL=http://localhost:3200` on a fresh app process prints `DIAG relaunch tokens: access=163 refresh=164 userId=16583` and lands on home (`All tests passed!`, 1/1). Root cause of the earlier «Вход»: GoRouter re-ran its redirect synchronously from `refreshListenable` before Riverpod recomputed the derived `authStateProvider`, so the redirect still saw `AuthState.loading` and bounced the restored session back to `/auth`; the redirect now reads `authNotifierProvider` (the source of truth) directly. Instrumented evidence from the failing build: `router.listener fired value=_Authenticated` immediately followed by `redirect loc=/auth auth=false value=_Loading notifier=_Authenticated`. Regression check: `flutter test test/widget/app/router_test.dart` — 6/6 pass (unauth → auth, auth → home, auth routes preserved). Re-run 2026-11-30: `uat3_restore_local_test.dart` on the same simulator printed `DIAG relaunch tokens: access=163 refresh=164 userId=16583` and landed on home — `All tests passed!` (1/1).
 reported: "relaunch → «Вход» при живых токенах в keychain и 200 на /subscription"
 severity: blocker
 
 ### 4. Telegram deep-link round trip
 
 expected: Tap «Войти через Telegram» → Telegram opens `t.me/set3vpn_bot?start=nonce_<nonce>` → press Start → return to the app → «Ожидание авторизации» resolves → home screen with an authenticated session.
-result: pass (local, Telegram network simulated at the webhook boundary) — new harness `uat4_telegram_local_test.dart` drives the whole round trip on the iOS 26.5 simulator: tap «Войти через Telegram» → app issues a real nonce → the app's t.me URL is captured (`https://t.me/set3vpn_bot?start=nonce_bf82…`) → one real Telegram `Update` (`/start nonce_…`, id `900000001`) is POSTed to the real bot webhook with the real secret header → the bot's `/start` handler binds the nonce and answers «✅ Вход подтверждён…» (via a local `TELEGRAM_API_ROOT` stand-in, so nothing leaves the machine) → the app's own 3 s poll flips `202 → 200 {tokenPair}` → «Ожидание авторизации» resolves → home («Простой VPN») with `access=169 refresh=171 userId=16584` persisted. `All tests passed!` (1/1). Telegram itself is not installed on the simulator, so the messenger leg is the only simulated part; nonce route, webhook secret check (403 without the header, verified by curl), bot handler, `bindMobileNonce`, poll route and `DeepLinkHandler`/`AuthNotifier` are production code. This run found and fixed defect F6 (double `nonce_` prefix), which is why a real Start press could never bind.
+result: pass (local, Telegram network simulated at the webhook boundary) — new harness `uat4_telegram_local_test.dart` drives the whole round trip on the iOS 26.5 simulator: tap «Войти через Telegram» → app issues a real nonce → the app's t.me URL is captured (`https://t.me/set3vpn_bot?start=nonce_bf82…`) → one real Telegram `Update` (`/start nonce_…`, id `900000001`) is POSTed to the real bot webhook with the real secret header → the bot's `/start` handler binds the nonce and answers «✅ Вход подтверждён…» (via a local `TELEGRAM_API_ROOT` stand-in, so nothing leaves the machine) → the app's own 3 s poll flips `202 → 200 {tokenPair}` → «Ожидание авторизации» resolves → home («Простой VPN») with `access=169 refresh=171 userId=16584` persisted. `All tests passed!` (1/1). Telegram itself is not installed on the simulator, so the messenger leg is the only simulated part; nonce route, webhook secret check (403 without the header, verified by curl), bot handler, `bindMobileNonce`, poll route and `DeepLinkHandler`/`AuthNotifier` are production code. This run found and fixed defect F6 (double `nonce_` prefix), which is why a real Start press could never bind. Re-run 2026-11-30 with the local Telegram stub on :3199 and backend :3200: `DIAG telegram nonce length=38` (`nonce_` + 32 hex) and `DIAG telegram login landed on home: access=169 refresh=171 userId=16584` — `All tests passed!` (1/1). This confirms G-18-5's prefixed `nonce_` form end-to-end.
 
 ### 5. Biometric unlock on resume
 
@@ -47,7 +47,7 @@ result: blocked — `public/.well-known/assetlinks.json` still holds the placeho
 ### 7. Backend mobile auth curl suite
 
 expected: `scripts/test-mobile-auth.sh` passes all 17 cases against a running server (login valid/invalid/malformed, register new/duplicate/mismatch, refresh valid/invalid, nonce, poll pending/expired, subscription valid/missing/invalid, well-known files).
-result: pass — 33/33 assertions green earlier against a scratch database on port 3200; the auth routes themselves are unchanged since that run and were exercised again by the device tests above.
+result: pass — 33/33 assertions green earlier against a scratch database on port 3200; the auth routes themselves are unchanged since that run and were exercised again by the device tests above. Re-run 2026-11-30 against backend :3200: **33/33 assertions passed** after quick task `261130-se5` replaced the stale `.keys` check with the current `/subscription` contract.
 
 ## Summary
 

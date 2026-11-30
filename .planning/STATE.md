@@ -33,7 +33,7 @@ Phase: 23 (Hardening & Release) — EXECUTING
 Plan: 6 of 6
 Status: Phase complete — ready for verification
 **Progress:** [░░░░░░░░░░] 0%
-Last activity: 2026-11-30 - Completed quick task 261130-rs2: Close G-18-5: make DeepLinkHandler.extractNonce return prefixed nonce_ form and update its unit tests
+Last activity: 2026-11-30 - Completed quick task 261130-se5: Fix stale phase-18 UAT harness: subscription keys assertion and uat2b late Drift async
 
 ## Per-Milestone Progress
 
@@ -65,6 +65,7 @@ None (flat mode)
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261130-rs2 | Close G-18-5: make DeepLinkHandler.extractNonce return prefixed nonce_ form and update its unit tests | 2026-11-30 | 8aaffe7 | [261130-rs2-close-g-18-5-make-deeplinkhandler-extrac](./quick/261130-rs2-close-g-18-5-make-deeplinkhandler-extrac/) |
+| 261130-se5 | Fix stale phase-18 UAT harness: subscription keys assertion and uat2b late Drift async | 2026-11-30 | 5dbaeec | [261130-se5-fix-stale-phase-18-uat-harness-subscript](./quick/261130-se5-fix-stale-phase-18-uat-harness-subscript/) |
 
 ## Next Actions
 

@@ -2,10 +2,12 @@ import Flutter
 import UIKit
 import UserNotifications
 
+// FlutterAppDelegate already conforms to UNUserNotificationCenterDelegate in the
+// current Flutter/iOS SDK, so re-declaring it is a redundant-conformance build
+// error. The delegate assignment below still compiles through the superclass.
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
-  UNUserNotificationCenterDelegate
-{
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?

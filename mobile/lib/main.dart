@@ -11,6 +11,7 @@ import "core/settings/auto_connect_listener.dart"
 import "core/vpn/connection_notifier.dart"
     show connectionReconnectListenerProvider;
 import 'features/auth/providers.dart';
+import 'features/auth/widgets/error_toast.dart' show ErrorToastService;
 import 'features/servers/providers.dart' show networkPingInvalidationProvider;
 
 /// Main entry point for the 3set VPN mobile app.
@@ -55,6 +56,10 @@ class App extends ConsumerWidget {
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
+      // Every toast goes through ErrorToastService's global key; without this
+      // binding `scaffoldMessengerKey.currentState` is null and every notice
+      // (wrong password, no connection, copy failures) is dropped silently.
+      scaffoldMessengerKey: ErrorToastService.scaffoldMessengerKey,
       title: '3set VPN',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,

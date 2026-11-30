@@ -66,9 +66,12 @@ private struct TunnelValues {
 @objc(PacketTunnelProvider)
 final class PacketTunnelProvider: NEPacketTunnelProvider {
 
+  // Signature must match the iOS 26 SDK exactly: `[String: NSObject]?` and a
+  // `@Sendable` completion. `[String: Any]?` no longer overrides the superclass
+  // method, which broke every iOS build once the extension was embedded.
   override func startTunnel(
-    options: [String: Any]?,
-    completionHandler: @escaping (Error?) -> Void
+    options: [String: NSObject]?,
+    completionHandler: @escaping @Sendable (Error?) -> Void
   ) {
     let values = TunnelValues.from(options)
     let settings = NEPacketTunnelNetworkSettings(

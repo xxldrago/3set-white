@@ -5,16 +5,16 @@ milestone_name: Мобильный клиент
 current_phase: 23
 current_phase_name: Hardening & Release
 status: executing
-stopped_at: Completed 23-06-PLAN.md
-last_updated: "2026-11-28T22:23:33.438Z"
+stopped_at: Completed 23-02-PLAN.md
+last_updated: "2026-11-30T01:53:13.109Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 23 execution started
-state_head: 4656754a858926655705795a002a01aec320fc9c
+state_head: 90f6f32e5dfc97f8d632fcab6360d3ba62924dc9
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 39
-  completed_plans: 37
+  completed_plans: 38
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-25)
 ## Current Position
 
 Phase: 23 (Hardening & Release) — EXECUTING
-Plan: 5 of 6
+Plan: 6 of 6
 Status: Ready to execute
 **Progress:** [░░░░░░░░░░] 0%
 Last activity: 2026-11-29 — Phase 23 execution started
@@ -170,6 +170,11 @@ None (flat mode)
 - [Phase 23-hardening-release-7-days]: 23-05: Android release still debug-signed, so the workflow fails via preflight instead of modifying build.gradle.kts; release signing is an owner-side prerequisite
 - [Phase 23-hardening-release-7-days]: 23-05: iOS workflow hard-gates on IOS_ENTITLEMENT_APPROVED for Phase 20 D-07; no entitlement workaround, fake build or UIBackgroundModes added
 - [Phase 23]: 23-06: owner approved release 2.0.0 (pubspec 2.0.0+1, package.json 2.0.0) with a LOCAL-ONLY tag mobile/v2.0.0 and no push — Blocking Task 1 decision gate resolved by owner before any file or tag change; branch is ahead of origin and push authorization was absent, so only a local tag was created.
+- [Phase 23]: 23-02: real generate_204 probe only; 302 to http:// is the sole portal signal, all other outcomes fail open (D-02/D-03 locked)
+- [Phase 23]: 23-02: portal reaction cancels D-15 debounce then awaits real disconnect to idle with one locked RU toast and real retry callback; no auto-reconnect, kill switch always-on
+- [Phase 23]: 23-02: disconnect gains notifyKillSwitch=false so the captive path emits exactly one toast; other callers unchanged
+- [Phase 23]: 23-02: ARTEMIDA wire codes matched by exact string equality, fail closed to config_invalid; retryAfterSec consumed as number clamped to 60s, no provider text/token/link echoed
+- [Phase 23]: 23-02: body error checked before HTTP status so a 200 failure envelope never becomes false tunnel-up; product RU copy for payment/conflict/rate-limit remains flagged assumption A4
 
 ## Performance Metrics
 
@@ -212,9 +217,10 @@ None (flat mode)
 | Phase 23 P03 | 6 min | 3 tasks | 7 files |
 | Phase 23-hardening-release-7-days P05 | 11 min | 3 tasks | 13 files |
 | Phase 23-hardening-release-7-days P06 | 1min | 3 tasks | 3 files |
+| Phase 23-hardening-release-7-days P02 | 27h wall (approx 3h active) | 2 tasks | 12 files |
 
 ## Session
 
-**Last session:** 2026-11-28T22:23:32.694Z
-**Stopped at:** Completed 23-06-PLAN.md
+**Last session:** 2026-11-30T01:52:54.947Z
+**Stopped at:** Completed 23-02-PLAN.md
 **Resume file:** None

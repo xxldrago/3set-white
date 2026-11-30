@@ -293,7 +293,7 @@ Plans:
 
 **Goal**: Production-ready apps on Play Store (Internal) + TestFlight.
 
-**Plans:** 4/6 plans executed
+**Plans:** 5/6 plans executed
 
 Plans:
 **Wave 1**
@@ -305,7 +305,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 23-02-PLAN.md — Real captive-portal probe + guarded FSM disconnect/toast/retry; ARTEMIDA stable-code map with Retry-After (23.1/23.2)
+- [x] 23-02-PLAN.md — Real captive-portal probe + guarded FSM disconnect/toast/retry; ARTEMIDA stable-code map with Retry-After (23.1/23.2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 

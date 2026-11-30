@@ -15,6 +15,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mobile/core/api/endpoints.dart';
+import 'package:mobile/core/crash/crash_reporter.dart'
+    show CrashReporter, NoOpCrashReporter, paymentCompleteEvent;
 
 /// Terminal outcome of one purchase attempt. [provisioned] is the ONLY success:
 /// `paid`/`provisioning` are not terminal — the key is not issued yet.
@@ -150,7 +152,8 @@ class PaymentFlow {
     this.pollInterval = defaultPollInterval,
     this.maxAttempts = defaultMaxAttempts,
     this.onProvisioned,
-  });
+    CrashReporter? crashReporter,
+  }) : _crashReporter = crashReporter ?? const NoOpCrashReporter();
 
   /// 3s × 100 attempts = 5 minutes (D-06).
   static const Duration defaultPollInterval = Duration(seconds: 3);
@@ -167,6 +170,10 @@ class PaymentFlow {
   /// invalidates its subscription provider here; no timer or return URL can
   /// trigger it (T-21-34).
   final Future<void> Function()? onProvisioned;
+
+  /// 23.9: crash events go through the narrow no-op seam. Injectable so tests
+  /// can record the real `provisioned` edge; no SDK, DSN or network is added.
+  final CrashReporter _crashReporter;
 
   /// Configured payment-provider host allowlist (T-21-06). The default is
   /// Platega's hosted payment page (`03-RESEARCH.md`); a deployment can point
@@ -283,16 +290,34 @@ class PaymentFlow {
         // Every terminal status clears the non-secret id. Only the DB-written
         // provisioned status may invalidate the subscription (exactly once).
         await store.clear();
-        if (outcome == PaymentOutcome.provisioned) {
+        final result = PaymentFlowResult(outcome, orderId);
+        if (result.isSuccess) {
           await onProvisioned?.call();
+          // 23.9/T-23-13: the ONLY payment_complete site — the REAL
+          // isSuccess edge (a DB-written provisioned status). No timer, poll
+          // tick, return URL, paid/provisioning state or demo flag emits here.
+          await _emitPaymentComplete();
         }
-        return PaymentFlowResult(outcome, orderId);
+        return result;
       }
       // pending / paid / provisioning are NOT success: keep polling.
     }
 
     // Keep the pending id on timeout so the next launch can continue (D-06).
     return PaymentFlowResult(PaymentOutcome.timeout, orderId);
+  }
+
+  /// Emits the single whitelisted payment event with a stable-code field only.
+  /// A reporter failure must never change a purchase result or leak raw text.
+  Future<void> _emitPaymentComplete() async {
+    try {
+      await _crashReporter.event(
+        paymentCompleteEvent,
+        fields: const <String, Object?>{"outcome": "provisioned"},
+      );
+    } on Object {
+      // Deliberately silent: no token, link, amount or provider text is logged.
+    }
   }
 
   /// Only DB-written terminal statuses end the poll. Never derived from time.

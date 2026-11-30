@@ -18,6 +18,8 @@ import "../../features/servers/providers.dart"
 import "../../features/servers/server.dart" show PoolTab;
 import "../../utils/logger.dart";
 import "captive_portal_probe.dart" show CaptiveProbeResult, captiveProbeProvider;
+import "../crash/crash_reporter.dart"
+    show connectSuccessEvent, crashReporterProvider;
 import "config_repository.dart";
 import "connection_state.dart";
 import "error_mapping.dart";
@@ -98,6 +100,10 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
 
   /// Previous result set, used to ignore `ConnectivityResult.vpn` self-changes.
   List<ConnectivityResult>? _lastConnectivity;
+
+  /// Start instant of the current native start, used only to attach a real
+  /// duration to the `connect_success` event. Never read by the FSM or UI.
+  DateTime? _tunnelAttemptStartedAt;
 
   @override
   ConnectionState build() {
@@ -304,6 +310,9 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
       return;
     }
     if (generation != _generation) return;
+    // A real duration for the crash event, set only on the current generation
+    // after the last guard. Never a simulated or timer-derived value.
+    _tunnelAttemptStartedAt = DateTime.now();
 
     try {
       // The config is opaque: serialized straight to the bridge, never logged
@@ -338,6 +347,23 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     );
     // A healthy session clears the restart failure count (D-18).
     ref.read(restartBackoffProvider).reset();
+
+    // 23.9/T-23-13: the ONLY connect_success site — emitted after the
+    // generation guard and the real connected transition. No timer, retry
+    // tick, demo flag or failed branch emits this event.
+    final attemptStartedAt = _tunnelAttemptStartedAt;
+    _tunnelAttemptStartedAt = null;
+    final durationMs = attemptStartedAt == null
+        ? 0
+        : DateTime.now().difference(attemptStartedAt).inMilliseconds;
+    unawaited(_emitCrashEvent(
+      connectSuccessEvent,
+      fields: <String, Object?>{
+        "reason": completionReason,
+        "durationMs": durationMs,
+      },
+    ));
+
     // D-02/D-03: run the real probe ONLY from this guarded tunnel-up generation.
     // Never awaited — the portal branch owns its own disconnect/toast/retry and
     // must not block the FSM that just reached `connected`.
@@ -377,6 +403,20 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
       ));
     } on Object {
       // Fail open: a probe failure never emits a toast or changes the FSM.
+    }
+  }
+
+  /// Dispatches one whitelisted crash event. Only stable codes and durations
+  /// cross this boundary (T-23-12); a reporter failure never changes FSM
+  /// behaviour and no raw error text is ever logged.
+  Future<void> _emitCrashEvent(
+    String name, {
+    required Map<String, Object?> fields,
+  }) async {
+    try {
+      await ref.read(crashReporterProvider).event(name, fields: fields);
+    } on Object {
+      // Deliberately silent — crash reporting is best-effort and secret-free.
     }
   }
 

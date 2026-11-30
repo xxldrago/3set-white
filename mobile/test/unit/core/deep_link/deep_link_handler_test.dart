@@ -83,13 +83,19 @@ void main() {
       test('parses Telegram bot deep link', () {
         final uri = Uri.parse('https://t.me/set3vpn_bot?start=nonce_abc123');
         final nonce = handler.extractNonce(uri);
-        expect(nonce, 'abc123');
+        expect(nonce, 'nonce_abc123');
       });
 
       test('parses custom scheme deep link', () {
         final uri = Uri.parse('three-set-vpn://auth?nonce=xyz789');
         final nonce = handler.extractNonce(uri);
-        expect(nonce, 'xyz789');
+        expect(nonce, 'nonce_xyz789');
+      });
+
+      test('returns already-prefixed custom scheme nonce verbatim', () {
+        final uri = Uri.parse('three-set-vpn://auth?nonce=nonce_xyz789');
+        final nonce = handler.extractNonce(uri);
+        expect(nonce, 'nonce_xyz789');
       });
 
       test('returns null for unsupported links', () {
@@ -120,7 +126,7 @@ void main() {
         when(() => response.statusCode).thenReturn(202);
         when(() => mockDio.get(
           Endpoints.telegramPoll,
-          queryParameters: {'nonce': 'cold123'},
+          queryParameters: {'nonce': 'nonce_cold123'},
         )).thenAnswer((_) async => response);
 
         // Create new handler with cold start
@@ -135,7 +141,7 @@ void main() {
         await Future.delayed(const Duration(milliseconds: 100));
 
         expect(coldHandler.isPolling, true);
-        expect(coldHandler.currentNonce, 'cold123');
+        expect(coldHandler.currentNonce, 'nonce_cold123');
 
         coldHandler.dispose();
       });
@@ -145,17 +151,17 @@ void main() {
         when(() => response.statusCode).thenReturn(202);
         when(() => mockDio.get(
           Endpoints.telegramPoll,
-          queryParameters: {'nonce': 'runtime456'},
+          queryParameters: {'nonce': 'nonce_runtime456'},
         )).thenAnswer((_) async => response);
 
         await handler.startListening();
         
         // Emit a deep link
-        linkStreamController.add(Uri.parse('three-set-vpn://auth?nonce=runtime456'));
+        linkStreamController.add(Uri.parse('three-set-vpn://auth?nonce=nonce_runtime456'));
         await Future.delayed(const Duration(milliseconds: 100));
 
         expect(handler.isPolling, true);
-        expect(handler.currentNonce, 'runtime456');
+        expect(handler.currentNonce, 'nonce_runtime456');
       });
     });
 
@@ -205,7 +211,7 @@ void main() {
         when(() => response.statusCode).thenReturn(410);
         when(() => mockDio.get(
           Endpoints.telegramPoll,
-          queryParameters: {'nonce': 'expired_nonce'},
+          queryParameters: {'nonce': 'nonce_expired_nonce'},
         )).thenAnswer((_) async => response);
 
         await handler.startListening();
@@ -226,7 +232,7 @@ void main() {
 
         when(() => mockDio.get(
           Endpoints.telegramPoll,
-          queryParameters: {'nonce': 'used_nonce'},
+          queryParameters: {'nonce': 'nonce_used_nonce'},
         )).thenThrow(dioError);
 
         await handler.startListening();
@@ -242,7 +248,7 @@ void main() {
         when(() => response.statusCode).thenReturn(202);
         when(() => mockDio.get(
           Endpoints.telegramPoll,
-          queryParameters: {'nonce': 'cancel_test'},
+          queryParameters: {'nonce': 'nonce_cancel_test'},
         )).thenAnswer((_) async => response);
 
         await handler.startListening();

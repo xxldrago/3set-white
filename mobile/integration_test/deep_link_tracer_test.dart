@@ -68,13 +68,13 @@ void main() {
     test('extractNonce returns nonce from Telegram bot deep link', () {
       final uri = Uri.parse('https://t.me/set3vpn_bot?start=nonce_abc123');
       final nonce = handler.extractNonce(uri);
-      expect(nonce, equals('abc123'));
+      expect(nonce, equals('nonce_abc123'));
     });
 
     test('extractNonce returns nonce from custom scheme deep link', () {
       final uri = Uri.parse('three-set-vpn://auth?nonce=xyz789');
       final nonce = handler.extractNonce(uri);
-      expect(nonce, equals('xyz789'));
+      expect(nonce, equals('nonce_xyz789'));
     });
 
     test('extractNonce returns null for unsupported deep link', () {

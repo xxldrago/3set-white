@@ -4,8 +4,7 @@
 import PartnerDomainsManager from '@/components/admin/PartnerDomainsManager';
 import { requirePartnerUserId } from '@/lib/admin-partner';
 import { env } from '@/lib/env';
-import { listAttachableCodes, listPartnerDomains } from '@/lib/partner-domains';
-import { ensureReferralCode } from '@/lib/referrals';
+import { loadPartnerDomainsView } from '@/lib/partner-domains';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,11 +12,7 @@ const CARD = 'flex flex-col gap-3 rounded-2xl border border-line p-6';
 
 export default async function PartnerDomainsPage() {
   const userId = await requirePartnerUserId();
-  await ensureReferralCode(userId);
-  const [domains, codes] = await Promise.all([
-    listPartnerDomains(userId),
-    listAttachableCodes(userId),
-  ]);
+  const { domains, codes } = await loadPartnerDomainsView(userId);
 
   return (
     <section className="flex flex-col gap-6">
@@ -31,15 +26,7 @@ export default async function PartnerDomainsPage() {
 
       <div className={CARD}>
         <PartnerDomainsManager
-          domains={domains.map((row) => ({
-            id: row.id,
-            domain: row.domain,
-            code: row.code,
-            status: row.status,
-            lastError: row.lastError,
-            createdAt: row.createdAt.toISOString(),
-            activeAt: row.activeAt?.toISOString() ?? null,
-          }))}
+          domains={domains}
           codes={codes}
           serverIp={env.PARTNER_DOMAIN_SERVER_IP ?? null}
           appUrl={env.APP_BASE_URL.replace(/\/+$/, '')}

@@ -5,10 +5,12 @@
 // the rest (the ledger floors the residual at zero).
 import Link from 'next/link';
 import CopyButton from '@/components/CopyButton';
+import PartnerDomainsManager from '@/components/admin/PartnerDomainsManager';
 import PartnerLinksManager from '@/components/admin/PartnerLinksManager';
 import SubpartnerRateForm from '@/components/admin/SubpartnerRateForm';
 import { requirePartnerUserId } from '@/lib/admin-partner';
 import { env } from '@/lib/env';
+import { loadPartnerDomainsView } from '@/lib/partner-domains';
 import { loadPartnerStats, normalizePartnerStatPeriod } from '@/lib/partner-link-stats';
 import { getReferralSummary, listPartnerLinks, listSubpartnerLinks } from '@/lib/referrals';
 
@@ -29,11 +31,12 @@ export default async function PartnerLinksPage({
 }) {
   const userId = await requirePartnerUserId();
   const period = normalizePartnerStatPeriod(Number((await searchParams)?.period));
-  const [summary, subpartners, links, stats] = await Promise.all([
+  const [summary, subpartners, links, stats, domainView] = await Promise.all([
     getReferralSummary(userId),
     listSubpartnerLinks(userId),
     listPartnerLinks(userId),
     loadPartnerStats(userId, period),
+    loadPartnerDomainsView(userId),
   ]);
   const ownLink = `${env.APP_BASE_URL}/signup?ref=${summary.code}`;
   const statByCode = new Map(stats.links.map((row) => [row.code, row]));
@@ -125,6 +128,26 @@ export default async function PartnerLinksPage({
             purchases: row.purchases,
             revenue: row.revenue,
           }]))}
+        />
+      </div>
+
+      <div className={CARD}>
+        <div className="flex flex-col gap-1">
+          <h3 className="text-base font-semibold text-foreground">Свои домены (прокладки)</h3>
+          <p className="text-sm text-muted">
+            Привяжите свой домен к любой из ссылок выше: HTTPS-сертификат и редирект настроятся
+            автоматически. Полная страница —{' '}
+            <Link href="/admin/partner/domains" className="text-foreground underline">
+              Управление доменами
+            </Link>
+            .
+          </p>
+        </div>
+        <PartnerDomainsManager
+          domains={domainView.domains}
+          codes={domainView.codes}
+          serverIp={env.PARTNER_DOMAIN_SERVER_IP ?? null}
+          appUrl={env.APP_BASE_URL.replace(/\/+$/, '')}
         />
       </div>
 

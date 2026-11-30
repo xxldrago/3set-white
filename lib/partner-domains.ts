@@ -179,6 +179,43 @@ export async function listPartnerDomains(userId: number): Promise<PartnerDomainR
   return rows.map(toRow);
 }
 
+/** Serialized view for the cabinet island (shared by /domains and /links). */
+export interface PartnerDomainsView {
+  domains: {
+    id: string;
+    domain: string;
+    code: string;
+    status: PartnerDomainStatus;
+    lastError: string | null;
+    createdAt: string;
+    activeAt: string | null;
+  }[];
+  codes: AttachableCode[];
+}
+
+/** One server loader so both partner pages render identical domain state. */
+export async function loadPartnerDomainsView(userId: number): Promise<PartnerDomainsView> {
+  // Own code must exist before the picker is built (lazy code issuance).
+  const { ensureReferralCode } = await import("./referrals");
+  await ensureReferralCode(userId);
+  const [domains, codes] = await Promise.all([
+    listPartnerDomains(userId),
+    listAttachableCodes(userId),
+  ]);
+  return {
+    domains: domains.map((row) => ({
+      id: row.id,
+      domain: row.domain,
+      code: row.code,
+      status: row.status,
+      lastError: row.lastError,
+      createdAt: row.createdAt.toISOString(),
+      activeAt: row.activeAt?.toISOString() ?? null,
+    })),
+    codes,
+  };
+}
+
 export type CreatePartnerDomainOutcome =
   | { ok: true; row: PartnerDomainRow }
   | { ok: false; reason: "invalid_domain" | "invalid_code" | "taken" | "limit" };

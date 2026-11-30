@@ -3,7 +3,7 @@ status: partial
 phase: 19-server-pools-auto-ping-7-days
 source: [19-VERIFICATION.md]
 started: 2026-11-27T05:30:00Z
-updated: 2026-11-30T14:02:09Z
+updated: 2026-11-30T14:31:15Z
 ---
 
 ## Current Test
@@ -21,7 +21,7 @@ reason: "2026-11-30: fetched the live `ARTEMIDA_API_KEY` from the production ser
 expected: On a built app with real servers, manual refresh and «Подключить» show real `URLTest` RTT/offline with `pingClass` colors; with libbox unavailable, `Socket.connect` fallback renders identically, no `approx` indicator; all-offline shows «Нет доступных серверов. Попробуй другой таб» + «Повторить».
 result: blocked
 blocked_by: third-party
-reason: "2026-12-01: on Android emulator with live backend + real JWT, the full native pipeline was exercised: `libbox_setup`, `libbox_check_config`, `libbox_start` (started=true) and `urltest` were all invoked successfully; the async sample was `online=false, rttMs=0` because the real ARTEMIDA outbound for this key is a placeholder `server=0.0.0.0, port=1`. No positive RTT can be obtained from that provider data. A genuine compatibility defect was found and fixed along the way (ARTEMIDA `encryption` field rejected by sing-box 1.14 — quick task 261130-x9c). Need a real usable VPN key to finish this item."
+reason: "2026-12-01/02: on Android emulator with live backend + real JWT, the full native pipeline was exercised: `libbox_setup`, `libbox_check_config`, `libbox_start` (started=true) and `urltest` were all invoked successfully; async sample was `online=false, rttMs=0`. All 12 ACTIVE keys in the production DB and the owner-supplied subscription URL `https://our.3set.online/FhVVLG9Xfd7rxMjQ` decode to three `vless://…@0.0.0.0:1` placeholders with remark «Включите HWID в настройках» — the provider has no usable outbound on this account until HWID is configured. A genuine compatibility defect was found and fixed (ARTEMIDA `encryption` field rejected by sing-box 1.14 — quick task 261130-x9c). Need ARTEMIDA account with a real outbound (HWID configured) to finish."
 
 ### 3. WiFi↔LTE invalidation
 expected: On a physical device, toggling WiFi↔LTE with the server list open clears `ping_cache` and `last_good`, cancels in-flight pings, triggers a fresh ping, keeps per-tab selection and current tab, and updates the read-only network chip (no simulation toggle).
@@ -32,7 +32,7 @@ reason: "Deferred by user — simulator cannot toggle physical WiFi↔LTE. Local
 expected: With OpenJDK 17 + Android SDK/NDK, `go build -buildmode=c-shared` produces `arm64-v8a` and `armeabi-v7a` `.so` artifacts; `libbox.urltest(tag)` returns online + RTT via `WriteGroups`; no gomobile artifact required.
 result: blocked
 blocked_by: third-party
-reason: "2026-12-01: JDK 17 + Android SDK 35 + NDK 30 installed, AVD `uat19` booted, both C-shared artifacts built (arm64-v8a 66M, armeabi-v7a 59M) with `urltest`/`urltest_take`/`libbox_check_config` exports. On-device `libbox.start` and `urltest` were executed against the real ARTEMIDA server; the group returned `online=false` because that provider server is a `0.0.0.0:1` placeholder. Runtime invocation is proven; a usable provider outbound is needed for a positive RTT."
+reason: "2026-12-01/02: JDK 17 + Android SDK 35 + NDK 30 installed, AVD `uat19` booted, both C-shared artifacts built (arm64-v8a 66M, armeabi-v7a 59M) with `urltest`/`urltest_take`/`libbox_check_config` exports. On-device `libbox.start` and `urltest` executed against the real provider server; group returned `online=false` because every link decoded from the production keys and from `https://our.3set.online/FhVVLG9Xfd7rxMjQ` is a `0.0.0.0:1` placeholder (HWID not configured in ARTEMIDA). Android build itself is now permanently fixed in repo (`d144b5d`); only a usable provider outbound remains."
 
 ### 5. Shop / «Купить» wiring decision
 expected: Decide whether the pool screen's «Купить» buttons navigate to the existing tested `/shop` stub route, or formally accept the current toast stub as the phase-19 placeholder.

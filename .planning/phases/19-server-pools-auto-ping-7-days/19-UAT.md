@@ -3,7 +3,7 @@ status: complete
 phase: 19-server-pools-auto-ping-7-days
 source: [19-VERIFICATION.md]
 started: 2026-11-27T05:30:00Z
-updated: 2026-11-30T11:52:15Z
+updated: 2026-11-30T12:29:44Z
 ---
 
 ## Current Test
@@ -30,7 +30,7 @@ reason: "Deferred by user — simulator cannot toggle physical WiFi↔LTE. Local
 ### 4. Android libbox shim build in CI
 expected: With OpenJDK 17 + Android SDK/NDK, `go build -buildmode=c-shared` produces `arm64-v8a` and `armeabi-v7a` `.so` artifacts; `libbox.urltest(tag)` returns online + RTT via `WriteGroups`; no gomobile artifact required.
 result: skipped
-reason: "Deferred by user — no Android SDK/NDK in this environment. Go shim source-level tests passed locally; cross-compiled .so artifacts remain external."
+reason: "Partially verified 2026-11-30: JDK 17 + Android SDK 35 + NDK 30 installed, AVD `uat19` booted (emulator-5554), and both C-shared artifacts built with the locked tags — arm64-v8a/libboxshim.so (66M) and armeabi-v7a/libboxshim.so (59M), with exported `urltest`/`urltest_take`/`libbox_check_config` symbols; 92/92 phase-19 Flutter tests green on the Android emulator. Still skipped because no real ARTEMIDA-backed server was available to call `libbox.urltest(tag)` through WriteGroups on-device."
 
 ### 5. Shop / «Купить» wiring decision
 expected: Decide whether the pool screen's «Купить» buttons navigate to the existing tested `/shop` stub route, or formally accept the current toast stub as the phase-19 placeholder.
@@ -58,10 +58,11 @@ blocked: 0
 
 ## Local verification run (2026-11-30)
 
-- Emulator: iPhone 17 Pro, iOS 26.5 simulator (`B91274E5-…`).
-- Flutter on simulator: 11 phase-19 unit/widget files — **92/92 passed**.
+- iOS simulator: iPhone 17 Pro, iOS 26.5 (`B91274E5-…`) — 11 phase-19 unit/widget files, **92/92 passed**.
+- Android emulator: `uat19` / Android 35 Google APIs ARM64 (`emulator-5554`), JDK 17 + SDK 35 + NDK 30 — same 11 files, **92/92 passed**.
+- Android shim: `GOOS=android GOARCH=arm64/arm` C-shared builds succeeded → `jniLibs/arm64-v8a/libboxshim.so` (66M) and `jniLibs/armeabi-v7a/libboxshim.so` (59M); `llvm-nm -D` confirms `urltest`, `urltest_take`, `libbox_check_config` exports.
 - Backend vitest: `mobile-servers-route`, `server-pool`, `servers-source`, `keys-service`, `mobile-subscription-route`, `subscription-grace` — **78/78 passed**.
-- Live ARTEMIDA payload, native libbox and Android cross-build remain external; nothing was simulated.
+- Live ARTEMIDA payload and on-device `urltest` RTT remain external — local `ARTEMIDA_API_KEY` is the dummy `test` value; nothing was simulated.
 
 ## Deferred Follow-Ups
 

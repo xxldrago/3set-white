@@ -23,17 +23,27 @@ export interface SubpartnerOption {
   email: string | null;
 }
 
+export interface LinkStatView {
+  clicks: number;
+  registrations: number;
+  purchases: number;
+  revenue: number;
+}
+
 export default function PartnerLinksManager({
   baseUrl,
   links,
   subpartners,
   ownUserId,
+  stats,
 }: {
   baseUrl: string;
   links: PartnerLinkItem[];
   subpartners: SubpartnerOption[];
   /** Caller's own userId — a link targeting it is an "own" link. */
   ownUserId: number;
+  /** Per-code stats for the selected period, keyed by referral code. */
+  stats: Record<string, LinkStatView>;
 }) {
   const router = useRouter();
   const [label, setLabel] = useState('');
@@ -154,6 +164,10 @@ export default function PartnerLinksManager({
                 <th scope="col" className="px-3 py-2 font-semibold text-muted">
                   Код
                 </th>
+                <th scope="col" className="px-3 py-2 font-semibold text-muted">Клики</th>
+                <th scope="col" className="px-3 py-2 font-semibold text-muted">Рег.</th>
+                <th scope="col" className="px-3 py-2 font-semibold text-muted">Оплаты</th>
+                <th scope="col" className="px-3 py-2 font-semibold text-muted">Оборот</th>
                 <th scope="col" className="px-3 py-2 font-semibold text-muted">
                   Ссылка
                 </th>
@@ -172,6 +186,10 @@ export default function PartnerLinksManager({
                     </td>
                     <td className="px-3 py-3 align-middle">{nameFor(row.targetUserId)}</td>
                     <td className="px-3 py-3 align-middle font-mono text-xs">{row.code}</td>
+                    <td className="px-3 py-3 align-middle tabular-nums">{stats[row.code]?.clicks ?? 0}</td>
+                    <td className="px-3 py-3 align-middle tabular-nums">{stats[row.code]?.registrations ?? 0}</td>
+                    <td className="px-3 py-3 align-middle tabular-nums">{stats[row.code]?.purchases ?? 0}</td>
+                    <td className="px-3 py-3 align-middle tabular-nums">{stats[row.code]?.revenue ?? 0} ₽</td>
                     <td className="px-3 py-3 align-middle">
                       <code className="break-all font-mono text-xs text-muted">{url}</code>
                     </td>

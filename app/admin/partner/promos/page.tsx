@@ -1,8 +1,10 @@
 // /admin/partner/promos — a partner's own promo codes + self-service
 // creation. Partner-only: codes are always owned by the caller, and only the
 // caller's codes are listed.
+import Link from 'next/link';
 import PartnerPromoForm from './PartnerPromoForm';
 import { requirePartnerUserId } from '@/lib/admin-partner';
+import { loadPartnerStats, normalizePartnerStatPeriod } from '@/lib/partner-link-stats';
 import { isPromoUsable, listPromosByOwner } from '@/lib/promo';
 
 export const dynamic = 'force-dynamic';
@@ -13,9 +15,18 @@ function discountText(row: { type: string; discount: number }): string {
   return row.type === 'fixed' ? `${row.discount} ₽` : `${row.discount}%`;
 }
 
-export default async function PartnerPromosPage() {
+export default async function PartnerPromosPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ period?: string }>;
+}) {
   const userId = await requirePartnerUserId();
-  const promos = await listPromosByOwner(userId);
+  const period = normalizePartnerStatPeriod(Number((await searchParams)?.period));
+  const [promos, stats] = await Promise.all([
+    listPromosByOwner(userId),
+    loadPartnerStats(userId, period),
+  ]);
+  const statByCode = new Map(stats.promos.map((row) => [row.code, row]));
 
   return (
     <section className="flex flex-col gap-6">
@@ -24,6 +35,21 @@ export default async function PartnerPromosPage() {
         <p className="text-sm text-muted">
           Создавайте коды для своих клиентов: покупатель по такому коду закрепляется за вами.
         </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted">Период статистики:</span>
+        {[7, 30, 90, 365].map((days) => (
+          <Link
+            key={days}
+            href={`/admin/partner/promos?period=${days}`}
+            className={`rounded-lg border border-line px-3 py-1.5 text-sm transition-colors ${
+              period === days ? 'bg-foreground text-lime' : 'text-muted hover:text-foreground'
+            }`}
+          >
+            {days} дн.
+          </Link>
+        ))}
       </div>
 
       <div className={CARD}>
@@ -43,6 +69,9 @@ export default async function PartnerPromosPage() {
                   <th scope="col" className="px-3 py-2 font-semibold text-muted">Код</th>
                   <th scope="col" className="px-3 py-2 font-semibold text-muted">Скидка</th>
                   <th scope="col" className="px-3 py-2 font-semibold text-muted">Использовано</th>
+                  <th scope="col" className="px-3 py-2 font-semibold text-muted">Клики</th>
+                  <th scope="col" className="px-3 py-2 font-semibold text-muted">Оплаты</th>
+                  <th scope="col" className="px-3 py-2 font-semibold text-muted">Оборот</th>
                   <th scope="col" className="px-3 py-2 font-semibold text-muted">Действует до</th>
                   <th scope="col" className="px-3 py-2 font-semibold text-muted">Статус</th>
                 </tr>
@@ -62,6 +91,9 @@ export default async function PartnerPromosPage() {
                         {row.usedCount}
                         {row.maxUses === null ? '' : ` / ${row.maxUses}`}
                       </td>
+                      <td className="px-3 py-3 align-middle tabular-nums">{statByCode.get(row.code)?.clicks ?? 0}</td>
+                      <td className="px-3 py-3 align-middle tabular-nums">{statByCode.get(row.code)?.orders ?? 0}</td>
+                      <td className="px-3 py-3 align-middle tabular-nums">{statByCode.get(row.code)?.revenue ?? 0} ₽</td>
                       <td className="px-3 py-3 align-middle tabular-nums text-muted">
                         {row.expiresAt === null
                           ? 'бессрочно'

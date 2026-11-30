@@ -18,7 +18,7 @@ requires root access to the production host.
 ## Dashboard Configuration
 
 - [ ] **Add the analytics cron line to the host crontab**
-  - Location: Server `81.90.31.102` crontab (root) — next to the existing `0 3 * * *` backup entry (`docs/DEPLOY.md` §7 documents it)
+  - Location: Server `212.192.14.166` crontab (root) — next to the existing `0 3 * * *` backup entry (`docs/DEPLOY.md` §7 documents it)
   - Set to:
 
     ```cron

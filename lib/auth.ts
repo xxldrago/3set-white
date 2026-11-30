@@ -207,12 +207,73 @@ export async function verifySession(
   return { userId: claims.userId, telegramId: claims.telegramId };
 }
 
+// Admin "login as user" sessions are deliberately SHORT (1h) and carry the
+// actor's telegram id in an `act` claim. Normal gates ignore that claim, so the
+// impersonated session has exactly the target's permissions; the dedicated
+// stop route reads it to restore the administrator's own session.
+const IMPERSONATION_TTL = "1h";
+
+export interface ImpersonationClaims {
+  userId: number;
+  telegramId: number | null;
+  actorTelegramId: number;
+}
+
+/** Mint a short-lived session with a signed admin-actor claim. */
+export async function signImpersonationSession(
+  userId: number,
+  telegramId: number | null,
+  actorTelegramId: number,
+  secret: string,
+): Promise<string> {
+  return new SignJWT({
+    uid: userId,
+    ...(telegramId === null ? {} : { tid: telegramId }),
+    act: actorTelegramId,
+  })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(IMPERSONATION_TTL)
+    .sign(new TextEncoder().encode(secret));
+}
+
+/** Verify an impersonation session; a plain session never has `act`. */
+export async function verifyImpersonationSession(
+  token: string,
+  secret: string,
+): Promise<ImpersonationClaims | null> {
+  try {
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
+      algorithms: ["HS256"],
+    });
+    const userId = toFiniteNumber(payload["uid"]);
+    const actorTelegramId = toFiniteNumber(payload["act"]);
+    if (userId === null || actorTelegramId === null) return null;
+    return {
+      userId,
+      telegramId: toFiniteNumber(payload["tid"]),
+      actorTelegramId,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Serialize the httpOnly session cookie (secure only in production, Pitfall 4). */
 export function buildSessionCookie(token: string, secure: boolean): string {
+  return buildSessionCookieWithMaxAge(token, secure, SESSION_MAX_AGE_SEC);
+}
+
+/** Same flags, explicit lifetime — used by the 1h admin impersonation token. */
+export function buildSessionCookieWithMaxAge(
+  token: string,
+  secure: boolean,
+  maxAgeSec: number,
+): string {
   const parts = [
     `${SESSION_COOKIE}=${token}`,
     "Path=/",
-    `Max-Age=${SESSION_MAX_AGE_SEC}`,
+    `Max-Age=${Math.max(1, Math.trunc(maxAgeSec))}`,
     "HttpOnly",
     "SameSite=Lax",
   ];

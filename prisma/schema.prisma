@@ -61,6 +61,10 @@ model User {
   // global). `pendingPromo` stashes a bot-entered promo for the next order.
   referralCode       String? @unique @map("referral_code")
   referredById       Int?    @map("referred_by")
+  // Code that pinned `referredById` (3SET-XXXXXX). Attribution is first-wins;
+  // keeping the exact link/promo code lets partner stats report per-link
+  // registrations and orders, not just per-inviter totals.
+  referredByCode     String? @map("referred_by_code")
   referredBy         User?   @relation("Referrals", fields: [referredById], references: [id])
   referrals          User[]  @relation("Referrals")
   customInviterReward Int?   @map("custom_inviter_reward")

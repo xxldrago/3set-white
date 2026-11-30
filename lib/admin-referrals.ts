@@ -35,6 +35,18 @@ export interface AdminReferralPartner {
   payoutContact: string | null;
 }
 
+/** One invited account — the rows that make up `funnelStats.registrations`. */
+export interface AdminReferralInvitee {
+  id: number;
+  name: string;
+  contact: string;
+  inviterId: number;
+  inviterName: string;
+  purchases: number;
+  revenue: number;
+  createdAt: string;
+}
+
 export interface AdminReferralWithdrawal {
   id: string;
   userId: number;
@@ -58,6 +70,7 @@ export interface AdminReferrals {
   generatedAt: string;
   stats: FunnelStats;
   partners: AdminReferralPartner[];
+  invitees: AdminReferralInvitee[];
   withdrawals: AdminReferralWithdrawal[];
   withdrawalTotals: Record<"pending" | "approved" | "rejected", { count: number; sum: number }>;
   accruals: AdminReferralAccrual[];
@@ -116,6 +129,7 @@ export async function loadAdminReferrals(): Promise<AdminReferrals> {
     dayRows,
     recentUsers,
     daysAgg,
+    inviteeRows,
   ] = await Promise.all([
     getReferralSettings(),
     funnelStats({}, statsFrom, now),
@@ -161,6 +175,7 @@ export async function loadAdminReferrals(): Promise<AdminReferrals> {
     prisma.order.findMany({
       where: { status: { in: [...PAID] }, user: { referredById: { not: null } } },
       select: {
+        userId: true,
         finalAmount: true,
         balanceUsed: true,
         user: { select: { referredById: true } },
@@ -190,6 +205,22 @@ export async function loadAdminReferrals(): Promise<AdminReferrals> {
       select: { referredById: true, pendingPromo: true },
     }),
     prisma.user.aggregate({ _sum: { bonusDays: true } }),
+    prisma.user.findMany({
+      where: { referredById: { not: null } },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: {
+        id: true,
+        firstName: true,
+        username: true,
+        email: true,
+        telegramId: true,
+        createdAt: true,
+        referredBy: {
+          select: { id: true, firstName: true, username: true, email: true, telegramId: true },
+        },
+      },
+    }),
   ]);
 
   // ---------------------------------------------------------------- owners --
@@ -259,6 +290,29 @@ export async function loadAdminReferrals(): Promise<AdminReferrals> {
     }))
     .sort((a, b) => b.accrued - a.accrued || b.revenue - a.revenue || b.clicks - a.clicks);
 
+  // The partners table is one row per INVITER; the invitee list is one row per
+  // referred account (same source as funnelStats.registrations), so the count
+  // and the visible rows agree even when two accounts share an inviter.
+  const inviteePurchases = new Map<number, number>();
+  const inviteeRevenue = new Map<number, number>();
+  for (const order of referredOrders) {
+    inviteePurchases.set(order.userId, (inviteePurchases.get(order.userId) ?? 0) + 1);
+    inviteeRevenue.set(
+      order.userId,
+      (inviteeRevenue.get(order.userId) ?? 0) + Math.max(0, order.finalAmount - order.balanceUsed),
+    );
+  }
+  const invitees: AdminReferralInvitee[] = inviteeRows.map((row) => ({
+    id: row.id,
+    name: nameOf(row),
+    contact: contactOf(row),
+    inviterId: row.referredBy?.id ?? 0,
+    inviterName: row.referredBy ? nameOf(row.referredBy) : "—",
+    purchases: inviteePurchases.get(row.id) ?? 0,
+    revenue: inviteeRevenue.get(row.id) ?? 0,
+    createdAt: row.createdAt.toISOString(),
+  }));
+
   // ------------------------------------------------------------ withdrawals --
   const withdrawalTotals: AdminReferrals["withdrawalTotals"] = {
     pending: { count: 0, sum: 0 },
@@ -310,6 +364,7 @@ export async function loadAdminReferrals(): Promise<AdminReferrals> {
     generatedAt: now.toISOString(),
     stats,
     partners,
+    invitees,
     withdrawals: withdrawalRows.map((row) => ({
       id: row.id,
       userId: row.userId,

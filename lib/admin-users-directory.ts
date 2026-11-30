@@ -22,6 +22,7 @@ export type DirectoryFilter =
   | "new7"
   | "keys"
   | "staff"
+  | "partner"
   | "test";
 
 export const DIRECTORY_FILTERS: readonly DirectoryFilter[] = [
@@ -31,6 +32,7 @@ export const DIRECTORY_FILTERS: readonly DirectoryFilter[] = [
   "new7",
   "keys",
   "staff",
+  "partner",
   "test",
 ] as const;
 
@@ -82,6 +84,7 @@ export interface DirectoryStats {
   new7: number;
   keys: number;
   staff: number;
+  partner: number;
   test: number;
 }
 
@@ -193,6 +196,7 @@ function filterWhere(
   now: Date,
   segment: string | undefined,
   staffIds: bigint[],
+  partnerIds: bigint[],
 ): Prisma.UserWhereInput {
   const base: Prisma.UserWhereInput = {};
   if (segment) base.rfm = { segment };
@@ -213,6 +217,10 @@ function filterWhere(
       // Staff rows are keyed by telegram id; a user without one cannot hold a
       // staff role (the admin panel is telegram-gated).
       return { ...base, telegramId: { in: staffIds } };
+    case "partner":
+      // Same source as `role === 'partner'` in lib/referrals.ts — the admin
+      // role is a DB row keyed by telegram id, never a flag on `users`.
+      return { ...base, telegramId: { in: partnerIds } };
     case "test":
       return {
         ...base,
@@ -256,16 +264,20 @@ function orderByFor(
  * another table, so it is applied after the fact for the count and folded into
  * the page WHERE for the rows.
  */
-async function staffTelegramIds(): Promise<bigint[]> {
-  const rows = await prisma.adminUser.findMany({ select: { telegramId: true } });
+async function adminTelegramIds(role?: AdminRole): Promise<bigint[]> {
+  const rows = await prisma.adminUser.findMany({
+    where: role ? { role } : undefined,
+    select: { telegramId: true },
+  });
   return rows.map((row) => row.telegramId);
 }
 
 async function loadStats(
   now: Date,
   staffIds: bigint[],
+  partnerIds: bigint[],
 ): Promise<DirectoryStats> {
-  const [total, telegram, emailOnly, new7, keys, staff, test] = await Promise.all([
+  const [total, telegram, emailOnly, new7, keys, staff, partner, test] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { telegramId: { not: null } } }),
     prisma.user.count({ where: { telegramId: null, email: { not: null } } }),
@@ -274,6 +286,7 @@ async function loadStats(
     }),
     prisma.keyCache.count(),
     staffIds.length,
+    partnerIds.length,
     prisma.user.count({
       where: {
         OR: [
@@ -288,7 +301,7 @@ async function loadStats(
       },
     }),
   ]);
-  return { total, telegram, emailOnly, new7, keys, staff, test };
+  return { total, telegram, emailOnly, new7, keys, staff, partner, test };
 }
 
 /** Real registration buckets (UTC days) for the activity chart. */
@@ -331,11 +344,14 @@ export async function adminUsersDirectory(
     ? (params.dir as DirectoryDir)
     : "desc";
 
-  const staffIds = await staffTelegramIds();
+  const [staffIds, partnerIds] = await Promise.all([
+    adminTelegramIds(),
+    adminTelegramIds("partner"),
+  ]);
 
-  // `staff` filters over another table, so its id set is resolved first and
+  // Role filters query another table, so their id sets are resolved first and
   // folded into the same WHERE the count and the page query share.
-  const baseWhere = filterWhere(filter, now, params.segment, staffIds);
+  const baseWhere = filterWhere(filter, now, params.segment, staffIds, partnerIds);
 
   const search = searchWhere(params.q ?? "");
   const where: Prisma.UserWhereInput = search
@@ -343,7 +359,7 @@ export async function adminUsersDirectory(
     : baseWhere;
 
   const [stats, total, series] = await Promise.all([
-    loadStats(now, staffIds),
+    loadStats(now, staffIds, partnerIds),
     prisma.user.count({ where }),
     loadRegistrationSeries(params.seriesDays ?? 60),
   ]);

@@ -1,7 +1,7 @@
 # Deploy Runbook — Milestone v1.2 «Стабилизация и качество»
 
 **Date:** 2026-11-02  
-**Server:** 81.90.31.102  
+**Server:** 212.192.14.166  
 **Domain:** dash.3set.online  
 **Version:** v1.2 (Phases 12-16)
 
@@ -45,7 +45,7 @@
 
 ```bash
 # 1. SSH на сервер
-ssh root@81.90.31.102
+ssh root@212.192.14.166
 
 # 2. Перейти в директорию
 cd /opt/3set-white

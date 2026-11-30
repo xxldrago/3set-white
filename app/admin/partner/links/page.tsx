@@ -3,11 +3,13 @@
 // subpartner's own code, so the buyer is attributed to them; the partner pays
 // that subpartner the percent chosen here out of their own income, and keeps
 // the rest (the ledger floors the residual at zero).
+import Link from 'next/link';
 import CopyButton from '@/components/CopyButton';
 import PartnerLinksManager from '@/components/admin/PartnerLinksManager';
 import SubpartnerRateForm from '@/components/admin/SubpartnerRateForm';
 import { requirePartnerUserId } from '@/lib/admin-partner';
 import { env } from '@/lib/env';
+import { loadPartnerStats, normalizePartnerStatPeriod } from '@/lib/partner-link-stats';
 import { getReferralSummary, listPartnerLinks, listSubpartnerLinks } from '@/lib/referrals';
 
 export const dynamic = 'force-dynamic';
@@ -20,14 +22,22 @@ function rateText(rate: { kind: string; value: number }): string {
   return `${rate.value} дн. за заказ`;
 }
 
-export default async function PartnerLinksPage() {
+export default async function PartnerLinksPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ period?: string }>;
+}) {
   const userId = await requirePartnerUserId();
-  const [summary, subpartners, links] = await Promise.all([
+  const period = normalizePartnerStatPeriod(Number((await searchParams)?.period));
+  const [summary, subpartners, links, stats] = await Promise.all([
     getReferralSummary(userId),
     listSubpartnerLinks(userId),
     listPartnerLinks(userId),
+    loadPartnerStats(userId, period),
   ]);
   const ownLink = `${env.APP_BASE_URL}/signup?ref=${summary.code}`;
+  const statByCode = new Map(stats.links.map((row) => [row.code, row]));
+  const ownStats = statByCode.get(summary.code);
   // The cap for a subpartner percent: nobody can promise more than they earn.
   const maxPercent = summary.myRate.kind === 'percent' ? summary.myRate.value : null;
 
@@ -39,6 +49,21 @@ export default async function PartnerLinksPage() {
           Ваша ссылка и ссылки ваших субпартнёров. Каждая ссылка несёт код владельца —
           покупки по ней закрепляются за ним автоматически.
         </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted">Период статистики:</span>
+        {[7, 30, 90, 365].map((days) => (
+          <Link
+            key={days}
+            href={`/admin/partner/links?period=${days}`}
+            className={`rounded-lg border border-line px-3 py-1.5 text-sm transition-colors ${
+              period === days ? 'bg-foreground text-lime' : 'text-muted hover:text-foreground'
+            }`}
+          >
+            {days} дн.
+          </Link>
+        ))}
       </div>
 
       <div className={CARD}>
@@ -55,6 +80,19 @@ export default async function PartnerLinksPage() {
         <code className="break-all rounded-xl bg-panel p-3 font-mono text-sm text-foreground">
           {ownLink}
         </code>
+        <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+          {[
+            ['Клики', ownStats?.clicks ?? 0],
+            ['Регистрации', ownStats?.registrations ?? 0],
+            ['Оплаты', ownStats?.purchases ?? 0],
+            ['Оборот', `${ownStats?.revenue ?? 0} ₽`],
+          ].map(([label, value]) => (
+            <div key={String(label)} className="flex flex-col gap-1 rounded-xl bg-panel p-3">
+              <span className="text-xs text-muted">{label}</span>
+              <b className="text-lg tabular-nums text-foreground">{value}</b>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className={CARD}>
@@ -81,6 +119,12 @@ export default async function PartnerLinksPage() {
             displayName: row.displayName,
             email: row.email,
           }))}
+          stats={Object.fromEntries(stats.links.map((row) => [row.code, {
+            clicks: row.clicks,
+            registrations: row.registrations,
+            purchases: row.purchases,
+            revenue: row.revenue,
+          }]))}
         />
       </div>
 
@@ -115,6 +159,10 @@ export default async function PartnerLinksPage() {
                   <th scope="col" className="px-3 py-2 font-semibold text-muted">
                     Код
                   </th>
+                  <th scope="col" className="px-3 py-2 font-semibold text-muted">Клики</th>
+                  <th scope="col" className="px-3 py-2 font-semibold text-muted">Рег.</th>
+                  <th scope="col" className="px-3 py-2 font-semibold text-muted">Оплаты</th>
+                  <th scope="col" className="px-3 py-2 font-semibold text-muted">Оборот</th>
                   <th scope="col" className="px-3 py-2 font-semibold text-muted">
                     Ссылка
                   </th>
@@ -129,6 +177,7 @@ export default async function PartnerLinksPage() {
               <tbody>
                 {subpartners.map((row) => {
                   const link = `${env.APP_BASE_URL}/signup?ref=${row.code}`;
+                  const s = statByCode.get(row.code);
                   return (
                     <tr key={row.userId} className="border-b border-line last:border-0">
                       <td className="px-3 py-3 align-middle">
@@ -142,6 +191,10 @@ export default async function PartnerLinksPage() {
                         </div>
                       </td>
                       <td className="px-3 py-3 align-middle font-mono text-xs">{row.code}</td>
+                      <td className="px-3 py-3 align-middle tabular-nums">{s?.clicks ?? 0}</td>
+                      <td className="px-3 py-3 align-middle tabular-nums">{s?.registrations ?? 0}</td>
+                      <td className="px-3 py-3 align-middle tabular-nums">{s?.purchases ?? 0}</td>
+                      <td className="px-3 py-3 align-middle tabular-nums">{s?.revenue ?? 0} ₽</td>
                       <td className="px-3 py-3 align-middle">
                         <code className="break-all font-mono text-xs text-muted">{link}</code>
                       </td>

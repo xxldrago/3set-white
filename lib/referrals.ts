@@ -331,9 +331,12 @@ export async function pinReferrer(userId: number, rawCode: string): Promise<numb
   if (!resolved) return null;
   const inviterId = resolved.targetUserId;
   if (inviterId === userId) return null;
+  const code = rawCode.trim().toUpperCase();
   const claimed = await prisma.user.updateMany({
     where: { id: userId, referredById: null },
-    data: { referredById: inviterId },
+    // First-wins: the same atomic claim stores which link/promo code won, so
+    // partner stats can attribute orders back to the exact link.
+    data: { referredById: inviterId, referredByCode: REFERRAL_CODE_RE.test(code) ? code : null },
   });
   // count === 0: already pinned (first wins) or the row is gone.
   if (claimed.count !== 1) return null;

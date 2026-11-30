@@ -20,7 +20,7 @@ import './users.css';
 
 /* ------------------------------------------------------------------ types */
 
-type Filter = 'all' | 'tg' | 'email' | 'new7' | 'keys' | 'staff' | 'test';
+type Filter = 'all' | 'tg' | 'email' | 'new7' | 'keys' | 'staff' | 'partner' | 'test';
 type SortKey = 'id' | 'created' | 'keys' | 'orders' | 'name';
 
 interface Row {
@@ -49,6 +49,7 @@ interface Stats {
   new7: number;
   keys: number;
   staff: number;
+  partner: number;
   test: number;
 }
 
@@ -136,7 +137,7 @@ type DrawerTab = 'profile' | 'keys' | 'orders' | 'events';
 
 /** Palette actions are declarative; the component dispatches them on click so
  *  no handler closure is built during render. */
-type CmdAction = 'export' | 'tg' | 'email' | 'new7' | 'keys' | 'staff' | 'reset';
+type CmdAction = 'export' | 'tg' | 'email' | 'new7' | 'keys' | 'staff' | 'partner' | 'reset';
 
 type ToastKind = '' | 'warn' | 'err';
 interface Toast {
@@ -316,10 +317,12 @@ export default function UsersApp({
   initial,
   segment,
   callerTelegramId,
+  callerRole,
 }: {
   initial: DirectoryResponse;
   segment?: string;
   callerTelegramId: number | null;
+  callerRole: string;
 }) {
   const [data, setData] = useState<DirectoryResponse>(initial);
   const [q, setQ] = useState('');
@@ -554,6 +557,29 @@ export default function UsersApp({
     }
   }
 
+  async function loginAs(id: number, title: string): Promise<void> {
+    if (!window.confirm(`Войти в личный кабинет под ${title} (#${id})? Сессия администратора будет временно заменена на 1 час.`)) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/admin/users/${id}/impersonate`, { method: 'POST' });
+      if (!res.ok) {
+        toast(
+          res.status === 400
+            ? 'Вход под этим пользователем запрещён'
+            : 'Не удалось сменить сессию',
+          'err',
+        );
+        return;
+      }
+      // Full navigation discards cached admin RSC state; the fixed bar offers
+      // a one-click return to /admin.
+      window.location.replace('/');
+    } catch {
+      toast('Сеть недоступна — повторите', 'err');
+    }
+  }
+
   /* -------------------------------------------------------------- ⌘K menu */
 
   // Command palette entries carry a `kind` only — the dispatch happens in the
@@ -566,6 +592,7 @@ export default function UsersApp({
     { kind: 'new7', label: 'Фильтр: новые за 7 дней', hint: String(data.stats.new7), icon: 'clock' },
     { kind: 'keys', label: 'Фильтр: с ключами', hint: String(data.stats.keys), icon: 'key' },
     { kind: 'staff', label: 'Фильтр: с ролью', hint: String(data.stats.staff), icon: 'shield' },
+    { kind: 'partner', label: 'Фильтр: партнёры', hint: String(data.stats.partner), icon: 'shield' },
     { kind: 'reset', label: 'Показать всех', hint: 'сбросить', icon: 'refresh' },
   ];
   const cmdActions = allCmdActions.filter(
@@ -806,6 +833,7 @@ export default function UsersApp({
                 ['new7', 'Новые за 7 дней', stats.new7],
                 ['keys', 'С ключами', stats.keys],
                 ['staff', 'С ролью', stats.staff],
+                ['partner', 'Партнёры', stats.partner],
                 ['test', 'Похожие на тестовые', stats.test],
               ] as [Filter, string, number][]).map(([id, label, count]) => (
                 <button
@@ -1232,6 +1260,8 @@ export default function UsersApp({
             setModal(kind);
           }}
           onToggleBlock={(id, blocked) => void setBlocked([id], blocked)}
+          canLoginAs={callerRole === 'administrator'}
+          onLoginAs={(id, title) => void loginAs(id, title)}
           onDelete={(id, title) => {
             if (
               window.confirm(
@@ -1496,6 +1526,8 @@ function UserDrawer({
   onOpenModal,
   onToggleBlock,
   onDelete,
+  onLoginAs,
+  canLoginAs,
 }: {
   userId: number;
   callerTelegramId: number | null;
@@ -1504,6 +1536,8 @@ function UserDrawer({
   onOpenModal: (kind: 'days' | 'role' | 'ticket', id: number) => void;
   onToggleBlock: (id: number, blocked: boolean) => void;
   onDelete: (id: number, title: string) => void;
+  onLoginAs: (id: number, title: string) => void;
+  canLoginAs: boolean;
 }) {
   const [tab, setTab] = useState<DrawerTab>('profile');
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -1798,6 +1832,16 @@ function UserDrawer({
                   Удалить
                 </button>
               </div>
+            )}
+            {canLoginAs && !isSelf && header?.staffRole !== 'administrator' && (
+              <button
+                className="btn btn-ghost sm block"
+                type="button"
+                title="Войти в личный кабинет под данным пользователем (1 час)"
+                onClick={() => onLoginAs(userId, title)}
+              >
+                <Icon path={ICONS.shield} /> Вход под пользователем
+              </button>
             )}
           </div>
         </div>

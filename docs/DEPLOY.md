@@ -1,6 +1,6 @@
 # 3set-white — Deploy Runbook (OPS-01)
 
-Production deploy of the single-server topology to **81.90.31.102**, public
+Production deploy of the single-server topology to **212.192.14.166**, public
 cabinet **`dash.3set.online`**, White Label subscription host
 **`sub.my.3set.online` → 144.31.93.193** (ARTEMIDA's IP, not ours).
 
@@ -14,7 +14,7 @@ cabinet **`dash.3set.online`**, White Label subscription host
 
 ## 1. Prerequisites
 
-On the server (`81.90.31.102`):
+On the server (`212.192.14.166`):
 
 - Docker Engine + the Compose v2 plugin (`docker compose version`).
 - The repo checked out at `/opt/3set-white` (or set `BACKUP_DIR` accordingly).
@@ -48,7 +48,7 @@ In Cloudflare:
 
 | Record | Type | Value | Proxy |
 |--------|------|-------|-------|
-| `dash.3set.online` | A | `81.90.31.102` | **DNS only (grey cloud)** for first cert issuance |
+| `dash.3set.online` | A | `212.192.14.166` | **DNS only (grey cloud)** for first cert issuance |
 | `sub.my.3set.online` | A | `144.31.93.193` | **DNS only (grey cloud)** |
 
 - **No AAAA** records on either name. Verify: `dig AAAA sub.my.3set.online`
@@ -201,7 +201,7 @@ One-time owner setup on the server:
 1. In `/opt/3set-white/.env` add:
    ```bash
    PARTNER_DOMAIN_PROVISIONER_SECRET=$(openssl rand -hex 24)
-   PARTNER_DOMAIN_SERVER_IP=81.90.31.102   # the A-record value shown to partners
+   PARTNER_DOMAIN_SERVER_IP=212.192.14.166   # the A-record value shown to partners
    CERTBOT_EMAIL=admin@3set.online         # used for Let's Encrypt registration
    ```
    The web container reads the same `.env` — no restart-specific config beyond

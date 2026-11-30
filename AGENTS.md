@@ -67,7 +67,7 @@
 
 # Dev dependencies
 
-# Infra (server 81.90.31.102): Postgres 17 + Nginx via docker-compose.yml
+# Infra (server 212.192.14.166): Postgres 17 + Nginx via docker-compose.yml
 
 # npx prisma migrate deploy  # on deploy, never `migrate dev` in prod
 
@@ -90,7 +90,7 @@
 | Prisma v8 (`8.0.0-rc.x`) | Release candidate on the `latest` tag — do not run RC ORM in prod handling money | Pin `prisma@^7.10.0` / `@prisma/client@^7.10.0` |
 | NestJS / tRPC server | Over-engineering: backend is a thin wrapper over ARTEMIDA (`balance`, `pricing`, `keys`, wallet) + one Platega webhook | Next.js Route Handlers + shared `lib/` clients |
 | MongoDB / Firebase | Orders + tickets + idempotency are relational; document store buys nothing here | PostgreSQL 17 |
-| Vercel / serverless hosting | Violates single-server constraint; bot long-process + Platega/Telegram webhooks + local file uploads fit one host | Docker Compose on 81.90.31.102 + Nginx + `dash.3set.online` |
+| Vercel / serverless hosting | Violates single-server constraint; bot long-process + Platega/Telegram webhooks + local file uploads fit one host | Docker Compose on 212.192.14.166 + Nginx + `dash.3set.online` |
 | TypeScript 7 (`^7.0`) | Native port, ecosystem (Next/SW tooling) support unverified at research time | `typescript@~5.9`, revisit in a later milestone |
 | Polling Platega status as primary flow | Webhook contract exists (200 ≤ 60s, 3 retries / 5 min); polling wastes quota and delays key issuance | Webhook-first + idempotent handler keyed by transaction `id` + hourly reconcile job |
 

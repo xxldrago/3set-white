@@ -27,9 +27,11 @@ export default async function AdminUsersPage({
   searchParams?: Promise<{ segment?: string }>;
 } = {}) {
   let telegramId: number;
+  let callerRole: string;
   try {
     const caller = await requireRole('administrator', 'support', 'manager');
     telegramId = caller.telegramId;
+    callerRole = caller.role;
   } catch (err) {
     if (err instanceof SessionError) redirect('/login');
     if (err instanceof AdminError) notFound();
@@ -49,6 +51,11 @@ export default async function AdminUsersPage({
   });
 
   return (
-    <UsersApp initial={initial} segment={segment} callerTelegramId={telegramId} />
+    <UsersApp
+      initial={initial}
+      segment={segment}
+      callerTelegramId={telegramId}
+      callerRole={callerRole}
+    />
   );
 }

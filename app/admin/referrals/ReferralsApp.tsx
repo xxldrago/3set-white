@@ -782,6 +782,61 @@ export default function ReferralsApp({ initial }: { initial: AdminReferrals }) {
         </div>
       </section>
 
+      <section className="anl-sec" id="ref-invitees">
+        <div className="anl-sec-head">
+          <div>
+            <span className="anl-kick">Рефералы</span>
+            <h2>Приглашённые аккаунты</h2>
+          </div>
+          <div className="anl-tools">
+            <span className="anl-pill dim">приглашено: <b className="lime">{nf.format(initial.invitees.length)}</b></span>
+          </div>
+        </div>
+        <div className="anl-card">
+          {initial.invitees.length === 0 ? (
+            <div className="ref-empty">
+              <span className="ref-empty-ic"><UserPlus size={22} /></span>
+              <b>Приглашённых пока нет</b>
+              <p>Аккаунт появится здесь после регистрации по реферальной ссылке или домену партнёра.</p>
+            </div>
+          ) : (
+            <div className="anl-tbl-wrap">
+              <table className="anl-tbl ref-tbl">
+                <thead>
+                  <tr>
+                    <th>Аккаунт</th>
+                    <th>Кто пригласил</th>
+                    <th className="num">Оплаты</th>
+                    <th className="num">Оборот</th>
+                    <th>Дата регистрации</th>
+                    <th style={{ textAlign: 'right' }}>Профиль</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {initial.invitees.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        <span className="ref-who">
+                          <span className="ref-who-av">{row.name.slice(0, 1).toUpperCase()}</span>
+                          <span><b>{row.name}</b><span className="mono">#{row.id} · {row.contact}</span></span>
+                        </span>
+                      </td>
+                      <td><span className="mono dim ref-small">{row.inviterName} · #{row.inviterId}</span></td>
+                      <td className="num">{nf.format(row.purchases)}</td>
+                      <td className="num">{row.revenue > 0 ? rub(row.revenue) : '—'}</td>
+                      <td><span className="mono dim ref-small">{fmtDateTime(row.createdAt)}</span></td>
+                      <td style={{ textAlign: 'right' }}>
+                        <Link className="ref-ibtn" href={`/admin/users/${row.id}`} title="Открыть профиль">→</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+
       <section className="anl-sec" id="ref-requests">
         <div className="anl-sec-head">
           <div>

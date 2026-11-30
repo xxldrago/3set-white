@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Manrope, Unbounded } from 'next/font/google';
 import SupportFab from '@/components/SupportFab';
+import ImpersonationBar from '@/components/ImpersonationBar';
 import { t } from '@/lib/i18n';
 import './globals.css';
 
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="min-h-full flex flex-col">
         {children}
         <SupportFab />
+        <ImpersonationBar />
       </body>
     </html>
   );

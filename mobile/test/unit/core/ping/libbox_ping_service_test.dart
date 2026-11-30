@@ -161,4 +161,58 @@ void main() {
     expect(done, isTrue);
     expect(result!.rttMs, 33);
   });
+
+  test("strips legacy ARTEMIDA encryption from the ping config", () async {
+    final client = MockLibboxPingClient();
+    final configs = <String>[];
+    when(client.init).thenAnswer((_) async {});
+    when(() => client.start(any())).thenAnswer((invocation) async {
+      configs.add(invocation.positionalArguments.first as String);
+    });
+    when(
+      () => client.urltest(any(), timeout: any(named: "timeout")),
+    ).thenAnswer(
+      (_) async => const LibboxUrltestResult(online: true, rttMs: 5),
+    );
+    final service = LibboxPingService(client: client, nowMs: () => 1);
+
+    // Real-shaped ARTEMIDA VLESS outbound: carries the legacy `encryption:
+    // "none"` that sing-box 1.14 `CheckConfig` rejects as an unknown field.
+    final vlessOutbound = <String, dynamic>{
+      "type": "vless",
+      "uuid": "b831381d-6324-4d53-ad4f-8cda48b30811",
+      "server": "example.com",
+      "server_port": 443,
+      "tls": <String, dynamic>{
+        "enabled": true,
+        "server_name": "example.com",
+      },
+      "network": "ws",
+      "ws": <String, dynamic>{
+        "path": "/ws",
+        "headers": <String, dynamic>{"Host": "example.com"},
+      },
+      "encryption": "none",
+    };
+
+    await service.ping("vless1", vlessOutbound);
+
+    final config = jsonDecode(configs.single) as Map<String, dynamic>;
+    final outbounds = config["outbounds"] as List<dynamic>;
+    final node = outbounds[1] as Map<String, dynamic>;
+    // The rejected key must never reach native CheckConfig.
+    expect(configs.single, isNot(contains("encryption")));
+    expect(node["tag"], "srv-vless1");
+    expect(node["type"], "vless");
+    expect(node["uuid"], "b831381d-6324-4d53-ad4f-8cda48b30811");
+    expect(node["server"], "example.com");
+    expect(node["server_port"], 443);
+    expect((node["tls"] as Map<String, dynamic>)["enabled"], isTrue);
+    // The caller's outbound map is never mutated.
+    expect(vlessOutbound["encryption"], "none");
+    final urltest = outbounds.last as Map<String, dynamic>;
+    expect(urltest["type"], "urltest");
+    expect(urltest["outbounds"], <Object>["srv-vless1"]);
+    expect(urltest["url"], generate204Url);
+  });
 }

@@ -1,16 +1,14 @@
 ---
-status: complete
+status: partial
 phase: 18-foundation-auth-5-days
 source: [18-01a-SUMMARY.md, 18-01b-SUMMARY.md, 18-01c-SUMMARY.md, 18-01d-SUMMARY.md, 18-01e-SUMMARY.md, 18-02-SUMMARY.md, 18-03-SUMMARY.md, 18-VERIFICATION.md]
 started: 2026-11-27T10:35:00Z
-updated: 2026-11-30T17:25:00Z
+updated: 2026-11-30T10:18:15Z
 ---
 
 ## Current Test
 
-[testing complete — #1–#4 pass on the iOS simulator against a local backend; #5
-(biometric hardware) and #6 (release signing keys) stay blocked on external
-prerequisites, see the Gaps section]
+[testing complete — 5 passed, 2 blocked on external prerequisites (biometric hardware, release signing keys)]
 
 ## Tests
 

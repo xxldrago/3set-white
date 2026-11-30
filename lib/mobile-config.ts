@@ -103,6 +103,13 @@ export function buildMobileConfig(server: unknown): MobileConfig {
     outbound && typeof outbound.tag === "string" && outbound.tag
       ? outbound.tag
       : null;
+  // WR-05 / research A2: a WireGuard server lives in `endpoints`, so its tag is
+  // NOT declared in `outbounds`. CheckConfig only proved `detour` with an
+  // outbound tag; pointing DNS at an endpoint tag risks losing DNS for the
+  // «Обход белых списков» pool. Fall back to the always-declared `direct`
+  // outbound for WireGuard DNS only. Normal servers keep the paid-outbound
+  // detour, and the route target still uses the chosen tag unchanged.
+  const dnsDetour = isWireGuard ? "direct" : (chosenTag ?? "direct");
 
   return {
     log: { level: "error" },
@@ -116,14 +123,14 @@ export function buildMobileConfig(server: unknown): MobileConfig {
           tag: "cf-v4-1",
           server: "1.1.1.1",
           server_port: 53,
-          detour: chosenTag ?? "direct",
+          detour: dnsDetour,
         },
         {
           type: "udp",
           tag: "cf-v4-2",
           server: "1.0.0.1",
           server_port: 53,
-          detour: chosenTag ?? "direct",
+          detour: dnsDetour,
         },
       ],
       strategy: "ipv4_only",

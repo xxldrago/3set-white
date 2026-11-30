@@ -392,4 +392,28 @@ describe('pure builder vectors (D-08 / never-throw)', () => {
     expect(text).not.toContain('1.0.1.1');
     expect(text).not.toContain('"address":"1.1.1.1"'); // new key, not legacy `address`
   });
+
+  it('detours WireGuard DNS through `direct` — the endpoint tag is not an outbound (WR-05 / A2)', () => {
+    const config = buildMobileConfig(server(WG));
+    const tag = tagOf(WG);
+
+    // CheckConfig only proved `detour` with an outbound tag. The WireGuard
+    // endpoint tag lives in `endpoints`, so falling back to the always-declared
+    // `direct` outbound keeps DNS resolvable for the white-list pool.
+    expect(config.dns.servers.map((server) => server.detour)).toEqual([
+      'direct',
+      'direct',
+    ]);
+    expect(config.outbounds.map((out) => out.tag)).not.toContain(tag);
+    expect(config.endpoints.map((out) => out.tag)).toContain(tag);
+    // The paid endpoint is still the effective route target — no dead route.
+    expect(config.route.final).toBe(tag);
+  });
+
+  it('preserves the paid-outbound DNS detour for non-WireGuard servers (WR-05)', () => {
+    const config = buildMobileConfig(server(VLESS));
+    for (const dns of config.dns.servers) {
+      expect(dns.detour).toBe(tagOf(VLESS));
+    }
+  });
 });

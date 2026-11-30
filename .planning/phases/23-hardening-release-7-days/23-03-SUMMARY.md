@@ -193,6 +193,29 @@ None - no external service configuration is created by this plan. The external b
 - Carried-forward BLOCKED items (never marked passed): real Android `PowerManager` dialog + NFR-04 `<2%/hour` device UAT; privacy page publication and Play Console privacy field; GPL legal sign-off, source-offer host verification and store compliance answers.
 - Threat mitigations delivered: T-23-09 (stable code + single-shot guard), T-23-10 (fixed URL + injectable seam + exact-URI test), T-23-11 (source-only notice with BLOCKED sign-off), T-23-SC (no new package install).
 
+## Post-review scope note (23-REVIEW WR-06, 2026-11-30)
+
+This is a factual record of an existing deviation, **not** an approval or a
+change to the locked phase scope:
+
+- Plan 23-03 added `requestIgnoreBatteryOptimizations` to the existing
+  `VpnMethodChannel` in `mobile/android/app/src/main/kotlin/com/u3set/mobile/VpnService.kt`
+  (plus the additive `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` manifest permission).
+  It is additive: it does not touch the tunnel builder, the FSM, reconnect or
+  the always-on kill switch, and it returns only the stable codes
+  `granted` / `requested` / `unavailable` (no fd, config, token, link or raw
+  platform text crosses the channel).
+- The phase review boundary allowed native VPN edits only for the iOS DNS
+  fallback. This Android method is therefore recorded as a **known deviation**
+  in `.planning/WINDOWS.md` rather than silently treated as in-scope. It is not
+  a forbidden VPN/kill-switch change, but it is also not owner-approved.
+- Owner-gated items remain BLOCKED and unsimulated: Play policy acceptance of
+  `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, and real-device NFR-04 `<2%/hour`
+  battery measurement. No dialog, grant, measurement or store review is
+  claimed as done. The post-review fix wires a user-initiated row
+  (`BatteryOptimizationRow`) to the requester; that changes only the UI call
+  site, not the native boundary.
+
 ## Self-Check: PASSED
 
 ---

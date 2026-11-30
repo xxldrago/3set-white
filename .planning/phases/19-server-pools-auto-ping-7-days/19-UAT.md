@@ -1,14 +1,14 @@
 ---
-status: complete
+status: partial
 phase: 19-server-pools-auto-ping-7-days
 source: [19-VERIFICATION.md]
 started: 2026-11-27T05:30:00Z
-updated: 2026-11-30T12:36:39Z
+updated: 2026-11-30T14:02:09Z
 ---
 
 ## Current Test
 
-[testing complete — 2 pass (live ARTEMIDA API + local emulator/unit coverage), 5 deferred on native runtime / device timing]
+[testing complete — 2 pass, 2 blocked by provider data (real native pipeline verified, sample offline), 3 deferred on device timing/inspection]
 
 ## Tests
 
@@ -19,8 +19,9 @@ reason: "2026-11-30: fetched the live `ARTEMIDA_API_KEY` from the production ser
 
 ### 2. Real libbox ping + silent fallback
 expected: On a built app with real servers, manual refresh and «Подключить» show real `URLTest` RTT/offline with `pingClass` colors; with libbox unavailable, `Socket.connect` fallback renders identically, no `approx` indicator; all-offline shows «Нет доступных серверов. Попробуй другой таб» + «Повторить».
-result: skipped
-reason: "Deferred by user — needs a native build with libbox. Local evidence on iPhone 17 Pro simulator: libbox_ping_service_test, socket_ping_service_test, ping_repository_test, server_pool_screen_test all green (92/92 phase-19 Flutter tests); real native RTT still unverified."
+result: blocked
+blocked_by: third-party
+reason: "2026-12-01: on Android emulator with live backend + real JWT, the full native pipeline was exercised: `libbox_setup`, `libbox_check_config`, `libbox_start` (started=true) and `urltest` were all invoked successfully; the async sample was `online=false, rttMs=0` because the real ARTEMIDA outbound for this key is a placeholder `server=0.0.0.0, port=1`. No positive RTT can be obtained from that provider data. A genuine compatibility defect was found and fixed along the way (ARTEMIDA `encryption` field rejected by sing-box 1.14 — quick task 261130-x9c). Need a real usable VPN key to finish this item."
 
 ### 3. WiFi↔LTE invalidation
 expected: On a physical device, toggling WiFi↔LTE with the server list open clears `ping_cache` and `last_good`, cancels in-flight pings, triggers a fresh ping, keeps per-tab selection and current tab, and updates the read-only network chip (no simulation toggle).
@@ -29,8 +30,9 @@ reason: "Deferred by user — simulator cannot toggle physical WiFi↔LTE. Local
 
 ### 4. Android libbox shim build in CI
 expected: With OpenJDK 17 + Android SDK/NDK, `go build -buildmode=c-shared` produces `arm64-v8a` and `armeabi-v7a` `.so` artifacts; `libbox.urltest(tag)` returns online + RTT via `WriteGroups`; no gomobile artifact required.
-result: skipped
-reason: "Partially verified 2026-11-30: JDK 17 + Android SDK 35 + NDK 30 installed, AVD `uat19` booted (emulator-5554), and both C-shared artifacts built with the locked tags — arm64-v8a/libboxshim.so (66M) and armeabi-v7a/libboxshim.so (59M), with exported `urltest`/`urltest_take`/`libbox_check_config` symbols; 92/92 phase-19 Flutter tests green on the Android emulator. Still skipped because no real ARTEMIDA-backed server was available to call `libbox.urltest(tag)` through WriteGroups on-device."
+result: blocked
+blocked_by: third-party
+reason: "2026-12-01: JDK 17 + Android SDK 35 + NDK 30 installed, AVD `uat19` booted, both C-shared artifacts built (arm64-v8a 66M, armeabi-v7a 59M) with `urltest`/`urltest_take`/`libbox_check_config` exports. On-device `libbox.start` and `urltest` were executed against the real ARTEMIDA server; the group returned `online=false` because that provider server is a `0.0.0.0:1` placeholder. Runtime invocation is proven; a usable provider outbound is needed for a positive RTT."
 
 ### 5. Shop / «Купить» wiring decision
 expected: Decide whether the pool screen's «Купить» buttons navigate to the existing tested `/shop` stub route, or formally accept the current toast stub as the phase-19 placeholder.
@@ -53,8 +55,8 @@ total: 7
 passed: 2
 issues: 0
 pending: 0
-skipped: 5
-blocked: 0
+skipped: 3
+blocked: 2
 
 ## Local verification run (2026-11-30)
 
@@ -63,17 +65,11 @@ blocked: 0
 - Android shim: `GOOS=android GOARCH=arm64/arm` C-shared builds succeeded → `jniLibs/arm64-v8a/libboxshim.so` (66M) and `jniLibs/armeabi-v7a/libboxshim.so` (59M); `llvm-nm -D` confirms `urltest`, `urltest_take`, `libbox_check_config` exports.
 - Backend vitest: `mobile-servers-route`, `server-pool`, `servers-source`, `keys-service`, `mobile-subscription-route`, `subscription-grace` — **78/78 passed**.
 - Live ARTEMIDA payload: verified with the real provider API key fetched from the production server; `/api/mobile/servers`, `/api/mobile/config` and `/api/mobile/subscription` returned real provider-backed data. The SSH credential was not persisted in the repo or in this file.
-- On-device `urltest` RTT still needs an Android/iOS runtime call; unit/widget tests and the native ABI are verified but the real RTT path was not executed.
+- On-device native pipeline (2026-12-01, Android emulator): `libbox_setup` → `libbox_check_config` → `libbox_start` → `urltest` all executed against the live provider server; sample was `online=false, rttMs=0` because the real outbound is a `0.0.0.0:1` placeholder. A real compatibility defect (ARTEMIDA legacy `encryption`) was found by this run and fixed in quick task `261130-x9c`.
 
 ## Deferred Follow-Ups
 
-- test: 2
-  idea: "Deferred by user — will be tested later"
-  deferred_at: 2026-11-27
 - test: 3
-  idea: "Deferred by user — will be tested later"
-  deferred_at: 2026-11-27
-- test: 4
   idea: "Deferred by user — will be tested later"
   deferred_at: 2026-11-27
 - test: 6
@@ -85,4 +81,4 @@ blocked: 0
 
 ## Gaps
 
-No new gaps. One decision item (test 5) was closed by source verification; the remaining six are external prerequisites, not product defects.
+No new gaps. Test 5 was closed by source verification; tests 2 and 4 are blocked by unusable provider data (`0.0.0.0:1`) after the native pipeline was fully exercised; tests 3, 6 and 7 remain deferred on device timing/inspection. No simulated RTT was recorded.

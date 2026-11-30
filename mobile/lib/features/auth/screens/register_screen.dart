@@ -183,13 +183,28 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      InkWell(
-                        onTap: _openPrivacy,
-                        child: Text(
-                          'политику конфиденциальности',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppTheme.teal,
-                            decoration: TextDecoration.underline,
+                      // 23-UI-REVIEW: a legally relevant control needs a real
+                      // 48 dp hit target and an explicit accessible label.
+                      Semantics(
+                        label: 'политика конфиденциальности',
+                        child: InkWell(
+                          onTap: _openPrivacy,
+                          child: ConstrainedBox(
+                            constraints:
+                                const BoxConstraints(minHeight: 48, minWidth: 48),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                                horizontal: 4,
+                              ),
+                              child: Text(
+                                'политику конфиденциальности',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: AppTheme.teal,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),

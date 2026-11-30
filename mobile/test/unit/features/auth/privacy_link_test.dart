@@ -123,6 +123,30 @@ void main() {
     expect(launched, [Uri.parse('https://3set.online/privacy')]);
   });
 
+  testWidgets('privacy link has an accessible label and a 48dp hit target',
+      (tester) async {
+    final container = buildContainer(launcher: (uri) async => true);
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(buildWidget(container));
+    await tester.pumpAndSettle();
+
+    final labelFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is Semantics &&
+          widget.properties.label == 'политика конфиденциальности',
+    );
+    expect(labelFinder, findsOneWidget,
+        reason: 'privacy link needs a Semantics label');
+    final link = find.descendant(
+      of: labelFinder,
+      matching: find.byType(InkWell),
+    );
+    expect(link, findsOneWidget);
+    expect(tester.getSize(link).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(link).width, greaterThanOrEqualTo(48));
+  });
+
   testWidgets('launch failure shows fixed copy, never the raw exception',
       (tester) async {
     final container = buildContainer(

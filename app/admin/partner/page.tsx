@@ -100,6 +100,18 @@ export default async function AdminPartnerPage() {
       </div>
 
       <div className={CARD}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-semibold text-foreground">Свои домены (прокладки)</h3>
+          <Link href="/admin/partner/domains" className="text-sm text-muted hover:text-foreground">
+            Настроить домен
+          </Link>
+        </div>
+        <p className="text-sm text-muted">
+          Привяжите свой домен к реферальной ссылке — HTTPS-сертификат и редирект настроятся автоматически.
+        </p>
+      </div>
+
+      <div className={CARD}>
         <h3 className="text-base font-semibold text-foreground">Воронка рефералов</h3>
         <FunnelCharts endpoint="/api/referrals/stats" />
       </div>

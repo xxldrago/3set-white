@@ -58,6 +58,14 @@ export const envSchema = z.object({
   // URL against it and falls back to the provider URL on mismatch — the host is
   // never constructed or rewritten. Server-only — never a NEXT_PUBLIC_* var.
   WHITELABEL_HOST: z.string().min(1).default("our.3set.online"),
+  // Partner proxy domains ("прокладки"). The cabinet stores desired state;
+  // a host-side worker polls /api/partner/domains/worker with this shared
+  // secret, issues the cert via the existing certbot sidecar and installs the
+  // nginx vhost. Both are optional: with no secret the worker API refuses
+  // (503) and new domains stay `pending` until ops enables provisioning.
+  // SERVER_IP is display-only — the exact A-record value partners must set.
+  PARTNER_DOMAIN_PROVISIONER_SECRET: z.string().min(16).optional(),
+  PARTNER_DOMAIN_SERVER_IP: z.string().min(1).optional(),
   // ARTEMIDA low-balance alert threshold in RUB (D-70). Consumed by the admin
   // balance chip in 05-07; carried in the schema here so that plan can read it.
   ARTEMIDA_LOW_BALANCE_RUB: z.coerce.number().nonnegative().default(500),
@@ -145,6 +153,8 @@ function loadEnv(): Env {
       SMTPBZ_API_KEY: undefined,
       SMTPBZ_API_BASE: "https://api.smtp.bz/v1",
       WHITELABEL_HOST: "sub.my.3set.online",
+      PARTNER_DOMAIN_PROVISIONER_SECRET: undefined,
+      PARTNER_DOMAIN_SERVER_IP: undefined,
       ARTEMIDA_LOW_BALANCE_RUB: 500,
       CRON_SECRET: undefined,
       UPLOAD_DIR: "/data/uploads",

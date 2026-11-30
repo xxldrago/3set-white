@@ -44,6 +44,7 @@ export type AdminSection =
   | "partnerPromos"
   | "partnerPayouts"
   | "partnerLinks"
+  | "partnerDomains"
   | "partnerSupport"
   | "roles"
   | "segments"
@@ -85,6 +86,7 @@ const MATRIX: Record<AdminRole, readonly AdminSection[]> = {
     "partnerPromos",
     "partnerPayouts",
     "partnerLinks",
+    "partnerDomains",
     "partnerSupport",
   ],
 };

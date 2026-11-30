@@ -41,6 +41,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# generated partner proxy-domain vhosts (host-side worker output, never commit)
+/nginx/partner-domains/*.conf
+
 # prisma 7 generated client (regenerable via `npx prisma generate`, never commit)
 /generated/
 

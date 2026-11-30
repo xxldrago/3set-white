@@ -189,6 +189,40 @@ This restores the pre-deploy `pg_dump` AND checks out the previous commit.
 > if the dump predates it (plain-format dumps do not drop objects the migration
 > added); otherwise ship a **forward-fix migration** and redeploy.
 
+## 8b. Partner proxy domains ("прокладки")
+
+Partners can bind their own domain to a referral link in
+`/admin/partner/domains`. The partner creates an **A record → this server**
+(DNS-only / grey cloud; no AAAA, no proxy during issuance). The app stores the
+binding with status `pending`; a host-side worker does the TLS + nginx work.
+
+One-time owner setup on the server:
+
+1. In `/opt/3set-white/.env` add:
+   ```bash
+   PARTNER_DOMAIN_PROVISIONER_SECRET=$(openssl rand -hex 24)
+   PARTNER_DOMAIN_SERVER_IP=81.90.31.102   # the A-record value shown to partners
+   CERTBOT_EMAIL=admin@3set.online         # used for Let's Encrypt registration
+   ```
+   The web container reads the same `.env` — no restart-specific config beyond
+   `docker compose -f docker-compose.prod.yml up -d`.
+2. The Compose nginx now mounts `./nginx/partner-domains:/etc/nginx/partner-domains:ro`
+   and `default.conf` includes `partner-domains/*.conf`. Redeploy once:
+   `scripts/deploy.sh` (the directory is in git, generated `.conf` files are
+   gitignored).
+3. Install the cron line (runs as root, needs docker compose + python3):
+   ```cron
+   */2 * * * * cd /opt/3set-white && python3 scripts/provision_partner_domains.py --once >> /var/log/partner-domains.log 2>&1
+   ```
+   For a continuous daemon instead: `python3 scripts/provision_partner_domains.py --loop`.
+
+What the worker does per claimed domain: verifies the A record, issues/reuses
+an HTTP-01 cert via the **existing** certbot sidecar (`--webroot -w
+/var/www/certbot`), writes a vhost 301 → `https://dash.3set.online/r/<code>`,
+runs `nginx -t` + reload, and reports the result. Retry on failure is 15 min;
+the existing 12h certbot renewal loop covers these certs too. Without the
+secret the worker API answers 503 and domains stay `pending` — safe default.
+
 ## 9. Monitoring checklist (D-78)
 
 - **Health:** `curl -f https://dash.3set.online/api/health` → `200`

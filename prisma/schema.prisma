@@ -96,6 +96,10 @@ model User {
   referralClicks     ReferralClick[]
   referralLinksOwned  ReferralLink[] @relation("ReferralLinksOwned")
   referralLinksTarget ReferralLink[] @relation("ReferralLinksTarget")
+  // Partner-owned proxy domains: the partner points a domain's A record at
+  // this server; the host worker issues an HTTP-01 cert and installs a vhost
+  // that 301s to one of the partner's referral codes.
+  partnerDomains     PartnerDomain[] @relation("PartnerDomains")
 
   // Phase 2 trial anti-abuse (D-21): one trial per telegram-id. `trialUsed`
   // is claimed by a single atomic UPDATE ... WHERE trial_used=false (D-22);
@@ -635,6 +639,32 @@ model ReferralLink {
   @@index([ownerId, createdAt])
   @@index([targetUserId])
   @@map("referral_links")
+}
+
+// Partner proxy domain ("прокладка"): a real domain the partner owns and
+// points at this server. The cabinet stores the desired state; the host-side
+// worker (scripts/provision_partner_domains.py) issues an HTTP-01 Let's Encrypt
+// cert and installs a vhost that redirects to `${APP_BASE_URL}/r/<code>`.
+// `status` is the worker state machine: pending → active, failed (retry with
+// backoff), deleting (worker removes vhost + cert, then the row is deleted).
+// `code` is copied from the chosen referral link at creation time so later
+// link edits cannot silently change where an installed domain points.
+model PartnerDomain {
+  id           String    @id @default(cuid())
+  ownerId      Int       @map("owner_id")
+  owner        User      @relation("PartnerDomains", fields: [ownerId], references: [id], onDelete: Cascade)
+  domain       String    @unique
+  code         String    @map("code")
+  status       String    @default("pending")
+  lastError    String?   @map("last_error")
+  nextAttemptAt DateTime @default(now()) @map("next_attempt_at")
+  activeAt     DateTime? @map("active_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@index([ownerId, createdAt])
+  @@index([status, nextAttemptAt])
+  @@map("partner_domains")
 }
 
 // Fixed RUB a partner earns for one SOLD key of a given term. The admin sets

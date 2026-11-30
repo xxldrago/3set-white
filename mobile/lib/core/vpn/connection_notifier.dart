@@ -268,11 +268,14 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     try {
       config = await ref.read(configRepositoryProvider).fetch(serverId);
     } on ConfigRepositoryException catch (error) {
+      // 23.1 / WR-02: the bounded interval crosses with the stable code; the
+      // raw provider message never does. The FSM maps it to frozen RU copy.
       _handleStartFailure(
         error.code,
         "config_failed",
         generation,
         onFailure,
+        retryAfterSec: error.retryAfterSec,
       );
       return;
     } on Object {
@@ -426,8 +429,9 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     String code,
     String reason,
     int generation,
-    void Function()? onFailure,
-  ) {
+    void Function()? onFailure, {
+    int retryAfterSec = 0,
+  }) {
     if (generation != _generation) return;
     const terminal = <String>{
       "no_active_key",
@@ -435,10 +439,15 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
       "permission_denied",
     };
     if (onFailure != null && !terminal.contains(code)) {
+      // A bounded backoff owns the retry; no toast is emitted here.
       onFailure();
       return;
     }
-    _fail(_safeBridgeCode(code), reason: reason);
+    _fail(
+      _safeBridgeCode(code),
+      reason: reason,
+      retryAfterSec: retryAfterSec,
+    );
   }
 
   /// D-15/REQ-PING-05: a genuine network change while connected invalidates
@@ -627,18 +636,26 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
 
   /// Enters `error` with a stable [code]; never a raw message. The matching
   /// fixed RU toast and `{code,state,durationMs}` log are emitted here too.
-  void _fail(String code, {required String reason}) {
+  void _fail(String code, {required String reason, int retryAfterSec = 0}) {
     _transition(ConnPhase.error, reason: reason, errorCode: code);
-    _emitError(code);
+    _emitError(code, retryAfterSec: retryAfterSec);
   }
 
   /// Emits only a stable-code toast and a structured, secret-free log.
-  void _emitError(String code) {
+  ///
+  /// A bounded positive [retryAfterSec] selects the frozen «Повторить через N с»
+  /// copy from [retryAfterToast]; every other failure keeps the fixed code
+  /// copy. Both paths attach the real retry callback, never raw provider text.
+  void _emitError(String code, {int retryAfterSec = 0}) {
     final errorCode = errorCodeFrom(_safeBridgeCode(code));
     ref.read(connectionErrorLogProvider)(
       connectionErrorFields(errorCode, state.phase.name),
     );
-    final toast = errorToastFor(errorCode);
+    // The logged field set stays exactly {code,state,durationMs}; the bounded
+    // interval is UI copy only and is never interpolated into a log payload.
+    final toast = retryAfterSec > 0
+        ? retryAfterToast(retryAfterSec)
+        : errorToastFor(errorCode);
     ref.read(connectionToastProvider)(
       toast.retry
           ? ErrorToast(

@@ -70,7 +70,14 @@ class _TelegramWaitScreenState extends ConsumerState<TelegramWaitScreen>
   }
 
   Future<void> _openTelegram() async {
-    final uri = Uri.parse('$_botDeepLinkBase?start=nonce_${widget.nonce}');
+    // The server-issued token is already `nonce_<32 hex>` and the bot's start
+    // parser matches exactly that shape (`/^nonce_[0-9a-f]{32}$/`). Prefixing
+    // again produced `start=nonce_nonce_…`, which the bot rejected as invalid,
+    // so the nonce never bound and the app polled 202 until it gave up.
+    final payload = widget.nonce.startsWith('nonce_')
+        ? widget.nonce
+        : 'nonce_${widget.nonce}';
+    final uri = Uri.parse('$_botDeepLinkBase?start=$payload');
     try {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (e) {

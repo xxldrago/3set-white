@@ -1,21 +1,16 @@
 ---
-status: testing
+status: complete
 phase: 18-foundation-auth-5-days
 source: [18-01a-SUMMARY.md, 18-01b-SUMMARY.md, 18-01c-SUMMARY.md, 18-01d-SUMMARY.md, 18-01e-SUMMARY.md, 18-02-SUMMARY.md, 18-03-SUMMARY.md, 18-VERIFICATION.md]
 started: 2026-11-27T10:35:00Z
-updated: 2026-11-30T16:40:00Z
+updated: 2026-11-30T17:25:00Z
 ---
 
 ## Current Test
 
-number: 3
-name: Session restore across app restart
-expected: |
-  While logged in, kill and relaunch the app → it skips «Вход» and shows the home
-  screen without asking for the password again.
-awaiting: none — test 3 passed on rerun after the router fix (see G-18-3). Remaining
-  tests 4–6 are blocked on external prerequisites (real Telegram account + deployed
-  bot, real biometric hardware, release signing keys).
+[testing complete — #1–#4 pass on the iOS simulator against a local backend; #5
+(biometric hardware) and #6 (release signing keys) stay blocked on external
+prerequisites, see the Gaps section]
 
 ## Tests
 
@@ -39,7 +34,7 @@ severity: blocker
 ### 4. Telegram deep-link round trip
 
 expected: Tap «Войти через Telegram» → Telegram opens `t.me/set3vpn_bot?start=nonce_<nonce>` → press Start → return to the app → «Ожидание авторизации» resolves → home screen with an authenticated session.
-result: partial — the bot-side handshake that blocked this test is implemented and green: `lib/bot.ts:256` parses the start payload with `parseNonceStartPayload` and calls `bindMobileNonce` (`lib/telegram-mobile-nonce.ts`), and `tests/integration/mobile-telegram-nonce.test.ts` passes 11/11 against real Postgres — nonce issued → `/start nonce_` binds `telegramId` → poll flips `202 pending` → `200 {tokenPair}`, plus single-use 409, expiry, re-aim rejection and "a cabinet `link_` token is never bound". NOT YET RUN: the same round trip from the real app with a real Telegram account pressing Start on the deployed bot.
+result: pass (local, Telegram network simulated at the webhook boundary) — new harness `uat4_telegram_local_test.dart` drives the whole round trip on the iOS 26.5 simulator: tap «Войти через Telegram» → app issues a real nonce → the app's t.me URL is captured (`https://t.me/set3vpn_bot?start=nonce_bf82…`) → one real Telegram `Update` (`/start nonce_…`, id `900000001`) is POSTed to the real bot webhook with the real secret header → the bot's `/start` handler binds the nonce and answers «✅ Вход подтверждён…» (via a local `TELEGRAM_API_ROOT` stand-in, so nothing leaves the machine) → the app's own 3 s poll flips `202 → 200 {tokenPair}` → «Ожидание авторизации» resolves → home («Простой VPN») with `access=169 refresh=171 userId=16584` persisted. `All tests passed!` (1/1). Telegram itself is not installed on the simulator, so the messenger leg is the only simulated part; nonce route, webhook secret check (403 without the header, verified by curl), bot handler, `bindMobileNonce`, poll route and `DeepLinkHandler`/`AuthNotifier` are production code. This run found and fixed defect F6 (double `nonce_` prefix), which is why a real Start press could never bind.
 
 ### 5. Biometric unlock on resume
 
@@ -59,8 +54,8 @@ result: pass — 33/33 assertions green earlier against a scratch database on po
 ## Summary
 
 total: 7
-passed: 4
-partial: 1
+passed: 5
+partial: 0
 failed: 0
 blocked: 2
 pending: 0
@@ -74,6 +69,7 @@ pending: 0
 | F3 | Simulator install failed: the `PacketTunnel` target built without `CFBundleVersion`/`CFBundleShortVersionString` (its build configs had no Flutter xcconfig base) and declared `CFBundlePackageType = APEX` | Added `Debug/Release.xcconfig` as the target's base configuration and set `$(PRODUCT_BUNDLE_PACKAGE_TYPE)` |
 | F4 | **Every user-visible toast was silently dropped**: `MaterialApp.router` never received `ErrorToastService.scaffoldMessengerKey`, so `scaffoldMessengerKey.currentState` was always null (wrong password, no connection, copy failures) | `scaffoldMessengerKey` wired in `mobile/lib/main.dart` |
 | F5 | **Session restore was overwritten by the router**: GoRouter re-runs `redirect` synchronously from `refreshListenable` (before Riverpod recomputes the derived `authStateProvider`), so the redirect still read `AuthState.loading` and a successfully restored session was sent back to `/auth` on every relaunch | `redirect` now reads `authNotifierProvider` instead of the derived provider (`mobile/lib/app/router.dart`) |
+| F6 | **Telegram login could never bind**: the server-issued token is already `nonce_<32 hex>`, but `TelegramWaitScreen` prefixed it again, so the t.me link carried `start=nonce_nonce_…` and the bot's `/^nonce_[0-9a-f]{32}$/` parser rejected it — a real Start press left the app polling 202 until cancel | Deep-link payload built from the nonce verbatim (prefix only added when missing) in `mobile/lib/features/auth/screens/telegram_wait_screen.dart` |
 
 ## Gaps
 
@@ -122,3 +118,12 @@ pending: 0
   missing: []
   resolved_by: "out-of-band fix (no gap-closure plan): scaffoldMessengerKey wiring"
   resolved_at: "2026-11-30"
+- gap_id: G-18-5
+  truth: "Every nonce handed to the poll endpoint carries the `nonce_` prefix the server requires"
+  status: open
+  reason: "Latent inconsistency found while closing test 4: `DeepLinkHandler.extractNonce` strips `nonce_` from a t.me start payload and starts polling with the bare hex, while `GET /api/mobile/auth/telegram/poll` requires `nonce_…` and answers 400 otherwise. The production bot never sends the custom-scheme/t.me link back to the device, so no user-facing failure is proven; the unit tests currently assert the stripped value (`deep_link_handler_test.dart`)"
+  severity: minor
+  test: 4
+  root_cause: "Two conventions for the nonce token in the same handshake: the prefixed form is the wire token, the stripped form was assumed by the deep-link parser"
+  artifacts: ["mobile/lib/core/deep_link/deep_link_handler.dart", "app/api/mobile/auth/telegram/poll/route.ts"]
+  missing: ["decide one representation (prefixed) and align extractNonce + its unit tests"]

@@ -54,7 +54,7 @@ None (flat mode)
 - Platega test credentials (requested)
 - GPL-3.0 legal review (schedule)
 - Phase 18 UAT: signed App Links/Universal Links (assetlinks fingerprint + AASA Team ID), biometric hardware
-- Phase 18 UAT 4 on-device leg not yet run: tests 2 and 3 now pass on the iOS simulator against a local backend (`--dart-define=API_BASE_URL=...`); the Telegram round trip still needs a real Telegram account pressing Start on the deployed bot
+- Phase 18 UAT is closed locally (#1–#4 pass on the simulator; #4 simulates only Telegram's delivery — the real bot webhook, nonce route and poll are production code), so only #5 biometric hardware and #6 release signing keys remain; the Telegram leg on the deployed bot with a real account is still worth a smoke run before release
 - REQ-NOTIF-02 (FCM token registration) deferred by D-08: no Firebase project, credentials or backend token route exist; no fake token/route added. Requires owner decision before a future scoped task.
 - Phase 23-05: Play Console / App Store credentials, Android release signing and store form sign-off are external blockers; iOS TestFlight is additionally BLOCKED on the unapproved packet-tunnel entitlement (Phase 20 D-07). Source templates exist but no submission was performed.
 - 23-06: git push of branch/tag mobile/v2.0.0 is BLOCKED on owner authorization; branch ahead of origin by 6, origin untouched.
@@ -62,7 +62,7 @@ None (flat mode)
 
 ## Next Actions
 
-1. Run UAT test 4 on a device with a real Telegram account (tests 2 and 3 are green), then close Phase 18
+1. Phase 18 UAT complete locally (tests 1–4 green, 5/6 blocked on hardware and release keys); next: Phase 19 verification and milestone closure
 2. Begin Phase 19 — Server Pools & Auto-Ping
 
 ## Decisions

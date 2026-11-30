@@ -53,9 +53,8 @@ None (flat mode)
 - Apple NetworkExtension entitlement (apply ASAP)
 - Platega test credentials (requested)
 - GPL-3.0 legal review (schedule)
-- **Phase 18 P0 — Telegram deep-link login cannot complete:** the bot `/start` handler parses only `login_` and `link_` payloads, never `nonce_`, so `telegram/poll` stays `202 pending` until TTL expiry. Needs a handshake decision (nonce-only bind vs code-confirmed) before Phase 18 can close.
 - Phase 18 UAT: signed App Links/Universal Links (assetlinks fingerprint + AASA Team ID), biometric hardware
-- Mobile app hardcodes the production base URL (`dio_client.dart:23`, `auth_interceptor.dart:99`) — no non-prod target, so login/restart UAT cannot be exercised without creating production accounts
+- Phase 18 UAT 4 on-device leg not yet run: tests 2 and 3 now pass on the iOS simulator against a local backend (`--dart-define=API_BASE_URL=...`); the Telegram round trip still needs a real Telegram account pressing Start on the deployed bot
 - REQ-NOTIF-02 (FCM token registration) deferred by D-08: no Firebase project, credentials or backend token route exist; no fake token/route added. Requires owner decision before a future scoped task.
 - Phase 23-05: Play Console / App Store credentials, Android release signing and store form sign-off are external blockers; iOS TestFlight is additionally BLOCKED on the unapproved packet-tunnel entitlement (Phase 20 D-07). Source templates exist but no submission was performed.
 - 23-06: git push of branch/tag mobile/v2.0.0 is BLOCKED on owner authorization; branch ahead of origin by 6, origin untouched.
@@ -63,10 +62,8 @@ None (flat mode)
 
 ## Next Actions
 
-1. Decide the mobile Telegram handshake (nonce-only bind vs code-confirmed) and implement the bot-side `nonce_` branch — this is the only thing blocking Phase 18 close
-2. Add a `--dart-define=API_BASE_URL` override so UAT 2/3 can run against a local backend
-3. Re-run UAT tests 2, 3 and 4, then close Phase 18
-4. Begin Phase 19 — Server Pools & Auto-Ping
+1. Run UAT test 4 on a device with a real Telegram account (tests 2 and 3 are green), then close Phase 18
+2. Begin Phase 19 — Server Pools & Auto-Ping
 
 ## Decisions
 
@@ -83,6 +80,7 @@ None (flat mode)
 - [Phase 18-03]: Flutter auth UI layer complete with LoginScreen, RegisterScreen, TelegramWaitScreen; AuthForm widget with validation; ErrorToast service; Riverpod providers for auth, home, subscription; GoRouter with auth-based redirects; home screen with bottom navigation and logout; widget tests for auth screens; flutter analyze clean (0 errors); all 83 unit tests pass; iOS build succeeds
 - [Phase 18 verification]: 36/36 must-haves implemented; 103 tests pass; 0 analyzer errors; iOS build OK; on-device smoke 2/2. Status `human_needed` until UAT.
 - [Phase 18 verification]: Fixed Telegram auth end to end — poll 200 body is `{tokenPair}`, token pair is persisted before `restoreSession()`, bot opens via `url_launcher`; DeepLinkHandler + biometric resume gate instantiated at app root; GoRouter refreshes redirects on auth changes.
+- [Phase 18 verification 2026-11-30]: P0 gap closed out of band — bot `/start` now parses `nonce_` (`lib/telegram-mobile-nonce.ts`, `lib/bot.ts`), handshake proven by `tests/integration/mobile-telegram-nonce.test.ts` (11/11, real Postgres); `API_BASE_URL` dart-define added; `COVERAGE.md` added so the api-coverage verify gate passes
 - [Phase 18 verification]: Biometric lock is a resume gate (`local_auth`) rather than a storage ACL read, so Face ID is not requested on every HTTP request; the interceptor reads tokens non-biometrically.
 - [Phase 18 verification]: Session restore persists `userId` from the validated subscription user (backend token pair carries no `userId`), keeping the fast path alive.
 - [Phase 19-server-pools-auto-ping-7-days]: D-01 gate confirmed locked: /api/mobile/servers source = getSubscriptionForUserId -> artemida.getSubscriptionLinks (NOT /pricing, NOT getKeyWithLinks); no load; no_active_key 403

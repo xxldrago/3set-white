@@ -43,7 +43,12 @@ GoRouter _createRouter(Ref ref) {
     debugLogDiagnostics: true,
     refreshListenable: authRefresh,
     redirect: (context, state) {
-      final authState = ref.read(authStateProvider);
+      // Read the auth notifier directly, not the derived `authStateProvider`:
+      // this redirect runs synchronously from the router's refreshListenable,
+      // i.e. before Riverpod has recomputed derived providers. Going through
+      // the derived provider therefore returned the previous (loading) value
+      // and left a restored session stuck on /auth (UAT #3, gap G-18-3).
+      final authState = ref.read(authNotifierProvider);
       final isAuthenticated = authState.maybeWhen(
         data: (state) => state.maybeWhen(
           authenticated: (_, __) => true,

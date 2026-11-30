@@ -97,6 +97,16 @@ ErrorToast errorToastFor(ErrorCode code) => switch (code) {
   ErrorCode.captivePortal => const ErrorToast("Авторизуйтесь в Wi-Fi"),
 };
 
+/// Fixed Russian retry copy, built ONLY from a bounded numeric second count.
+///
+/// Co-located with [errorToastFor] so all user-visible copy still comes from
+/// this one module. No provider message, header string, link, token or raw
+/// body is accepted — the interval is rendered from the number alone.
+ErrorToast retryAfterToast(int seconds) {
+  final bounded = seconds < 0 ? 0 : (seconds > 60 ? 60 : seconds);
+  return ErrorToast("Повторить через $bounded с", retry: true);
+}
+
 /// Builds the only structured error-log payload allowed (D-19).
 ///
 /// Exactly `{code, state, durationMs}` — no exception text, config, link,

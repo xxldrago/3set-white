@@ -1,6 +1,7 @@
 import "package:dio/dio.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "../api/api_error_map.dart" show mapApiError;
 import "../api/endpoints.dart";
 import "../auth/auth_notifier.dart" show dioClientProvider;
 
@@ -10,11 +11,15 @@ import "../auth/auth_notifier.dart" show dioClientProvider;
 /// config fragment, an outbound secret or a token. Only the fixed [code]
 /// crosses into the connection FSM.
 class ConfigRepositoryException implements Exception {
-  /// Creates an exception carrying one stable [code].
-  const ConfigRepositoryException(this.code);
+  /// Creates an exception carrying one stable [code] and optional bounded
+  /// retry interval (seconds). Never carries provider text.
+  const ConfigRepositoryException(this.code, {this.retryAfterSec = 0});
 
   /// One of `auth_failed`, `no_active_key`, `config_invalid`, `unreachable`.
   final String code;
+
+  /// Bounded retry seconds consumed from the body as a plain number (23.1).
+  final int retryAfterSec;
 
   @override
   String toString() => "ConfigRepositoryException: $code";
@@ -48,12 +53,24 @@ class ConfigRepository {
             data["config"] as Map<Object?, Object?>,
           );
         }
+        // Body error is checked BEFORE HTTP status: the config route answers
+        // 200 with {ok:false,error,retryAfterSec} on provider failure (23.1).
         final error = data["error"];
-        if (error == "no_active_key") {
-          throw const ConfigRepositoryException("no_active_key");
-        }
-        if (error == "server_not_found") {
-          throw const ConfigRepositoryException("config_invalid");
+        if (error is String && error.isNotEmpty) {
+          // The BFF's own stable codes keep their existing wire values.
+          if (error == "no_active_key") {
+            throw const ConfigRepositoryException("no_active_key");
+          }
+          if (error == "server_not_found") {
+            throw const ConfigRepositoryException("config_invalid");
+          }
+          // The ARTEMIDA wire family is mapped by the single pure mapper; a
+          // numeric retry interval is consumed, never a header string or text.
+          final mapped = mapApiError(error, data["retryAfterSec"]);
+          throw ConfigRepositoryException(
+            mapped.code.wire,
+            retryAfterSec: mapped.retryAfterSec,
+          );
         }
       }
       throw const ConfigRepositoryException("config_invalid");

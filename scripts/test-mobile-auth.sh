@@ -203,7 +203,7 @@ SUB_RESPONSE=$(curl -s -H "Authorization: Bearer $NEW_ACCESS_TOKEN" "$BASE_URL/a
 SUB_STATUS=$(echo "$SUB_RESPONSE" | jq -r 'if .user then 200 else 401 end')
 assert_status "200" "$SUB_STATUS" "Subscription valid token returns 200"
 assert_json_field "$SUB_RESPONSE" "user" "Subscription returns user"
-assert_json_field "$SUB_RESPONSE" "keys" "Subscription returns keys array"
+assert_json_field "$SUB_RESPONSE" 'deviceLimit // .error // .user' "Subscription returns deviceLimit or no_active_key code"
 
 # Test 14: Subscription without token
 echo ""

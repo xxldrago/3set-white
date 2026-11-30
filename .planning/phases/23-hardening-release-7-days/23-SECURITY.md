@@ -31,7 +31,7 @@ created: "2026-11-30"
 | Threat ID | Category | Component | Severity | Disposition | Mitigation | Status |
 |-----------|----------|-----------|----------|-------------|------------|--------|
 | T-23-01 | Information disclosure | DNS servers / dns_address | high | mitigate | UDP `1.1.1.1`/`1.0.0.1`, `strategy:"ipv4_only"`, `dns_address:["172.18.0.2"]` only; TUN keeps IPv6 for `::/0` kill switch; iOS fallback aligned (mobile-config.ts:112-131; PacketTunnelProvider.swift:32) | closed |
-| T-23-02 | Tampering | detour on UDP DNS | high | mitigate | Every DNS server carries `detour: chosenTag ?? "direct"` (mobile-config.ts:119,126) | closed |
+| T-23-02 | Tampering | detour on UDP DNS | high | mitigate | `dnsDetour = chosenTag ?? "direct"` for ALL servers, incl. WireGuard endpoint tag; test asserts `[tag, tag]`; real `CheckConfig` + `OutboundManager.Outbound("srv-wg")` → `type=wireguard` (mobile-config.ts:112,126,133; 23-SECURITY-FIX.md) | closed |
 | T-23-03 | Tampering | route rules ordering | high | mitigate | `{action:"hijack-dns"}` first rule, paid outbound follows (mobile-config.ts:137-139) | closed |
 | T-23-04 | Information disclosure | config build logs/UI | low | mitigate | Pure builder; route logs only `{route,requestId,userId,outcome,durationMs,error-code}` (config/route.ts:37-119) | closed |
 | T-23-05 | Spoofing | captive probe classification | high | mitigate | Only `302` + `http://` Location classifies as portal; all else fails open; body never read (captive_portal_probe.dart:72-98) | closed |
@@ -65,7 +65,8 @@ created: "2026-11-30"
 
 | Audit Date | Threats Total | Closed | Open | Run By |
 |------------|---------------|--------|------|--------|
-| 2026-11-30 | 19 (18 numbered + T-23-SC deduped) | 19 | 0 | gsd-security-auditor |
+| 2026-11-30 | 19 (18 numbered + T-23-SC deduped) | 19 | 0 | gsd-security-auditor (initial) |
+| 2026-11-30 | 19 re-checked after fixes `59747b3`…`1fcb900`, then T-23-02 after `8ab788e` | 19 | 0 | gsd-security-auditor (final; real WireGuard detour probe in `23-SECURITY-FIX.md`) |
 
 ---
 

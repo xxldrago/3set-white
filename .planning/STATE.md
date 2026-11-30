@@ -33,7 +33,7 @@ Phase: 23 (Hardening & Release) — EXECUTING
 Plan: 6 of 6
 Status: Phase complete — ready for verification
 **Progress:** [░░░░░░░░░░] 0%
-Last activity: 2026-12-01 - Completed quick task 261130-x9c: Fix libbox ping config: strip ARTEMIDA legacy encryption field rejected by sing-box 1.14
+Last activity: 2026-12-01 - Completed quick task 261201-0cf: Pin AGP 9.3.1 with compileSdk 37 and desugaring for Android builds
 
 ## Per-Milestone Progress
 
@@ -72,6 +72,7 @@ None (flat mode)
 | 261130-w2w | Add Android integration test for real libbox RTT and urltest (phase 19 UAT 2 and 4) | 2026-11-30 | 5a3b1e1 | [261130-w2w-add-android-integration-test-for-real-li](./quick/261130-w2w-add-android-integration-test-for-real-li/) |
 | 261130-wrw | Fix Android Kotlin build errors found during phase 19 emulator verification | 2026-11-30 | 60ceec2 | [261130-wrw-fix-android-kotlin-build-errors-found-du](./quick/261130-wrw-fix-android-kotlin-build-errors-found-du/) |
 | 261130-x9c | Fix libbox ping config: strip ARTEMIDA legacy encryption field rejected by sing-box 1.14 | 2026-12-01 | b830fc3 | [261130-x9c-fix-libbox-ping-config-strip-artemida-le](./quick/261130-x9c-fix-libbox-ping-config-strip-artemida-le/) |
+| 261201-0cf | Pin AGP 9.3.1 with compileSdk 37 and desugaring for Android builds | 2026-12-01 | d144b5d | [261201-0cf-pin-agp-8-13-and-compilesdk-37-with-desu](./quick/261201-0cf-pin-agp-8-13-and-compilesdk-37-with-desu/) |
 
 ## Next Actions
 

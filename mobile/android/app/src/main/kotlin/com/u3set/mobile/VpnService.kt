@@ -144,7 +144,7 @@ class ThreeSetVpnService : VpnService() {
         /** Action used by the notification's «Отключить» button. */
         const val ACTION_DISCONNECT = "com.u3set.mobile.vpn.DISCONNECT"
 
-        private const val ACTION_CONNECT = "com.u3set.mobile.vpn.CONNECT"
+        internal const val ACTION_CONNECT = "com.u3set.mobile.vpn.CONNECT"
         private const val TUN_ADDRESS_V4 = "172.18.0.1"
         private const val TUN_ADDRESS_V6 = "fdfe:dcba:9876::1"
         private const val TUN_PREFIX_V4 = 30

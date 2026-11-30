@@ -76,10 +76,9 @@ class VpnForegroundService : Service() {
                 @Suppress("DEPRECATION")
                 Notification.Builder(context)
             }
-            return builder
+            val notification = builder
                 .setContentTitle("VPN активен · 3set")
-                .setSmallIcon(android.R.drawable.stat_sys_vpn_ic)
-                .setOngoing(true)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setAutoCancel(false)
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -89,6 +88,8 @@ class VpnForegroundService : Service() {
                     disconnectAction,
                 )
                 .build()
+            notification.flags = notification.flags or Notification.FLAG_ONGOING_EVENT
+            return notification
         }
 
         /** Creates the low-importance channel once; idempotent on API 26+. */

@@ -294,6 +294,7 @@ void main() {
     expect(toasts.length, 1);
     expect(toasts.single.message, "Авторизуйтесь в Wi-Fi");
     expect(toasts.single.retry, isTrue);
+    expect(toasts.single.warning, isTrue); // frozen amber status rail
     expect(toasts.single.action, isNotNull);
     // T-23-06: the queued network-change reconnect debounce was cancelled.
     expect(capturedDebounce!.isActive, isFalse);

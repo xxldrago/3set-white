@@ -32,6 +32,14 @@ void main() {
     }
   });
 
+  test("only the captive-portal notice carries the frozen warning accent", () {
+    expect(errorToastFor(ErrorCode.captivePortal).warning, isTrue);
+    for (final code in ErrorCode.values) {
+      if (code == ErrorCode.captivePortal) continue;
+      expect(errorToastFor(code).warning, isFalse, reason: code.wire);
+    }
+  });
+
   test("errorCodeFrom is fail-closed and every code has a wire value", () {
     expect(errorCodeFrom("permission_denied"), ErrorCode.permissionDenied);
     expect(errorCodeFrom("kill_switch_notice"), ErrorCode.killSwitchNotice);

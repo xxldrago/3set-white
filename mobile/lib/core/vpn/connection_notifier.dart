@@ -409,6 +409,8 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
       ref.read(connectionToastProvider)(ErrorToast(
         toast.message,
         retry: true,
+        // 23-UI-REVIEW: keep the frozen warning accent on the rebuilt toast.
+        warning: toast.warning,
         // IN-01: the snack-bar action re-runs the same failed connect.
         action: () => unawaited(retryLastAction()),
       ));
@@ -669,6 +671,7 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
           ? ErrorToast(
               toast.message,
               retry: true,
+              warning: toast.warning,
               // IN-01: the snack-bar action re-runs the failed connect.
               action: () => unawaited(retryLastAction()),
             )

@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "../../app/theme.dart" show AppTheme;
 import "../../features/auth/widgets/error_toast.dart"
     show ErrorToastService;
 import "../../utils/logger.dart";
@@ -50,7 +51,13 @@ ErrorCode errorCodeFrom(String code) => ErrorCode.values.firstWhere(
 /// A fixed RU toast with an optional «Повторить» action flag.
 class ErrorToast {
   /// Creates a toast from [message], its [retry] flag and optional real [action].
-  const ErrorToast(this.message, {this.retry = false, this.action});
+  /// [warning] adds the prototype's 3 px amber status rail for warning states.
+  const ErrorToast(
+    this.message, {
+    this.retry = false,
+    this.action,
+    this.warning = false,
+  });
 
   /// Exact locked Russian copy from 20-CONTEXT §specifics.
   final String message;
@@ -61,6 +68,10 @@ class ErrorToast {
   /// The real retry callback supplied by the FSM (IN-01). Null only for toasts
   /// whose panel button already offers recovery.
   final VoidCallback? action;
+
+  /// True only for the locked warning state (captive portal). The renderer
+  /// paints a frozen amber status rail instead of a generic neutral surface.
+  final bool warning;
 }
 
 /// Stable code → exact locked RU toast (D-12/D-19).
@@ -94,7 +105,10 @@ ErrorToast errorToastFor(ErrorCode code) => switch (code) {
   ),
   // Locked D-02/D-03 copy. The retry flag/action are supplied by the guarded
   // FSM branch (it owns the real retry callback), so no raw text is passed.
-  ErrorCode.captivePortal => const ErrorToast("Авторизуйтесь в Wi-Fi"),
+  ErrorCode.captivePortal => const ErrorToast(
+    "Авторизуйтесь в Wi-Fi",
+    warning: true,
+  ),
 };
 
 /// Fixed Russian retry copy, built ONLY from a bounded numeric second count.
@@ -132,7 +146,18 @@ void _showConnectionToast(ErrorToast toast) {
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
-      content: Text(toast.message),
+      // 23-UI-REVIEW: warning states get the prototype's 3 px amber status
+      // rail on the same dark surface; ordinary errors keep the plain copy.
+      content: toast.warning
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Container(width: 3, height: 24, color: AppTheme.amber),
+                const SizedBox(width: 12),
+                Flexible(child: Text(toast.message)),
+              ],
+            )
+          : Text(toast.message),
       behavior: SnackBarBehavior.floating,
       action: toast.retry
           ? SnackBarAction(

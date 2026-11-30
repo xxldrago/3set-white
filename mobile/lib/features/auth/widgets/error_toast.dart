@@ -88,7 +88,7 @@ class ErrorToastService {
         duration: duration,
         action: action
             ? SnackBarAction(
-                label: "OK",
+                label: "Понятно",
                 textColor: foreground,
                 onPressed: () {
                   scaffoldMessengerKey.currentState?.hideCurrentSnackBar();
@@ -177,7 +177,7 @@ SnackBar _buildSnackBar({
     duration: duration,
     action: action
         ? SnackBarAction(
-            label: "OK",
+            label: "Понятно",
             textColor: foreground,
             onPressed: () {
               ErrorToastService.scaffoldMessengerKey.currentState

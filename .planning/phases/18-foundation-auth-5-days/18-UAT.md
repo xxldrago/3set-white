@@ -120,10 +120,12 @@ pending: 0
   resolved_at: "2026-11-30"
 - gap_id: G-18-5
   truth: "Every nonce handed to the poll endpoint carries the `nonce_` prefix the server requires"
-  status: open
+  status: resolved
   reason: "Latent inconsistency found while closing test 4: `DeepLinkHandler.extractNonce` strips `nonce_` from a t.me start payload and starts polling with the bare hex, while `GET /api/mobile/auth/telegram/poll` requires `nonce_…` and answers 400 otherwise. The production bot never sends the custom-scheme/t.me link back to the device, so no user-facing failure is proven; the unit tests currently assert the stripped value (`deep_link_handler_test.dart`)"
   severity: minor
   test: 4
   root_cause: "Two conventions for the nonce token in the same handshake: the prefixed form is the wire token, the stripped form was assumed by the deep-link parser"
   artifacts: ["mobile/lib/core/deep_link/deep_link_handler.dart", "app/api/mobile/auth/telegram/poll/route.ts"]
-  missing: ["decide one representation (prefixed) and align extractNonce + its unit tests"]
+  resolution: "Quick task 261130-rs2: `extractNonce` now always returns the canonical `nonce_`-prefixed wire token (t.me payload verbatim; custom scheme prefixed only when missing, never double-prefixed; unsupported/missing → null). `deep_link_handler_test.dart` and the deep-link tracer expectations now assert prefixed tokens and prefixed poll mocks. Verified 15/15 unit tests and analyzer clean; commits 9277af5, 8aaffe7."
+  resolved_by: "quick task 261130-rs2"
+  resolved_at: "2026-11-30"

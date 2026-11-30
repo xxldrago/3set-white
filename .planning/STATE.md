@@ -33,7 +33,7 @@ Phase: 23 (Hardening & Release) — EXECUTING
 Plan: 6 of 6
 Status: Phase complete — ready for verification
 **Progress:** [░░░░░░░░░░] 0%
-Last activity: 2026-11-29 — Phase 23 execution started
+Last activity: 2026-11-30 - Completed quick task 261130-rs2: Close G-18-5: make DeepLinkHandler.extractNonce return prefixed nonce_ form and update its unit tests
 
 ## Per-Milestone Progress
 
@@ -59,6 +59,12 @@ None (flat mode)
 - Phase 23-05: Play Console / App Store credentials, Android release signing and store form sign-off are external blockers; iOS TestFlight is additionally BLOCKED on the unapproved packet-tunnel entitlement (Phase 20 D-07). Source templates exist but no submission was performed.
 - 23-06: git push of branch/tag mobile/v2.0.0 is BLOCKED on owner authorization; branch ahead of origin by 6, origin untouched.
 - 23-06: five real testers (3 Android, 2 iOS) and store/TestFlight distribution remain BLOCKED on owner access; checklist slots unfilled and no results fabricated.
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261130-rs2 | Close G-18-5: make DeepLinkHandler.extractNonce return prefixed nonce_ form and update its unit tests | 2026-11-30 | 8aaffe7 | [261130-rs2-close-g-18-5-make-deeplinkhandler-extrac](./quick/261130-rs2-close-g-18-5-make-deeplinkhandler-extrac/) |
 
 ## Next Actions
 

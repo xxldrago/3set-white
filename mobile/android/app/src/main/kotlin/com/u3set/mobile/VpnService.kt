@@ -71,7 +71,9 @@ class ThreeSetVpnService : VpnService() {
             .addRoute(ALL_IPV4_ROUTE, ALL_IPV4_PREFIX)
             .addRoute(ALL_IPV6_ROUTE, ALL_IPV6_PREFIX)
             .addDnsServer(TUN_DNS_V4)
-            .addDnsServer(TUN_DNS_V6)
+            // D-01: IPv4-only resolver. The IPv6 TUN address and ::/0 route
+            // above stay intact for the always-on kill switch; no IPv6 DNS
+            // server is handed to the OS (sing-box hijacks only 172.18.0.2).
             .setMtu(TUN_MTU)
             .setSession(SESSION_NAME)
         // D-09: intentionally no bypass call, no underlying-network override
@@ -148,7 +150,6 @@ class ThreeSetVpnService : VpnService() {
         private const val TUN_PREFIX_V4 = 30
         private const val TUN_PREFIX_V6 = 126
         private const val TUN_DNS_V4 = "172.18.0.2"
-        private const val TUN_DNS_V6 = "fdfe:dcba:9876::2"
         private const val TUN_MTU = 1500
         private const val ALL_IPV4_ROUTE = "0.0.0.0"
         private const val ALL_IPV6_ROUTE = "::"

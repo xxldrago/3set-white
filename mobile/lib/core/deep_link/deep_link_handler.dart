@@ -112,18 +112,26 @@ class DeepLinkHandler {
   @visibleForTesting
   void handleDeepLink(Uri uri) => _handleDeepLink(uri);
 
-  /// Extracts nonce from supported deep link formats.
+  /// Extracts the canonical `nonce_`-prefixed wire token from supported deep
+  /// link formats.
+  ///
+  /// The returned token always starts with `nonce_` and is never
+  /// double-prefixed, so it satisfies the poll endpoint's
+  /// `z.string().startsWith('nonce_')` validator. An already-prefixed token is
+  /// returned verbatim.
   ///
   /// Supported formats:
   /// - `t.me/set3vpn_bot?start=nonce_{nonce}`
   /// - `three-set-vpn://auth?nonce={nonce}`
+  ///
+  /// Returns `null` for unsupported links or when a nonce is absent.
   @visibleForTesting
   String? extractNonce(Uri uri) {
     // Telegram bot deep link: t.me/set3vpn_bot?start=nonce_xxx
     if (uri.host == 't.me' && uri.pathSegments.contains('set3vpn_bot')) {
       final startParam = uri.queryParameters['start'];
       if (startParam != null && startParam.startsWith('nonce_')) {
-        return startParam.substring('nonce_'.length);
+        return startParam;
       }
     }
 
@@ -131,7 +139,10 @@ class DeepLinkHandler {
     // Note: For custom schemes like three-set-vpn://auth, the URI parser treats
     // 'auth' as the host, not the path. So we check host instead.
     if (uri.scheme == 'three-set-vpn' && uri.host == 'auth') {
-      return uri.queryParameters['nonce'];
+      final nonce = uri.queryParameters['nonce'];
+      if (nonce == null) return null;
+      if (nonce.startsWith('nonce_')) return nonce;
+      return 'nonce_$nonce';
     }
 
     return null;

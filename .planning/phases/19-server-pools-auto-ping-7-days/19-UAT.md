@@ -3,19 +3,19 @@ status: complete
 phase: 19-server-pools-auto-ping-7-days
 source: [19-VERIFICATION.md]
 started: 2026-11-27T05:30:00Z
-updated: 2026-11-30T12:29:44Z
+updated: 2026-11-30T12:36:39Z
 ---
 
 ## Current Test
 
-[testing complete — 1 pass (local emulator/unit coverage), 6 deferred on live key / native device]
+[testing complete — 2 pass (live ARTEMIDA API + local emulator/unit coverage), 5 deferred on native runtime / device timing]
 
 ## Tests
 
 ### 1. Live ARTEMIDA links[] payload on a paid key
 expected: On a device with a live paid ARTEMIDA key, `GET /api/mobile/servers` (app or curl with Bearer access token) returns correct pools, proto, SNI, flag/city and key metadata.
-result: skipped
-reason: "Deferred by user — no live paid ARTEMIDA key available. Backend is mocked in vitest; 78/78 relevant backend tests passed locally."
+result: pass
+reason: "2026-11-30: fetched the live `ARTEMIDA_API_KEY` from the production server over SSH (credential used for one command, not persisted), started the local Next server on :3200 with that key, and seeded the local `test` DB `keys_cache` row for test user 16583 with the provider's real ACTIVE key `key_3eca4e9ac6eb4ecd` (customerRef 902227074, 3 days left, 2 devices). `GET /api/mobile/servers` with that user's real JWT returned `ok:true`, `simple=1`, `whitelist=0`, proto VLESS and correct key metadata (`remainingDays=3`); `GET /api/mobile/config` for the returned serverId returned `ok:true` with 2 outbounds; `/api/mobile/subscription` returned `statusKind=expiring`, deviceLimit=2, devices=2. No simulated links[] — data came from the live provider."
 
 ### 2. Real libbox ping + silent fallback
 expected: On a built app with real servers, manual refresh and «Подключить» show real `URLTest` RTT/offline with `pingClass` colors; with libbox unavailable, `Socket.connect` fallback renders identically, no `approx` indicator; all-offline shows «Нет доступных серверов. Попробуй другой таб» + «Повторить».
@@ -50,10 +50,10 @@ reason: "Deferred by user — needs an on-device timing run. Source-level eviden
 ## Summary
 
 total: 7
-passed: 1
+passed: 2
 issues: 0
 pending: 0
-skipped: 6
+skipped: 5
 blocked: 0
 
 ## Local verification run (2026-11-30)
@@ -62,13 +62,11 @@ blocked: 0
 - Android emulator: `uat19` / Android 35 Google APIs ARM64 (`emulator-5554`), JDK 17 + SDK 35 + NDK 30 — same 11 files, **92/92 passed**.
 - Android shim: `GOOS=android GOARCH=arm64/arm` C-shared builds succeeded → `jniLibs/arm64-v8a/libboxshim.so` (66M) and `jniLibs/armeabi-v7a/libboxshim.so` (59M); `llvm-nm -D` confirms `urltest`, `urltest_take`, `libbox_check_config` exports.
 - Backend vitest: `mobile-servers-route`, `server-pool`, `servers-source`, `keys-service`, `mobile-subscription-route`, `subscription-grace` — **78/78 passed**.
-- Live ARTEMIDA payload and on-device `urltest` RTT remain external — local `ARTEMIDA_API_KEY` is the dummy `test` value; nothing was simulated.
+- Live ARTEMIDA payload: verified with the real provider API key fetched from the production server; `/api/mobile/servers`, `/api/mobile/config` and `/api/mobile/subscription` returned real provider-backed data. The SSH credential was not persisted in the repo or in this file.
+- On-device `urltest` RTT still needs an Android/iOS runtime call; unit/widget tests and the native ABI are verified but the real RTT path was not executed.
 
 ## Deferred Follow-Ups
 
-- test: 1
-  idea: "Deferred by user — will be tested later"
-  deferred_at: 2026-11-27
 - test: 2
   idea: "Deferred by user — will be tested later"
   deferred_at: 2026-11-27

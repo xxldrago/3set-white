@@ -17,6 +17,8 @@ status: complete
   clause, stats and quick-filter chips/command palette.
 - **Referrals:** `loadAdminReferrals` now returns `invitees` (one row per
   referred account with inviter, purchases, revenue); a new table renders them.
+  The partner table also includes every `admin_users.role='partner'` row even
+  with zero activity (the original complaint: 3 partners showed as 1).
 - **Per-code stats:** new `referred_by_code` column set by `pinReferrer`;
   `lib/partner-link-stats.ts` groups clicks/registrations/orders/revenue by
   exact referral code and by promo code; links/promos partner pages gained

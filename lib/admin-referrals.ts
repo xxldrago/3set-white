@@ -130,6 +130,7 @@ export async function loadAdminReferrals(): Promise<AdminReferrals> {
     recentUsers,
     daysAgg,
     inviteeRows,
+    partnerStaff,
   ] = await Promise.all([
     getReferralSettings(),
     funnelStats({}, statsFrom, now),
@@ -221,6 +222,12 @@ export async function loadAdminReferrals(): Promise<AdminReferrals> {
         },
       },
     }),
+    // A partner with no clicks/bonuses still belongs in "Участники" — the
+    // activity-based union below would silently hide them.
+    prisma.adminUser.findMany({
+      where: { role: "partner" },
+      select: { telegramId: true },
+    }),
   ]);
 
   // ---------------------------------------------------------------- owners --
@@ -229,9 +236,15 @@ export async function loadAdminReferrals(): Promise<AdminReferrals> {
   for (const row of regGroups) if (row.referredById != null) ownerIds.add(row.referredById);
   for (const row of bonusGroups) ownerIds.add(row.userId);
 
-  const owners = ownerIds.size
+  const partnerTelegramIds = partnerStaff.map((row) => row.telegramId);
+  const owners = ownerIds.size || partnerTelegramIds.length
     ? await prisma.user.findMany({
-        where: { id: { in: [...ownerIds] } },
+        where: {
+          OR: [
+            { id: { in: [...ownerIds] } },
+            { telegramId: { in: partnerTelegramIds } },
+          ],
+        },
         select: {
           id: true,
           firstName: true,

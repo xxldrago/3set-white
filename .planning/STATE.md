@@ -67,6 +67,7 @@ None (flat mode)
 | 261130-rs2 | Close G-18-5: make DeepLinkHandler.extractNonce return prefixed nonce_ form and update its unit tests | 2026-11-30 | 8aaffe7 | [261130-rs2-close-g-18-5-make-deeplinkhandler-extrac](./quick/261130-rs2-close-g-18-5-make-deeplinkhandler-extrac/) |
 | 261130-se5 | Fix stale phase-18 UAT harness: subscription keys assertion and uat2b late Drift async | 2026-11-30 | 5dbaeec | [261130-se5-fix-stale-phase-18-uat-harness-subscript](./quick/261130-se5-fix-stale-phase-18-uat-harness-subscript/) |
 | 261130-pd1 | Partner proxy domains: own domain → automatic Let's Encrypt cert → referral redirect | 2026-11-30 | 86f852d | [261130-pd1-partner-proxy-domains](./quick/261130-pd1-partner-proxy-domains/) |
+| 261130-pd2 | Admin impersonation, partner filter, referral list fix, per-code stats, IP docs | 2026-11-30 | 842f73b | [261130-pd2-admin-partner-batch](./quick/261130-pd2-admin-partner-batch/) |
 | 261130-w2w | Add Android integration test for real libbox RTT and urltest (phase 19 UAT 2 and 4) | 2026-11-30 | 5a3b1e1 | [261130-w2w-add-android-integration-test-for-real-li](./quick/261130-w2w-add-android-integration-test-for-real-li/) |
 | 261130-wrw | Fix Android Kotlin build errors found during phase 19 emulator verification | 2026-11-30 | 60ceec2 | [261130-wrw-fix-android-kotlin-build-errors-found-du](./quick/261130-wrw-fix-android-kotlin-build-errors-found-du/) |
 

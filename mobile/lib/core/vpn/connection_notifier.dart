@@ -397,6 +397,14 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
       // toast below replaces the redundant kill-switch notice.
       await disconnect(notifyKillSwitch: false);
 
+      // WR-04: disconnect() advances the generation and awaits a real native
+      // stop. If a newer attempt started during that await, it owns the UI and
+      // no stale portal toast (or retry callback bound to it) may be emitted.
+      // The pre-await guard alone cannot see a generation bumped mid-stop.
+      if (generation + 1 != _generation || state.phase != ConnPhase.idle) {
+        return;
+      }
+
       final toast = errorToastFor(ErrorCode.captivePortal);
       ref.read(connectionToastProvider)(ErrorToast(
         toast.message,

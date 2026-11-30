@@ -61,6 +61,10 @@ class FakeBridge implements VpnBridge {
       StreamController<VpnBridgeEvent>.broadcast();
   final List<String> calls = <String>[];
 
+  /// Optional gate so a test can start a newer attempt while the portal
+  /// disconnect is still awaiting the native stop (WR-04 race).
+  Completer<void>? stopGate;
+
   @override
   Stream<VpnBridgeEvent> get events => _events.stream;
 
@@ -71,7 +75,10 @@ class FakeBridge implements VpnBridge {
   Future<void> start(String configJson) async => calls.add("start");
 
   @override
-  Future<void> stop() async => calls.add("stop");
+  Future<void> stop() async {
+    calls.add("stop");
+    if (stopGate != null) await stopGate!.future;
+  }
 
   @override
   Future<TrafficSnapshot> traffic() async => const TrafficSnapshot.zero();
@@ -360,5 +367,31 @@ void main() {
         expect(toast.message.contains(fragment), isFalse, reason: fragment);
       }
     }
+  });
+
+  test("a newer attempt during the awaited portal stop suppresses the stale toast",
+      () async {
+    final notifier = await startConnected();
+    toasts.clear();
+    final stopGate = Completer<void>();
+    bridge.stopGate = stopGate;
+
+    probe.resolve(CaptiveProbeResult.portal);
+    await pumpUntil(() => bridge.calls.contains("stop"));
+
+    // A fresh connect starts while the native stop is still pending. It bumps
+    // the generation and owns the UI; the portal event is now stale (WR-04).
+    unawaited(notifier.connect(PoolTab.simple, auto: true));
+    await settle();
+    stopGate.complete();
+    await settle();
+
+    expect(
+      toasts.where((toast) => toast.message == "Авторизуйтесь в Wi-Fi"),
+      isEmpty,
+      reason: "stale portal toast emitted after a newer connect began",
+    );
+    // No phantom retry callback bound to the newer attempt either.
+    expect(toasts.where((toast) => toast.retry), isEmpty);
   });
 }

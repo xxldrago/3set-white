@@ -19,15 +19,18 @@ and is not modified by this notice. Other dependencies of the Flutter/Dart
 application are distributed under their own licenses; this notice covers only
 the GPL-3.0 components identified above.
 
-## 2. Linking statement — dynamic, not static
+## 2. Linking statement — factual build description (legal conclusion pending)
 
-The GPL-3.0 components are linked DYNAMICALLY. They are NOT statically embedded
-into our Dart/Flutter application binaries. Our own C-shared Go shim
-(`mobile/native/libbox_shim`) is compiled from the unmodified upstream sources
-into a separate shared library (libbox_shim). The Flutter app loads that library
-at runtime through FFI using generated bindings; the GPL-licensed code is not
-copied into, or compiled as part of, the application's own source or executable.
-No upstream GPL source file is vendored into this repository.
+GPL-licensed Go code (sing-box/libbox) is compiled by
+`mobile/native/libbox_shim/build.sh` with `go build -buildmode=c-shared` into a
+separate `libboxshim` shared library that the Flutter app loads at runtime
+through FFI. The Dart↔`.so` boundary is dynamic; the Go dependencies inside that
+shared object are compiled into the object itself. No upstream GPL source file
+is vendored into this repository, and no GPL code is copied into the Dart/Flutter
+application's own source files. The complete corresponding source is offered
+under section 6 below. The legal characterisation of this build (static vs
+dynamic linking for compliance purposes) is left to the owner's counsel and is
+NOT asserted here as a verified conclusion.
 
 ## 3. Written source offer (GPL-3.0 section 6)
 

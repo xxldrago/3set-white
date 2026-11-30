@@ -8,6 +8,9 @@ import "ping_result.dart";
 /// actually uses this fixed target instead of a sing-box default.
 const String generate204Url = "https://www.gstatic.com/generate_204";
 
+/// Legacy outbound fields rejected by sing-box 1.14 `CheckConfig`.
+const Set<String> _legacyRejectedOutboundFields = <String>{"encryption"};
+
 /// Minimal libbox surface used by the ping service; injectable in tests.
 abstract class LibboxPingClient {
   /// Loads the native shim once.
@@ -99,6 +102,11 @@ class LibboxPingService {
     Map<String, dynamic> outbound,
   ) {
     final node = Map<String, dynamic>.from(outbound)..["tag"] = tag;
+    // ARTEMIDA VLESS outbounds ship `encryption: "none"`, which sing-box 1.14
+    // CheckConfig rejects as an unknown field; leaving it in makes the ping
+    // fail validation and silently fall back to Socket TCP. Remove it only
+    // from the copied node so the caller's map is never mutated.
+    _legacyRejectedOutboundFields.forEach(node.remove);
     final isEndpoint =
         node["type"] == "wg" || node["type"] == "wireguard";
     return <String, dynamic>{

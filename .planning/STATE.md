@@ -4,17 +4,17 @@ milestone: v2.0
 milestone_name: Мобильный клиент
 current_phase: 23
 current_phase_name: Hardening & Release
-status: executing
-stopped_at: Completed 23-02-PLAN.md
-last_updated: "2026-11-30T01:53:13.109Z"
+status: verifying
+stopped_at: Completed 23-04-PLAN.md
+last_updated: "2026-11-30T02:13:54.677Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 23 execution started
-state_head: 90f6f32e5dfc97f8d632fcab6360d3ba62924dc9
+state_head: 4815b862d886b8b8d0b16f8bc59821ba05e28d35
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 39
-  completed_plans: 38
+  completed_plans: 39
   percent: 0
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-25)
 
 Phase: 23 (Hardening & Release) — EXECUTING
 Plan: 6 of 6
-Status: Ready to execute
+Status: Phase complete — ready for verification
 **Progress:** [░░░░░░░░░░] 0%
 Last activity: 2026-11-29 — Phase 23 execution started
 
@@ -175,6 +175,7 @@ None (flat mode)
 - [Phase 23]: 23-02: disconnect gains notifyKillSwitch=false so the captive path emits exactly one toast; other callers unchanged
 - [Phase 23]: 23-02: ARTEMIDA wire codes matched by exact string equality, fail closed to config_invalid; retryAfterSec consumed as number clamped to 60s, no provider text/token/link echoed
 - [Phase 23]: 23-02: body error checked before HTTP status so a 200 failure envelope never becomes false tunnel-up; product RU copy for payment/conflict/rate-limit remains flagged assumption A4
+- [Phase 23]: Blocking-human package gate resolved by the owner as stay-no-op: no crash SDK install, no invented DSN; two whitelisted events only from real guarded tunnel-up and provisioned-payment transitions — Phase 22 D-08 confirms no Firebase project and research confirms no Sentry DSN. Owner explicitly chose Path A at the blocking-human checkpoint; no package legitimacy was auto-approved. Any future SDK install needs a separate blocking-human checkpoint; real dashboard delivery of NFR-07 stays BLOCKED.
 
 ## Performance Metrics
 
@@ -218,9 +219,10 @@ None (flat mode)
 | Phase 23-hardening-release-7-days P05 | 11 min | 3 tasks | 13 files |
 | Phase 23-hardening-release-7-days P06 | 1min | 3 tasks | 3 files |
 | Phase 23-hardening-release-7-days P02 | 27h wall (approx 3h active) | 2 tasks | 12 files |
+| Phase 23 P04 | 16 min 56 s | 3 tasks | 4 files |
 
 ## Session
 
-**Last session:** 2026-11-30T01:52:54.947Z
-**Stopped at:** Completed 23-02-PLAN.md
+**Last session:** 2026-11-30T02:13:45.728Z
+**Stopped at:** Completed 23-04-PLAN.md
 **Resume file:** None

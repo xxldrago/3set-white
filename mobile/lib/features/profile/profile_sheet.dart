@@ -20,6 +20,13 @@ import "../../core/notifications/local_notifications.dart"
         notificationStatusTitle;
 import "../../core/settings/auto_connect_listener.dart"
     show autoConnectStoreProvider;
+import "../../core/settings/battery_optimization.dart"
+    show
+        batteryOptimizationExplanation,
+        batteryOptimizationRequesterProvider,
+        batteryOptimizationTitle,
+        batteryStatusInitial,
+        batteryStatusText;
 import "../subscription/models/subscription.dart";
 import "../subscription/providers.dart"
     show subscriptionNotice, userSubscriptionProvider;
@@ -87,6 +94,7 @@ class ProfileSheet extends ConsumerWidget {
               subscriptionLink: subscription.value?.link,
             ),
             const NotificationStatusRow(),
+            const BatteryOptimizationRow(),
             const NetworkStatusRow(),
             const ResetRow(),
             if (subscription.hasError)
@@ -225,6 +233,68 @@ class NotificationStatusRow extends ConsumerWidget {
     await ref.read(localNotificationDispatcherProvider)
         .requestNotificationsPermission();
     ref.invalidate(notificationPermissionStatusProvider);
+  }
+}
+
+/// 23.4 / WR-01: the user-initiated Android battery-exemption row.
+///
+/// The single-shot requester owns the OS dialog; this row only shows the frozen
+/// explanation and maps the four stable result codes to frozen RU status copy.
+/// No platform message, link, token or config fragment can reach this widget,
+/// and nothing here touches the tunnel, FSM or kill switch.
+class BatteryOptimizationRow extends ConsumerStatefulWidget {
+  /// Creates the battery-optimization settings row.
+  const BatteryOptimizationRow({super.key});
+
+  @override
+  ConsumerState<BatteryOptimizationRow> createState() =>
+      _BatteryOptimizationRowState();
+}
+
+class _BatteryOptimizationRowState extends ConsumerState<BatteryOptimizationRow> {
+  String _status = batteryStatusInitial;
+
+  Future<void> _request() async {
+    final result = await ref.read(batteryOptimizationRequesterProvider).request();
+    if (!mounted) return;
+    setState(() => _status = batteryStatusText(result));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      label: batteryOptimizationTitle,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: <Widget>[
+            const Icon(Icons.battery_saver, color: AppTheme.lime, size: 18),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(batteryOptimizationTitle,
+                      style: theme.textTheme.bodyMedium),
+                  const SizedBox(height: 2),
+                  Text(batteryOptimizationExplanation,
+                      style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 2),
+                  Text(_status,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: AppTheme.dim)),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () => unawaited(_request()),
+              child: const Text("Разрешить"),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

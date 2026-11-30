@@ -22,6 +22,27 @@ const String batteryRequested = "requested";
 const String batteryAlreadyRequested = "already_requested";
 const String batteryUnavailable = "unavailable";
 
+/// Frozen, account-free settings-row copy. Only the stable codes above may
+/// select one of these strings; no platform message, link, token or config
+/// fragment is ever rendered (WR-01 / UI blocker 1).
+const String batteryOptimizationTitle = "Оптимизация батареи";
+const String batteryStatusInitial = "Запрос не отправлялся";
+const String batteryStatusGranted = "Ограничения батареи отключены";
+const String batteryStatusRequested = "Запрос отправлен — проверьте Android";
+const String batteryStatusAlreadyRequested = "Запрос уже отправлен";
+const String batteryStatusUnavailable = "Недоступно на этом устройстве";
+
+/// Maps ONLY the four stable requester codes to frozen RU status copy.
+/// An unexpected value fails closed to the neutral unavailable notice, so a
+/// raw platform string can never reach a user-visible row.
+String batteryStatusText(String code) => switch (code) {
+      batteryGranted => batteryStatusGranted,
+      batteryRequested => batteryStatusRequested,
+      batteryAlreadyRequested => batteryStatusAlreadyRequested,
+      batteryUnavailable => batteryStatusUnavailable,
+      _ => batteryStatusUnavailable,
+    };
+
 /// The single additive native method (mirrors VpnMethodChannel.kt).
 const String requestIgnoreBatteryOptimizationsMethod =
     "requestIgnoreBatteryOptimizations";

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/app/theme.dart';
+import 'package:mobile/core/auth/auth_notifier.dart' show authNotice;
 import 'package:mobile/core/auth/auth_state.dart';
 import 'package:mobile/features/auth/providers.dart';
 import 'package:mobile/features/auth/widgets/auth_form.dart';
@@ -61,9 +62,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         },
         orElse: () {},
       );
-    } catch (e) {
+    } catch (_) {
+      // A caught exception can carry provider/transport text; only the frozen
+      // allowlisted notice is user-visible (23-UI-REVIEW Pillar 1).
       if (!mounted) return;
-      showErrorToast(context, 'Ошибка регистрации: $e');
+      showErrorToast(context, authNotice('internal'));
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);

@@ -8,6 +8,24 @@ import 'package:mobile/core/storage/token_store.dart';
 import 'package:mobile/models/auth_models.dart';
 import 'package:mobile/utils/logger.dart';
 
+/// Frozen, allowlisted auth notices (23-UI-REVIEW Pillar 1).
+///
+/// Only these strings may reach user-visible copy. A Dio message, URL, token,
+/// config fragment or raw exception text is never interpolated into an
+/// [AuthState.error] value — every branch selects one of these codes.
+const Map<String, String> authNotices = <String, String>{
+  'invalid_credentials': 'Неверный email или пароль',
+  'rate_limited': 'Слишком много попыток. Попробуйте позже',
+  'email_taken': 'Email уже зарегистрирован',
+  'bad_request': 'Неверные данные для регистрации',
+  'network': 'Нет соединения. Повторите',
+  'internal': 'Не удалось выполнить запрос. Повторите',
+  'telegram_unavailable': 'Не удалось получить код для входа через Telegram',
+};
+
+/// Resolves one allowlisted notice, failing closed to the neutral retry copy.
+String authNotice(String code) => authNotices[code] ?? authNotices['internal']!;
+
 /// Riverpod provider for DioClient.
 final dioClientProvider = Provider<DioClient>((ref) {
   return DioClient.create();
@@ -163,20 +181,21 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
       throw Exception('Login failed with status ${response.statusCode}');
     } on DioException catch (e) {
-      String message;
-      if (e.response?.statusCode == 401) {
-        message = 'Неверный email или пароль';
-      } else if (e.response?.statusCode == 429) {
-        message = 'Слишком много попыток. Попробуйте позже';
-      } else {
-        message = 'Ошибка входа: ${e.message}';
-      }
-      _logger.w('Login failed: $message');
+      // Only the status code selects copy; e.message can carry a URL or a
+      // provider fragment and is deliberately discarded.
+      final code = switch (e.response?.statusCode) {
+        401 => 'invalid_credentials',
+        429 => 'rate_limited',
+        _ => 'network',
+      };
+      final message = authNotice(code);
+      _logger.w('Login failed: $code');
       state = AsyncData(AuthState.error(message));
       return state.value!;
-    } catch (e) {
-      _logger.e('Login error: $e');
-      state = AsyncData(AuthState.error('Ошибка входа: $e'));
+    } catch (_) {
+      // No raw exception text reaches state or logs.
+      _logger.e('Login error: unexpected failure');
+      state = AsyncData(AuthState.error(authNotice('internal')));
       return state.value!;
     }
   }
@@ -205,22 +224,22 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
       throw Exception('Registration failed with status ${response.statusCode}');
     } on DioException catch (e) {
-      String message;
-      if (e.response?.statusCode == 409) {
-        message = 'Email уже зарегистрирован';
-      } else if (e.response?.statusCode == 400) {
-        message = 'Неверные данные для регистрации';
-      } else if (e.response?.statusCode == 429) {
-        message = 'Слишком много попыток. Попробуйте позже';
-      } else {
-        message = 'Ошибка регистрации: ${e.message}';
-      }
-      _logger.w('Registration failed: $message');
+      // Only the status code selects copy; e.message can carry a URL or a
+      // provider fragment and is deliberately discarded.
+      final code = switch (e.response?.statusCode) {
+        409 => 'email_taken',
+        400 => 'bad_request',
+        429 => 'rate_limited',
+        _ => 'network',
+      };
+      final message = authNotice(code);
+      _logger.w('Registration failed: $code');
       state = AsyncData(AuthState.error(message));
       return state.value!;
-    } catch (e) {
-      _logger.e('Registration error: $e');
-      state = AsyncData(AuthState.error('Ошибка регистрации: $e'));
+    } catch (_) {
+      // No raw exception text reaches state or logs.
+      _logger.e('Registration error: unexpected failure');
+      state = AsyncData(AuthState.error(authNotice('internal')));
       return state.value!;
     }
   }

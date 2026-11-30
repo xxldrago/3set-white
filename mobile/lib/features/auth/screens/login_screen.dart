@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/app/theme.dart';
+import 'package:mobile/core/auth/auth_notifier.dart' show authNotice;
 import 'package:mobile/core/auth/auth_state.dart';
 import 'package:mobile/features/auth/providers.dart';
 import 'package:mobile/features/auth/widgets/auth_form.dart';
@@ -43,9 +44,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         },
         orElse: () {},
       );
-    } catch (e) {
+    } catch (_) {
+      // Only the frozen allowlisted notice is user-visible; a raw exception
+      // can carry a URL, token or provider fragment (23-UI-REVIEW Pillar 1).
       if (!mounted) return;
-      showErrorToast(context, 'Ошибка входа: $e');
+      showErrorToast(context, authNotice('internal'));
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -77,12 +80,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         if (error != null && context.mounted) {
           showErrorToast(context, error);
         } else if (context.mounted) {
-          showErrorToast(context, 'Не удалось получить код для входа через Telegram');
+          showErrorToast(context, authNotice('telegram_unavailable'));
         }
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        showErrorToast(context, 'Ошибка Telegram входа: $e');
+        showErrorToast(context, authNotice('telegram_unavailable'));
       }
     } finally {
       if (mounted) {

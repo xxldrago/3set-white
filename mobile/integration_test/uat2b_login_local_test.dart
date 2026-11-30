@@ -35,6 +35,10 @@ void main() {
       find.byTooltip('Купить ключ'),
       timeout: const Duration(seconds: 60),
     );
+
+    // Drain the late isolated-world Drift query from CurrentTabNotifier._loadPersisted
+    // (PingCacheDao.getCurrentTab) before teardown closes the DB channel.
+    await tester.pump(const Duration(milliseconds: 500));
   });
 }
 

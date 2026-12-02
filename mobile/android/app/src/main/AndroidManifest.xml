@@ -17,7 +17,14 @@
          the app from Doze so the tunnel stays alive in the background. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Privacy: nothing app-private (session tokens, Drift cache, pending
+         order id, preferences) may leave the device through cloud backup or
+         device-to-device transfer. The extraction rules are defence in depth
+         if a future build ever flips allowBackup back on. -->
     <application
+        android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="mobile"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

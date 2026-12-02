@@ -15,6 +15,7 @@ import "package:flutter_secure_storage/flutter_secure_storage.dart";
 
 import "package:mobile/core/auth/auth_notifier.dart";
 import "package:mobile/core/payment/payment_flow.dart";
+import "package:mobile/core/privacy/secure_screen.dart";
 import "package:mobile/features/subscription/models/pricing.dart";
 import "package:mobile/features/subscription/models/promo.dart";
 import "package:mobile/features/subscription/models/subscription.dart";
@@ -146,17 +147,25 @@ class ShopScreen extends ConsumerWidget {
           onPressed: () => Navigator.of(context).maybePop(),
         ),
       ),
-      body: SafeArea(
-        child: ConfettiOnStatus(
-          status: purchaseStatus,
-          expiresAt: subscriptionAsync.value?.expiresAt,
-          link: subscriptionAsync.value?.link,
-          onCopyLink: () {
-            unawaited(
-              copySubscriptionLink(context, ref, subscriptionAsync.value?.link),
-            );
-          },
-          child: content,
+      // The screen shows the subscription link and key details: keep it out
+      // of screenshots and the recent-apps thumbnail (FLAG_SECURE).
+      body: SecureScreen(
+        child: SafeArea(
+          child: ConfettiOnStatus(
+            status: purchaseStatus,
+            expiresAt: subscriptionAsync.value?.expiresAt,
+            link: subscriptionAsync.value?.link,
+            onCopyLink: () {
+              unawaited(
+                copySubscriptionLink(
+                  context,
+                  ref,
+                  subscriptionAsync.value?.link,
+                ),
+              );
+            },
+            child: content,
+          ),
         ),
       ),
     );

@@ -102,3 +102,31 @@ jobs:
 
       - name: Build debug APK
         run: flutter build apk --debug
+
+  # Compiles the iOS app and its embedded PacketTunnel extension without
+  # signing, so a Swift/Xcode break is caught on push. No certificate,
+  # provisioning profile or store credential is used and nothing is uploaded:
+  # the unsigned .app is a compile check only.
+  ios-unsigned-build:
+    name: "flutter build ios --no-codesign"
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS app without signing
+        run: flutter build ios --debug --no-codesign

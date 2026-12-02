@@ -17,6 +17,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mobile/core/api/endpoints.dart';
 import 'package:mobile/core/crash/crash_reporter.dart'
     show CrashReporter, NoOpCrashReporter, paymentCompleteEvent;
+import 'package:mobile/core/privacy/secure_screen.dart';
 
 /// Terminal outcome of one purchase attempt. [provisioned] is the ONLY success:
 /// `paid`/`provisioning` are not terminal — the key is not issued yet.
@@ -126,19 +127,23 @@ class PaymentWebViewPage extends StatelessWidget {
       // here. The interceptor re-checks EVERY subsequent navigation (server
       // redirects and in-page links), so the payment-labelled frame can never
       // be navigated to an untrusted host. JS is disabled as defence in depth.
-      body: InAppWebView(
-        initialUrlRequest: URLRequest(url: WebUri(url)),
-        initialSettings: InAppWebViewSettings(
-          javaScriptEnabled: false,
-          useShouldOverrideUrlLoading: true,
+      // Payment data must not appear in screenshots or the recents thumbnail.
+      body: SecureScreen(
+        child: InAppWebView(
+          initialUrlRequest: URLRequest(url: WebUri(url)),
+          initialSettings: InAppWebViewSettings(
+            javaScriptEnabled: false,
+            useShouldOverrideUrlLoading: true,
+          ),
+          shouldOverrideUrlLoading: (controller, navigationAction) async {
+            final candidate = navigationAction.request.url?.toString();
+            if (candidate == null ||
+                !PaymentFlow.isHttpsPaymentUrl(candidate)) {
+              return NavigationActionPolicy.CANCEL;
+            }
+            return NavigationActionPolicy.ALLOW;
+          },
         ),
-        shouldOverrideUrlLoading: (controller, navigationAction) async {
-          final candidate = navigationAction.request.url?.toString();
-          if (candidate == null || !PaymentFlow.isHttpsPaymentUrl(candidate)) {
-            return NavigationActionPolicy.CANCEL;
-          }
-          return NavigationActionPolicy.ALLOW;
-        },
       ),
     );
   }

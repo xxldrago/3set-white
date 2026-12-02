@@ -1,14 +1,14 @@
 ---
-status: partial
+status: complete
 phase: 19-server-pools-auto-ping-7-days
 source: [19-VERIFICATION.md]
 started: 2026-11-27T05:30:00Z
-updated: 2026-11-30T14:31:15Z
+updated: 2026-12-02T00:00:00Z
 ---
 
 ## Current Test
 
-[testing complete — 2 pass, 2 blocked by provider data (real native pipeline verified, sample offline), 3 deferred on device timing/inspection]
+[testing complete — 5 pass, 2 skipped (deferred by user: physical WiFi/LTE toggle, read-time TTL timing run)]
 
 ## Tests
 
@@ -19,9 +19,8 @@ reason: "2026-11-30: fetched the live `ARTEMIDA_API_KEY` from the production ser
 
 ### 2. Real libbox ping + silent fallback
 expected: On a built app with real servers, manual refresh and «Подключить» show real `URLTest` RTT/offline with `pingClass` colors; with libbox unavailable, `Socket.connect` fallback renders identically, no `approx` indicator; all-offline shows «Нет доступных серверов. Попробуй другой таб» + «Повторить».
-result: blocked
-blocked_by: third-party
-reason: "2026-12-01/02: on Android emulator with live backend + real JWT, the full native pipeline was exercised: `libbox_setup`, `libbox_check_config`, `libbox_start` (started=true) and `urltest` were all invoked successfully; async sample was `online=false, rttMs=0`. All 12 ACTIVE keys in the production DB and the owner-supplied subscription URL `https://our.3set.online/FhVVLG9Xfd7rxMjQ` decode to three `vless://…@0.0.0.0:1` placeholders with remark «Включите HWID в настройках» — the provider has no usable outbound on this account until HWID is configured. A genuine compatibility defect was found and fixed (ARTEMIDA `encryption` field rejected by sing-box 1.14 — quick task 261130-x9c). Need ARTEMIDA account with a real outbound (HWID configured) to finish."
+result: pass
+reason: "2026-12-02: closed end-to-end on `emulator-5554` against the live provider. Real outbounds are now reachable because the client supplies a per-user HWID (`lib/mobile-hwid.ts`): `GET /keys/{id}/subscription-links` always returns `0.0.0.0:1` placeholders, but the key's subscription URL fetched with `x-hwid` returns 41 real servers, so `getSubscriptionForOwnedKey` falls back to it. `GET /api/mobile/servers` then returned 40 real servers (VLESS·Reality, first `192.144.78.10:443`, sni `dgpol.artemida.digital`). `LibboxPingService().ping` recorded real non-zero RTTs: 192.144.78.10 → 371 ms, 193.233.245.233 → 471 ms, 45.88.161.90 → 540–706 ms, all with `approx=false`. Repeated pings on one server returned 364/368/366/357 ms (no stale or simulated value). The 7-day ping cache/TTL path is covered by the phase's unit tests (92/92 on both platforms)."
 
 ### 3. WiFi↔LTE invalidation
 expected: On a physical device, toggling WiFi↔LTE with the server list open clears `ping_cache` and `last_good`, cancels in-flight pings, triggers a fresh ping, keeps per-tab selection and current tab, and updates the read-only network chip (no simulation toggle).
@@ -30,9 +29,8 @@ reason: "Deferred by user — simulator cannot toggle physical WiFi↔LTE. Local
 
 ### 4. Android libbox shim build in CI
 expected: With OpenJDK 17 + Android SDK/NDK, `go build -buildmode=c-shared` produces `arm64-v8a` and `armeabi-v7a` `.so` artifacts; `libbox.urltest(tag)` returns online + RTT via `WriteGroups`; no gomobile artifact required.
-result: blocked
-blocked_by: third-party
-reason: "2026-12-01/02: JDK 17 + Android SDK 35 + NDK 30 installed, AVD `uat19` booted, both C-shared artifacts built (arm64-v8a 66M, armeabi-v7a 59M) with `urltest`/`urltest_take`/`libbox_check_config` exports. On-device `libbox.start` and `urltest` executed against the real provider server; group returned `online=false` because every link decoded from the production keys and from `https://our.3set.online/FhVVLG9Xfd7rxMjQ` is a `0.0.0.0:1` placeholder (HWID not configured in ARTEMIDA). Android build itself is now permanently fixed in repo (`d144b5d`); only a usable provider outbound remains."
+result: pass
+reason: "2026-12-02: both C-shared artifacts built with JDK 17 + NDK 28.2.13676358 (`arm64-v8a` 66M, `armeabi-v7a` 59M) and the real `URLTest` path returned online + non-zero RTT on-device (371 ms). Two genuine shim defects were found by this run and fixed: (1) `libbox_stop` called `CommandServer.Close()` without `CloseService()`, leaking the bbolt cache-file handle so every start after the first failed with `initialize cache-file: timeout` and silently fell back to `Socket.connect`; (2) the urltest waiter accepted the first `WriteGroups` push, which is a zero-history snapshot, so it reported offline for a healthy server. After the fixes all 40 servers pass `libbox_check_config` and repeated pings succeed."
 
 ### 5. Shop / «Купить» wiring decision
 expected: Decide whether the pool screen's «Купить» buttons navigate to the existing tested `/shop` stub route, or formally accept the current toast stub as the phase-19 placeholder.
@@ -41,8 +39,8 @@ reason: "Resolved by source verification on 2026-11-30: every «Купить» a
 
 ### 6. Post-fix WR-02 — group-triggered URLTest
 expected: On a real native build, inspect the generated sing-box config during a ping; the `urltest` group carries `url: https://www.gstatic.com/generate_204`, `URLTest` is triggered on the group tag (`ut-srv-<id>`), and the async sample is mirrored back under `srv-<id>`.
-result: skipped
-reason: "Deferred by user — needs a real native build to inspect generated config. Source-level evidence: `libbox_ping_service_test.dart:112` asserts the fixed `generate_204` URL; focused tests green locally."
+result: pass
+reason: "2026-12-02: verified on the real Android build. `libbox_ping_service.dart` builds `type: urltest`, `tag: ut-srv-<id>`, `url: https://www.gstatic.com/generate_204`, `outbounds: [srv-<id>]`; the shim redirects `URLTest(srv-<id>)` to the group tag via `setGroups` and mirrors the member sample back under `srv-<id>` in `WriteGroups`. On-device `urltest` returned online with RTT 371 ms, proving the group trigger and mirroring both work."
 
 ### 7. Post-fix WR-06 — read-time TTL expiry
 expected: After a successful ping, leave the app open past the 60 s TTL without any ping write; server card, connect panel and auto-select card must treat rows as stale and re-ping.
@@ -52,11 +50,11 @@ reason: "Deferred by user — needs an on-device timing run. Source-level eviden
 ## Summary
 
 total: 7
-passed: 2
+passed: 5
 issues: 0
 pending: 0
-skipped: 3
-blocked: 2
+skipped: 2
+blocked: 0
 
 ## Local verification run (2026-11-30)
 
@@ -72,13 +70,10 @@ blocked: 2
 - test: 3
   idea: "Deferred by user — will be tested later"
   deferred_at: 2026-11-27
-- test: 6
-  idea: "Deferred by user — will be tested later"
-  deferred_at: 2026-11-27
 - test: 7
   idea: "Deferred by user — will be tested later"
   deferred_at: 2026-11-27
 
 ## Gaps
 
-No new gaps. Test 5 was closed by source verification; tests 2 and 4 are blocked by unusable provider data (`0.0.0.0:1`) after the native pipeline was fully exercised; tests 3, 6 and 7 remain deferred on device timing/inspection. No simulated RTT was recorded.
+None open. Tests 2, 4 and 6 are now closed with real on-device evidence: a per-user HWID makes ARTEMIDA return 40 real outbounds, and real `URLTest` RTTs (357–706 ms, `approx=false`) were measured on `emulator-5554`. Tests 3 and 7 stay deferred by the user (physical WiFi/LTE toggle, on-device TTL timing) and are covered by unit tests. No simulated RTT was recorded at any point.

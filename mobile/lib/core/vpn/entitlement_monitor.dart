@@ -13,10 +13,12 @@
 // working tunnel).
 import "dart:async";
 
+import "package:dio/dio.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
-import "../../features/subscription/providers.dart"
-    show SubscriptionFailure, userSubscriptionProvider;
+import "../../features/subscription/models/subscription.dart";
+import "../api/endpoints.dart";
+import "../auth/auth_notifier.dart" show dioClientProvider;
 
 /// One entitlement observation for the live tunnel.
 class EntitlementStatus {
@@ -47,31 +49,55 @@ typedef EntitlementTimer = Timer Function(
   void Function() callback,
 );
 
-/// Default probe: the same `/api/mobile/subscription` provider the Shop reads,
-/// invalidated so every check is a real server observation.
+/// Default probe: reads `GET /api/mobile/subscription` through the shared Dio
+/// client DIRECTLY.
+///
+/// It deliberately does not go through `userSubscriptionProvider`: that provider
+/// backs the Shop screen, and invalidating it would reload the whole screen
+/// every re-check (every 5 minutes). The watchdog must be invisible to the UI,
+/// so it keeps its own request and never touches UI provider state.
 final Provider<EntitlementProbe> entitlementProbeProvider =
     Provider<EntitlementProbe>((ref) {
   return () async {
+    final Response<dynamic> response;
     try {
-      ref.invalidate(userSubscriptionProvider);
-      final status = await ref.read(userSubscriptionProvider.future);
-      return EntitlementStatus(
-        hasKey: status.ok,
-        expiresAt: DateTime.tryParse(status.expiresAt ?? "")?.toLocal(),
-      );
-    } on SubscriptionFailure catch (failure) {
-      // The route returns this code when the shared connectable-key predicate
-      // finds nothing: expired past grace, revoked, disabled or trial-expired.
-      if (failure.code == "no_active_key") {
-        return const EntitlementStatus(hasKey: false);
-      }
-      // 401 / provider_error / network: not an entitlement answer → fail open.
-      return const EntitlementStatus.unknown();
+      response = await ref
+          .read(dioClientProvider)
+          .dio
+          .get<dynamic>(Endpoints.subscription);
+    } on DioException catch (error) {
+      // A domain refusal may arrive with a non-200 status; read the envelope.
+      return _entitlementFromBody(error.response?.data);
     } on Object {
       return const EntitlementStatus.unknown();
     }
+    return _entitlementFromBody(response.data);
   };
 });
+
+/// Maps a `/api/mobile/subscription` body to an entitlement observation.
+///
+/// `no_active_key` is a definite loss (the server's connectable-key predicate
+/// already applied the grace window); any other error or shape is `unknown`, so
+/// the caller fails open. No provider text or raw body is ever logged.
+EntitlementStatus _entitlementFromBody(dynamic data) {
+  if (data is! Map) return const EntitlementStatus.unknown();
+  final body = Map<String, dynamic>.from(data);
+  if (body["ok"] != true) {
+    return body["error"] == "no_active_key"
+        ? const EntitlementStatus(hasKey: false)
+        : const EntitlementStatus.unknown();
+  }
+  try {
+    final status = SubscriptionStatus.fromJson(body);
+    return EntitlementStatus(
+      hasKey: status.ok,
+      expiresAt: DateTime.tryParse(status.expiresAt ?? "")?.toLocal(),
+    );
+  } on Object {
+    return const EntitlementStatus.unknown();
+  }
+}
 
 /// How often a live tunnel re-reads the server entitlement (revocation path).
 final Provider<Duration> entitlementRecheckIntervalProvider =

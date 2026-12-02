@@ -5,6 +5,9 @@ import "package:dio/dio.dart";
 import "package:drift/native.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:mobile/core/api/dio_client.dart";
+import "package:mobile/core/api/endpoints.dart";
+import "package:mobile/core/auth/auth_notifier.dart" show dioClientProvider;
 import "package:mobile/core/connectivity/connectivity_service.dart";
 import "package:mobile/core/db/app_database.dart";
 import "package:mobile/core/ping/libbox_core.dart" show TrafficSnapshot;
@@ -20,6 +23,9 @@ import "package:mobile/core/vpn/vpn_bridge.dart";
 import "package:mobile/features/servers/providers.dart"
     show ConnectController, ConnectOutcome, connectControllerProvider;
 import "package:mobile/features/servers/server.dart" show PoolTab;
+import "package:mobile/features/subscription/models/subscription.dart";
+import "package:mobile/features/subscription/providers.dart"
+    show userSubscriptionProvider;
 import "package:mocktail/mocktail.dart";
 
 const Map<String, dynamic> _opaqueConfig = <String, dynamic>{
@@ -29,6 +35,10 @@ const Map<String, dynamic> _opaqueConfig = <String, dynamic>{
 };
 
 class MockConnectivity extends Mock implements Connectivity {}
+
+class MockDio extends Mock implements Dio {}
+
+class MockDioClient extends Mock implements DioClient {}
 
 class FakeSelection extends ConnectController {
   @override
@@ -126,8 +136,9 @@ late List<ErrorToast> toasts;
 late List<Map<String, Object?>> logs;
 late StreamController<List<ConnectivityResult>> changes;
 late ProviderContainer container;
+late int shopReads;
 
-ProviderContainer buildContainer() {
+ProviderContainer buildContainer({bool realProbe = false, Dio? dio}) {
   changes = StreamController<List<ConnectivityResult>>.broadcast();
   final connectivity = MockConnectivity();
   when(() => connectivity.onConnectivityChanged)
@@ -140,6 +151,12 @@ ProviderContainer buildContainer() {
   timers = <TimerSlot>[];
   toasts = <ErrorToast>[];
   logs = <Map<String, Object?>>[];
+  shopReads = 0;
+
+  final MockDioClient? dioClient = dio == null ? null : MockDioClient();
+  if (dioClient != null) {
+    when(() => dioClient.dio).thenReturn(dio!);
+  }
 
   return ProviderContainer(
     overrides: [
@@ -154,7 +171,16 @@ ProviderContainer buildContainer() {
       connectionErrorLogProvider.overrideWithValue((_) {}),
       captiveProbeProvider
           .overrideWithValue(() async => CaptiveProbeResult.none),
-      entitlementProbeProvider.overrideWithValue(probe.call),
+      // The Shop provider must never be touched by the watchdog; counting
+      // builds proves that no re-check reloads the screen.
+      userSubscriptionProvider.overrideWith((ref) async {
+        shopReads++;
+        return const SubscriptionStatus(ok: true);
+      }),
+      if (realProbe)
+        dioClientProvider.overrideWithValue(dioClient!)
+      else
+        entitlementProbeProvider.overrideWithValue(probe.call),
       entitlementRecheckIntervalProvider
           .overrideWithValue(const Duration(minutes: 5)),
       entitlementTimerProvider.overrideWithValue((duration, callback) {
@@ -312,5 +338,46 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(probe.calls, callsAfterDisconnect);
     expect(bridge.calls.where((call) => call == "start").length, 1);
+  });
+
+  test("the watchdog reads /subscription itself, never the shop provider",
+      () async {
+    final dio = MockDio();
+    var probeCalls = 0;
+    var body = <String, dynamic>{"ok": true};
+    when(() => dio.get<dynamic>(Endpoints.subscription)).thenAnswer((_) async {
+      probeCalls++;
+      return Response<dynamic>(
+        requestOptions: RequestOptions(path: Endpoints.subscription),
+        statusCode: 200,
+        data: body,
+      );
+    });
+
+    container = buildContainer(realProbe: true, dio: dio);
+    final notifier = container.read(connectionNotifierProvider.notifier);
+    await notifier.connect(PoolTab.simple, auto: true);
+    expect(
+      container.read(connectionNotifierProvider).phase,
+      ConnPhase.connected,
+    );
+
+    // The watchdog performs its own GET /api/mobile/subscription...
+    await pumpUntil(() => probeCalls >= 1);
+    // ...and never reads or invalidates the provider the Shop screen owns.
+    expect(shopReads, 0);
+
+    body = <String, dynamic>{"ok": false, "error": "no_active_key"};
+    timers.first.fire();
+    await pumpUntil(
+      () =>
+          container.read(connectionNotifierProvider).phase == ConnPhase.idle,
+    );
+
+    expect(shopReads, 0);
+    expect(bridge.calls, contains("stop"));
+    expect(toasts.map((toast) => toast.message), <String>[
+      "Нет активного ключа",
+    ]);
   });
 }

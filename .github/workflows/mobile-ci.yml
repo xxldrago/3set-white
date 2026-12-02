@@ -1,0 +1,58 @@
+# Mobile CI — static analysis + the Flutter test suite on every push and pull
+# request that touches the client.
+#
+# `flutter analyze` runs with --no-fatal-infos/--no-fatal-warnings on purpose:
+# the app carries a large PRE-EXISTING info/warning baseline (WINDOWS.md #29,
+# #31, #32, #35, #36 — ~1.7k infos, 0 errors). Errors fail this job; the known
+# baseline does not turn the gate permanently red. Remove those flags once the
+# lint debt in WINDOWS.md is paid down.
+#
+# `session_refresh_flow_test.dart` binds its own loopback stub server on port
+# 43219 and documents the matching --dart-define, so the runner passes it. Every
+# other test is pure Dart (no device, no emulator, no Android SDK, no network).
+#
+# No secret, token or store credential is used here: this workflow only builds
+# and tests source. Release signing/upload stays in the blocked templates
+# android.yml and ios.yml.
+name: "Mobile — analyze & test"
+
+on:
+  push:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-ci.yml"
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-ci.yml"
+
+concurrency:
+  group: mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-test:
+    name: "flutter analyze + flutter test"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze (errors fail, existing lint baseline tolerated)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: flutter test --dart-define=API_BASE_URL=http://127.0.0.1:43219

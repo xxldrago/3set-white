@@ -15,12 +15,11 @@
 #   - ANDROID_KEYSTORE_PASSWORD
 #   - ANDROID_UPLOAD_KEY_ALIAS
 #   - ANDROID_UPLOAD_KEY_PASSWORD
-#   - a real release signingConfig in mobile/android/app/build.gradle.kts
-#     (the repo currently signs release builds with the DEBUG key). That config
-#     must read storeFile / storePassword / keyAlias / keyPassword from
-#     mobile/android/key.properties — the "Wire signing properties" step below
-#     places the runner-only generated file at exactly that path. No value is
-#     ever echoed or committed.
+#   - the release signingConfig in mobile/android/app/build.gradle.kts, which
+#     reads ANDROID_KEYSTORE_PATH / ANDROID_KEYSTORE_PASSWORD /
+#     ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD from the environment only. The
+#     step below decodes the keystore to the runner temp dir and exports those
+#     variables; no value or key material is echoed or committed.
 #
 # fastlane 2.242.0 is an exact pinned proposed stable name (RubyGems,
 # prerelease=false, Ruby >= 3.2). No `gem install` and no package-legitimacy
@@ -83,6 +82,32 @@ jobs:
         working-directory: mobile
         run: flutter test
 
+      # Flutter 3.50.1 pins flutter.ndkVersion = 28.2.13676358; the runner image
+      # ships the SDK and accepted licences but keeps sdkmanager out of PATH.
+      - name: Install NDK required by flutter.ndkVersion
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f | sort | tail -1)
+          "$SDKMANAGER" --install "ndk;28.2.13676358" > /dev/null
+
+      # libboxshim.so is a gitignored build artifact: build it from the Go
+      # sources with the same NDK the app uses, or the AAB ships without the
+      # VPN native library.
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: mobile/native/libbox_shim/go.mod
+          cache-dependency-path: mobile/native/libbox_shim/go.sum
+
+      - name: Build libbox native shim
+        working-directory: mobile/native/libbox_shim
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_NDK_HOME="$SDK_ROOT/ndk/28.2.13676358"
+          ./build.sh android
+          test -s ../../android/app/src/main/jniLibs/arm64-v8a/libboxshim.so
+          test -s ../../android/app/src/main/jniLibs/armeabi-v7a/libboxshim.so
+
       - name: Preflight — release signing is owner-supplied
         working-directory: mobile/android
         run: |
@@ -91,39 +116,45 @@ jobs:
             exit 1
           fi
 
+      # Decodes the upload keystore to the runner temp dir and exports the four
+      # signing variables that mobile/android/app/build.gradle.kts reads. Only
+      # the keystore path is written to $GITHUB_ENV as a plain value; passwords
+      # go there too but are never echoed, logged or committed.
       - name: Materialise signing material on the runner only
         env:
           ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: |
           test -n "$ANDROID_UPLOAD_KEYSTORE_BASE64" || { echo "::error::ANDROID_UPLOAD_KEYSTORE_BASE64 is not configured — release BLOCKED."; exit 1; }
-          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "::error::ANDROID_KEYSTORE_PASSWORD is not configured — release BLOCKED."; exit 1; }
-          test -n "$ANDROID_UPLOAD_KEY_ALIAS" || { echo "::error::ANDROID_UPLOAD_KEY_ALIAS is not configured — release BLOCKED."; exit 1; }
-          test -n "$ANDROID_UPLOAD_KEY_PASSWORD" || { echo "::error::ANDROID_UPLOAD_KEY_PASSWORD is not configured — release BLOCKED."; exit 1; }
-          printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks"
-          chmod 600 "$RUNNER_TEMP/upload-keystore.jks"
+          test -n "$KEYSTORE_PASSWORD" || { echo "::error::ANDROID_KEYSTORE_PASSWORD is not configured — release BLOCKED."; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::ANDROID_UPLOAD_KEY_ALIAS is not configured — release BLOCKED."; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::ANDROID_UPLOAD_KEY_PASSWORD is not configured — release BLOCKED."; exit 1; }
+          KEYSTORE_PATH="$RUNNER_TEMP/upload-keystore"
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
           {
-            printf 'storeFile=%s\n' "$RUNNER_TEMP/upload-keystore.jks"
-            printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
-            printf 'keyAlias=%s\n' "$ANDROID_UPLOAD_KEY_ALIAS"
-            printf 'keyPassword=%s\n' "$ANDROID_UPLOAD_KEY_PASSWORD"
-          } > "$RUNNER_TEMP/key.properties"
-          chmod 600 "$RUNNER_TEMP/key.properties"
-
-      - name: Wire signing properties into the Gradle module
-        # WR-03: decoding the material is useless unless Gradle reads it. Copy
-        # the runner-only properties file to the path an owner release
-        # signingConfig is documented to consume. No value is echoed here.
-        run: |
-          cp "$RUNNER_TEMP/key.properties" mobile/android/key.properties
-          chmod 600 mobile/android/key.properties
-          test -s mobile/android/key.properties
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
 
       - name: Build release AAB
         working-directory: mobile
         run: flutter build appbundle --release
+
+      - name: Verify the AAB signature and contents
+        working-directory: mobile
+        run: |
+          AAB="build/app/outputs/bundle/release/app-release.aab"
+          test -f "$AAB" || { echo "::error::Release AAB was not produced — release BLOCKED."; exit 1; }
+          jarsigner -verify "$AAB" > /dev/null || { echo "::error::AAB is not signed — release BLOCKED."; exit 1; }
+          unzip -l "$AAB" | grep -q "lib/arm64-v8a/libboxshim.so" || { echo "::error::AAB is missing libboxshim.so (arm64-v8a) — release BLOCKED."; exit 1; }
+          unzip -l "$AAB" | grep -q "lib/armeabi-v7a/libboxshim.so" || { echo "::error::AAB is missing libboxshim.so (armeabi-v7a) — release BLOCKED."; exit 1; }
+          test -s build/app/outputs/mapping/release/mapping.txt || { echo "::error::R8 mapping.txt is absent — release BLOCKED."; exit 1; }
+          echo "Signed AAB verified: $AAB"
 
       - name: Materialise Play service account on the runner only
         env:
@@ -139,4 +170,7 @@ jobs:
           PLAY_STORE_JSON_PATH: ${{ runner.temp }}/play-store-service-account.json
           PLAY_STORE_PACKAGE_NAME: com.u3set.mobile
           ANDROID_AAB_PATH: ${{ github.workspace }}/mobile/build/app/outputs/bundle/release/app-release.aab
+          # Uploaded in the same supply call so Play can deobfuscate this build's
+          # crashes. Contains class names only, never key or user data.
+          ANDROID_MAPPING_PATH: ${{ github.workspace }}/mobile/build/app/outputs/mapping/release/mapping.txt
         run: bundle exec fastlane internal

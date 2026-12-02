@@ -4,7 +4,8 @@
 # ---------------------------------------------------------------------------
 # This lane is a reviewable release-engineering template. It performs no upload
 # until the owner supplies Play Console credentials and an upload keystore via
-# GitHub Actions encrypted secrets. No secret value, key material or fabricated
+# GitHub Actions encrypted secrets. The R8 mapping.txt for the same build is
+# uploaded in the same call (ANDROID_MAPPING_PATH), never skipped. No secret value, key material or fabricated
 # upload result lives in this file. All inputs arrive as environment variables
 # mapped from `secrets.*` in .github/workflows/android.yml; nothing is logged.
 #
@@ -19,11 +20,15 @@ platform :android do
   lane :internal do
     json_key_path = ENV["PLAY_STORE_JSON_PATH"]
     aab_path = ENV["ANDROID_AAB_PATH"]
+    # R8 mapping for the same build, uploaded in the same supply call so Play
+    # Console can symbolicate crashes of the obfuscated release.
+    mapping_path = ENV["ANDROID_MAPPING_PATH"]
     package_name = ENV["PLAY_STORE_PACKAGE_NAME"] || "com.u3set.mobile"
 
     missing = []
     missing << "PLAY_STORE_JSON_PATH" if json_key_path.nil? || json_key_path.empty?
     missing << "ANDROID_AAB_PATH" if aab_path.nil? || aab_path.empty?
+    missing << "ANDROID_MAPPING_PATH" if mapping_path.nil? || mapping_path.empty?
     missing << "PLAY_STORE_PACKAGE_NAME" if package_name.empty?
 
     unless missing.empty?
@@ -41,11 +46,16 @@ platform :android do
       UI.user_error!("Release BLOCKED: release AAB is absent. Build it first; no upload was attempted.")
     end
 
+    unless File.file?(mapping_path)
+      UI.user_error!("Release BLOCKED: R8 mapping.txt is absent. Build the release AAB first; no upload was attempted.")
+    end
+
     upload_to_play_store(
       track: "internal",
       package_name: package_name,
       json_key: json_key_path,
       aab: aab_path,
+      mapping: mapping_path,
       skip_upload_metadata: true,
       skip_upload_images: true,
       skip_upload_screenshots: true

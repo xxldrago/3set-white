@@ -22,12 +22,27 @@ go_build() {
   local out="$2"
   local cflags="${3:-}"
   local extra_ldflags="${4:-}"
+  local goos="${5:-}"
+  local goarch="${6:-}"
+  local goarm="${7:-}"
   local header="${out%.*}.h"
 
   mkdir -p "$(dirname "${out}")"
-  CGO_ENABLED=1 CC="${cc}" CGO_CFLAGS="${cflags}" CGO_LDFLAGS="${cflags}" \
-    go build -trimpath -buildmode=c-shared -tags "${BUILD_TAGS}" \
-      -ldflags "${LDFLAGS} ${extra_ldflags}" -o "${out}" "${SHIM_DIR}"
+  # Cross-compilation targets must be explicit: without GOOS/GOARCH the host
+  # toolchain flags (-arch on macOS, -m64 on Linux) reach the Android clang
+  # wrapper, which rejects them. A subshell keeps them scoped to this build.
+  (
+    if [ -n "${goos}" ]; then
+      export GOOS="${goos}"
+      export GOARCH="${goarch}"
+    fi
+    if [ -n "${goarm}" ]; then
+      export GOARM="${goarm}"
+    fi
+    CGO_ENABLED=1 CC="${cc}" CGO_CFLAGS="${cflags}" CGO_LDFLAGS="${cflags}" \
+      go build -trimpath -buildmode=c-shared -tags "${BUILD_TAGS}" \
+        -ldflags "${LDFLAGS} ${extra_ldflags}" -o "${out}" "${SHIM_DIR}"
+  )
 
   # Refresh the committed C ABI contract used by ffigen.
   if [ -f "${header}" ]; then
@@ -58,11 +73,19 @@ build_android() {
   esac
 
   local api="24"
-  local abi triple cc out
+  local abi triple cc out goarch goarm
   for abi in arm64-v8a armeabi-v7a; do
     case "${abi}" in
-      arm64-v8a) triple="aarch64-linux-android" ;;
-      armeabi-v7a) triple="armv7a-linux-androideabi" ;;
+      arm64-v8a)
+        triple="aarch64-linux-android"
+        goarch="arm64"
+        goarm=""
+        ;;
+      armeabi-v7a)
+        triple="armv7a-linux-androideabi"
+        goarch="arm"
+        goarm="7"
+        ;;
     esac
     cc="${ndk}/toolchains/llvm/prebuilt/${host_tag}/bin/${triple}${api}-clang"
     if [ ! -x "${cc}" ]; then
@@ -70,9 +93,17 @@ build_android() {
       continue
     fi
     out="${MOBILE_DIR}/android/app/src/main/jniLibs/${abi}/libboxshim.so"
-    go_build "${cc}" "${out}" "--target=${triple}${api} -fPIC"
+    go_build "${cc}" "${out}" "--target=${triple}${api} -fPIC" "" android "${goarch}" "${goarm}"
     echo "android ${abi}: ${out}"
   done
+
+  # ffigen consumes the committed header, and cgo emits different typedefs for
+  # 32- and 64-bit targets. Keep the 64-bit arm64 header so the armeabi-v7a
+  # build cannot overwrite the ABI contract with GoInt32/GoInt64 changes.
+  local arm64_header="${MOBILE_DIR}/android/app/src/main/jniLibs/arm64-v8a/libboxshim.h"
+  if [ -f "${arm64_header}" ]; then
+    cp "${arm64_header}" "${HEADER_OUT}"
+  fi
 }
 
 build_ios() {

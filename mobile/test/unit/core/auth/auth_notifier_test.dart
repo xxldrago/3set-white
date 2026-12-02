@@ -5,6 +5,7 @@ import 'package:mobile/core/api/dio_client.dart';
 import 'package:mobile/core/api/endpoints.dart';
 import 'package:mobile/core/auth/auth_notifier.dart';
 import 'package:mobile/core/auth/auth_state.dart';
+import 'package:mobile/core/auth/installation_id.dart';
 import 'package:mobile/core/storage/token_store.dart';
 import 'package:mobile/models/auth_models.dart';
 import 'package:riverpod/riverpod.dart';
@@ -54,6 +55,12 @@ void main() {
         overrides: [
           dioClientProvider.overrideWithValue(mockDioClient),
           tokenStoreProvider.overrideWithValue(mockTokenStore),
+          installationIdProvider.overrideWithValue(
+            InstallationId(
+              read: (_) async => 'install-test-01',
+              write: (_, _) async {},
+            ),
+          ),
         ],
       );
     });
@@ -328,14 +335,21 @@ void main() {
     });
 
     group('startTelegramAuth', () {
-      test('returns nonce on success', () async {
+      test('returns nonce and sends this installation id', () async {
         when(() => mockTokenStore.hasTokens()).thenAnswer((_) async => false);
 
         final nonceResponse = MockResponse();
         when(() => nonceResponse.statusCode).thenReturn(200);
         when(() => nonceResponse.data).thenReturn({'nonce': 'nonce_abc123'});
 
-        when(() => mockDio.post(Endpoints.telegramNonce)).thenAnswer((_) async => nonceResponse);
+        Options? captured;
+        when(() => mockDio.post(
+              Endpoints.telegramNonce,
+              options: any(named: 'options'),
+            )).thenAnswer((invocation) async {
+          captured = invocation.namedArguments[#options] as Options?;
+          return nonceResponse;
+        });
 
         final notifier = container.read(authNotifierProvider.notifier);
         await Future.delayed(const Duration(milliseconds: 10));
@@ -344,6 +358,7 @@ void main() {
         final nonce = await notifier.startTelegramAuth();
 
         expect(nonce, 'nonce_abc123');
+        expect(captured?.headers?['x-installation-id'], 'install-test-01');
       });
 
       test('returns null on failure', () async {
@@ -354,7 +369,10 @@ void main() {
           error: 'Network error',
         );
 
-        when(() => mockDio.post(Endpoints.telegramNonce)).thenThrow(dioError);
+        when(() => mockDio.post(
+              Endpoints.telegramNonce,
+              options: any(named: 'options'),
+            )).thenThrow(dioError);
 
         final notifier = container.read(authNotifierProvider.notifier);
         await Future.delayed(const Duration(milliseconds: 10));

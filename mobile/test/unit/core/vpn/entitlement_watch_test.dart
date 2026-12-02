@@ -181,8 +181,6 @@ ProviderContainer buildContainer({bool realProbe = false, Dio? dio}) {
         dioClientProvider.overrideWithValue(dioClient!)
       else
         entitlementProbeProvider.overrideWithValue(probe.call),
-      entitlementRecheckIntervalProvider
-          .overrideWithValue(const Duration(minutes: 5)),
       entitlementTimerProvider.overrideWithValue((duration, callback) {
         final timer = ManualTimer();
         timers.add(TimerSlot(duration, callback, timer));
@@ -227,7 +225,7 @@ void main() {
     await connectTunnel();
 
     final periodic = timers.first;
-    expect(periodic.duration, const Duration(minutes: 5));
+    expect(periodic.duration, const Duration(minutes: 30));
     expect(periodic.timer.isActive, isTrue);
 
     probe.answers.add(const EntitlementStatus(hasKey: true));

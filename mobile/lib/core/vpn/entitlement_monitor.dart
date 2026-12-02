@@ -43,7 +43,7 @@ class EntitlementStatus {
 typedef EntitlementProbe = Future<EntitlementStatus> Function();
 
 /// Timer seam so unit tests can fire the periodic/deadline check directly
-/// instead of waiting five real minutes.
+/// instead of waiting a real interval.
 typedef EntitlementTimer = Timer Function(
   Duration duration,
   void Function() callback,
@@ -54,7 +54,7 @@ typedef EntitlementTimer = Timer Function(
 ///
 /// It deliberately does not go through `userSubscriptionProvider`: that provider
 /// backs the Shop screen, and invalidating it would reload the whole screen
-/// every re-check (every 5 minutes). The watchdog must be invisible to the UI,
+/// every re-check (every 30 minutes). The watchdog must be invisible to the UI,
 /// so it keeps its own request and never touches UI provider state.
 final Provider<EntitlementProbe> entitlementProbeProvider =
     Provider<EntitlementProbe>((ref) {
@@ -100,8 +100,14 @@ EntitlementStatus _entitlementFromBody(dynamic data) {
 }
 
 /// How often a live tunnel re-reads the server entitlement (revocation path).
+///
+/// Each tick costs one ARTEMIDA subscription lookup plus three database reads
+/// per connected client, so the revocation latency trade-off is 30 minutes:
+/// `/subscription` is also read once on connect and again exactly at the
+/// server-reported expiry instant. A revoked key therefore keeps tunnelling
+/// for at most half an hour.
 final Provider<Duration> entitlementRecheckIntervalProvider =
-    Provider<Duration>((ref) => const Duration(minutes: 5));
+    Provider<Duration>((ref) => const Duration(minutes: 30));
 
 /// Default timer factory; overridden in unit tests.
 final Provider<EntitlementTimer> entitlementTimerProvider =

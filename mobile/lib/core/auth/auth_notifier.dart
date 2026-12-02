@@ -4,6 +4,7 @@ import 'package:logger/logger.dart' as logger_pkg;
 import 'package:mobile/core/api/dio_client.dart';
 import 'package:mobile/core/api/endpoints.dart';
 import 'package:mobile/core/auth/auth_state.dart';
+import 'package:mobile/core/auth/installation_id.dart';
 import 'package:mobile/core/storage/token_store.dart';
 import 'package:mobile/models/auth_models.dart';
 import 'package:mobile/utils/logger.dart';
@@ -46,12 +47,14 @@ final authNotifierProvider = AsyncNotifierProvider<AuthNotifier, AuthState>(() {
 class AuthNotifier extends AsyncNotifier<AuthState> {
   late final DioClient _dioClient;
   late final TokenStore _tokenStore;
+  late final InstallationId _installationId;
   late final logger_pkg.Logger _logger;
 
   @override
   AuthState build() {
     _dioClient = ref.read(dioClientProvider);
     _tokenStore = ref.read(tokenStoreProvider);
+    _installationId = ref.read(installationIdProvider);
     _logger = createLogger('AuthNotifier');
 
     // Trigger session restore asynchronously
@@ -274,10 +277,20 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// Starts Telegram authentication flow.
   ///
   /// Gets a nonce from the backend and returns it for deep link generation.
+  /// The request carries this installation's id so the endpoint limits one
+  /// install instead of a shared carrier-grade NAT address; when the id is
+  /// unavailable the request still goes out and only the address backstop
+  /// applies.
   Future<String?> startTelegramAuth() async {
     _logger.i('Starting Telegram auth');
     try {
-      final response = await _dioClient.dio.post(Endpoints.telegramNonce);
+      final installationId = await _installationId.resolve();
+      final response = await _dioClient.dio.post(
+        Endpoints.telegramNonce,
+        options: installationId == null
+            ? null
+            : Options(headers: {'x-installation-id': installationId}),
+      );
       if (response.statusCode == 200) {
         final nonce = response.data['nonce'] as String?;
         _logger.i('Got Telegram nonce: $nonce');

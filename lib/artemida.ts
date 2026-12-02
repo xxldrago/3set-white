@@ -364,13 +364,6 @@ function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-/** `devices` may be a count or an array of connected devices. */
-function asDeviceCount(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (Array.isArray(value)) return value.length;
-  return null;
-}
-
 function rewriteSubscriptionHost(url: string | null): string | null {
   if (!url) return url;
   // Guard against accidental doubling ("https://ahttps://a") from a bad

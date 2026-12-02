@@ -199,7 +199,10 @@ describe('artemida client — full V1 surface (D-17)', () => {
       id: 'key_1',
       status: 'active',
       isTrial: true,
-      devices: 0,
+      // The list/create endpoints report a device LIMIT, never a connected
+      // count; `devices: []` is not a number so both stay null (a02d374).
+      deviceLimit: null,
+      devices: null,
     });
     expect(cap.calls[0]?.method).toBe('POST');
     expect(cap.calls[0]?.url).toContain('/trial');
@@ -253,8 +256,11 @@ describe('artemida client — full V1 surface (D-17)', () => {
       id: 'k1',
       name: 'Main',
       status: 'active',
-      deviceLimit: 4,
-      devices: 2,
+      // `devices` from the list is the LIMIT (it wins over an explicit
+      // deviceLimit field); the connected count is unknown here and is
+      // fetched separately via /keys/{id}/devices (a02d374).
+      deviceLimit: 2,
+      devices: null,
       customerRef: '42',
     });
     expect(cap.calls[0]?.url).toContain('limit=10');
@@ -276,7 +282,9 @@ describe('artemida client — full V1 surface (D-17)', () => {
       jsonResponse({ body: success({ subscriptionUrl: 'https://sub/x', vless: ['vless://a'] }) }),
     ]);
     await expect(artemida.getSubscriptionLinks('k2')).resolves.toEqual({
-      subscriptionUrl: 'https://sub/x',
+      subscriptionUrl: 'https://our.3set.online/x',
+      // Server-only provider-host URL used for the HWID-gated fallback.
+      providerSubscriptionUrl: 'https://sub/x',
       links: ['vless://a'],
     });
   });
@@ -465,9 +473,10 @@ describe('artemida client — createKey + deterministic idempotency (03-01)', ()
     expect(key.id).toBe('key_9f603bde96971407');
     expect(key.isTrial).toBe(false);
     expect(key.expiresAt).toBe('2026-11-02T02:58:54.730Z');
-    expect(key.subscriptionUrl).toBe('https://xskx.artemida.live/M2HGD-qjFynCB9Ns');
+    expect(key.subscriptionUrl).toBe('https://our.3set.online/M2HGD-qjFynCB9Ns');
     expect(key.customerRef).toBe('probe1790996330');
-    expect(key.devices).toBe(2);
+    // Connected device count is not part of the create response (a02d374).
+    expect(key.devices).toBeNull();
     // createKey defaults to a fresh UUID when no deterministic key is supplied.
     const cap2 = capturing([
       jsonResponse({ status: 201, body: success(CREATE_KEY_FIXTURE) }),

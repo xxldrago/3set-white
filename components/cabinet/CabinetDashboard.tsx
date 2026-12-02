@@ -729,7 +729,7 @@ export default function CabinetDashboard({
 
                   <div className="stat-grid">
                     <div className="stat"><span className="label">Осталось</span><b>{daysLeft} дн.</b><div className="bar"><i style={{ width: `${ringPct * 100}%` }} /></div></div>
-                    <div className="stat"><span className="label">Устройства</span><b className="mono">{deviceLimit}/{devices}</b><div className="bar"><i style={{ width: `${deviceLimit > 0 ? Math.min(100, (devices / deviceLimit) * 100) : 0}%` }} /></div></div>
+                    <div className="stat"><span className="label">Устройства</span><b className="mono">{devices}/{deviceLimit}</b><div className="bar"><i style={{ width: `${deviceLimit > 0 ? Math.min(100, (devices / deviceLimit) * 100) : 0}%` }} /></div></div>
                     <div className="stat"><span className="label">Действует до</span><b>{fmtDate(key.expiresAt)}</b></div>
                   </div>
 

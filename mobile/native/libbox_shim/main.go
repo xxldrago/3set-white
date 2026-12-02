@@ -228,11 +228,16 @@ func (h *urltestHandler) setGroups(groups map[string]string) {
 	h.groupFor = groups
 }
 
+// signal wakes every waiter registered for tag. Waiters stay registered until
+// the triggering call returns, so a zero-history snapshot followed by the real
+// sample both notify; a closed-and-deleted channel would drop the real one.
 func (h *urltestHandler) signal(tag string) {
 	for ch := range h.waiters[tag] {
-		close(ch)
+		select {
+		case ch <- struct{}{}:
+		default:
+		}
 	}
-	delete(h.waiters, tag)
 }
 
 func (h *urltestHandler) WriteGroups(iterator libbox.OutboundGroupIterator) {
@@ -435,6 +440,12 @@ func stopServiceLocked() {
 		commandClient = nil
 	}
 	if commandServer != nil {
+		// CloseService() closes the running instance, releasing the bbolt
+		// cache-file handle; CommandServer.Close() alone leaves it open, so
+		// the NEXT start times out on `initialize cache-file: timeout`
+		// (bbolt retries 10x1s) and every ping after the first silently fell
+		// back to Socket TCP. Close the service BEFORE the server.
+		_ = commandServer.CloseService()
 		commandServer.Close()
 		commandServer = nil
 	}
@@ -571,21 +582,32 @@ func urltest(tag *C.char, timeoutMs C.int) C.int {
 		return -3
 	}
 
-	// The RTT is pushed asynchronously via WriteGroups; wait for that update.
-	select {
-	case <-ch:
-	case <-time.After(time.Until(deadline)):
-		return 0
+	// The RTT is pushed asynchronously via WriteGroups. sing-box emits an
+	// initial group snapshot with zero history right after the trigger, so
+	// accepting the FIRST wakeup reports "offline" for a healthy server.
+	// Wait until a record with real history (time > 0) arrives, or the
+	// deadline passes.
+	for {
+		select {
+		case <-ch:
+			handler.mu.Lock()
+			record := handler.records[outboundTag]
+			handler.mu.Unlock()
+			if record.timeS > 0 && record.delayMs > 0 {
+				return 1
+			}
+			// Zero-history snapshot: keep waiting for the real sample.
+		case <-time.After(time.Until(deadline)):
+			handler.mu.Lock()
+			record := handler.records[outboundTag]
+			online := record.timeS > 0 && record.delayMs > 0
+			handler.mu.Unlock()
+			if online {
+				return 1
+			}
+			return 0
+		}
 	}
-
-	handler.mu.Lock()
-	record := handler.records[outboundTag]
-	online := record.timeS > 0 && record.delayMs > 0
-	handler.mu.Unlock()
-	if online {
-		return 1
-	}
-	return 0
 }
 
 //export urltest_take

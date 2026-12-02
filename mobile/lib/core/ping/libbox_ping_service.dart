@@ -102,10 +102,11 @@ class LibboxPingService {
     Map<String, dynamic> outbound,
   ) {
     final node = Map<String, dynamic>.from(outbound)..["tag"] = tag;
-    // ARTEMIDA VLESS outbounds ship `encryption: "none"`, which sing-box 1.14
-    // CheckConfig rejects as an unknown field; leaving it in makes the ping
-    // fail validation and silently fall back to Socket TCP. Remove it only
-    // from the copied node so the caller's map is never mutated.
+    // Older backends emitted `encryption: "none"` on VLESS outbounds, which
+    // sing-box 1.14 CheckConfig rejects as an unknown field; leaving it in
+    // makes the ping fail validation and silently fall back to Socket TCP.
+    // The server no longer emits it, so this is defence in depth: it strips the
+    // key from the copied node only, never from the caller's map.
     _legacyRejectedOutboundFields.forEach(node.remove);
     final isEndpoint =
         node["type"] == "wg" || node["type"] == "wireguard";

@@ -140,6 +140,8 @@ interface RequestOptions<T> {
   query?: Record<string, string | number | boolean | undefined>;
   body?: unknown;
   idempotencyKey?: string;
+  /** Extra headers merged into the request. Never include secrets in logs. */
+  headers?: Record<string, string>;
   normalize: (data: unknown) => T;
 }
 
@@ -301,7 +303,13 @@ export interface Device {
 }
 
 export interface SubscriptionLinks {
+  /** Whitelabel-rewritten URL; the only URL ever shown to a client. */
   subscriptionUrl: string | null;
+  /** Provider-host URL BEFORE the whitelabel rewrite. Server-only: it carries
+   *  the access token, so it must never be returned to a client or logged. It
+   *  is used only for the HWID-gated fallback fetch, which is more reliable
+   *  than the whitelabel CNAME (that host has been observed to break). */
+  providerSubscriptionUrl?: string | null;
   links: string[];
 }
 
@@ -381,6 +389,10 @@ function rewriteSubscriptionHost(url: string | null): string | null {
 }
 function normalizeKey(raw: unknown, fallbackId?: string): NormalizedKey {
   const d = asRecord(raw);
+  // ARTEMIDA key list returns `devices` as the device LIMIT (max allowed),
+  // not the connected count. Connected count (`used`) is only available
+  // via the separate `/keys/{id}/devices` endpoint.
+  const deviceLimitFromList = pickNumber(d.devices, d.deviceLimit, d.device_limit);
   return {
     id: asString(d.id) ?? asString(d.keyId) ?? asString(d.key_id) ?? fallbackId ?? "",
     name: asString(d.name),
@@ -389,8 +401,8 @@ function normalizeKey(raw: unknown, fallbackId?: string): NormalizedKey {
     // (not `isTrial`). Keep the camel/snake variants for tolerance.
     isTrial: asBool(d.isTrial) || asBool(d.is_trial) || asBool(d.trial),
     expiresAt: asString(d.expiresAt) ?? asString(d.expireAt) ?? asString(d.expire_at),
-    deviceLimit: pickNumber(d.deviceLimit, d.device_limit),
-    devices: asDeviceCount(d.devices),
+    deviceLimit: deviceLimitFromList,
+    devices: null, // connected count unknown from list endpoint; fetch via /devices if needed
     subscriptionUrl: rewriteSubscriptionHost(asString(d.subscriptionUrl) ?? asString(d.subscription_url)),
     customerRef: asString(d.customerRef) ?? asString(d.customer_ref),
     trafficUsedBytes: pickNumber(d.trafficUsedBytes, d.traffic_used_bytes),
@@ -423,9 +435,10 @@ function normalizeSubscriptionLinks(data: unknown): SubscriptionLinks {
   const d = asRecord(data);
   const links = asStringArray(d.links);
   const vless = asStringArray(d.vless);
+  const providerUrl = asString(d.subscriptionUrl) ?? asString(d.subscription_url) ?? asString(d.url);
   return {
-    subscriptionUrl:
-      rewriteSubscriptionHost(asString(d.subscriptionUrl) ?? asString(d.subscription_url) ?? asString(d.url)),
+    subscriptionUrl: rewriteSubscriptionHost(providerUrl),
+    providerSubscriptionUrl: providerUrl,
     links: links.length ? links : vless,
   };
 }
@@ -521,7 +534,10 @@ export interface ArtemidaClient {
     q?: string;
   }): Promise<KeyList>;
   getKey(id: string): Promise<NormalizedKey>;
-  getSubscriptionLinks(id: string): Promise<SubscriptionLinks>;
+  getSubscriptionLinks(
+    id: string,
+    opts?: { headers?: Record<string, string> },
+  ): Promise<SubscriptionLinks>;
   getDevices(id: string): Promise<Device[]>;
   deleteDevice(id: string, token: string): Promise<void>;
   clearDevices(id: string): Promise<void>;
@@ -583,6 +599,7 @@ export function createArtemidaClient(options: ArtemidaClientOptions = {}): Artem
     const headers: Record<string, string> = {
       Authorization: `Bearer ${env.ARTEMIDA_API_KEY}`,
       Accept: "application/json",
+      ...(opts.headers ?? {}),
     };
     if (method === "POST" || method === "PATCH" || method === "DELETE") {
       headers["Idempotency-Key"] = opts.idempotencyKey ?? randomUUID();
@@ -676,8 +693,9 @@ export function createArtemidaClient(options: ArtemidaClientOptions = {}): Artem
     getKey: (id) =>
       request("GET", keyPath(id), { normalize: (data) => normalizeKeyResponse(data, id) }),
 
-    getSubscriptionLinks: (id) =>
+    getSubscriptionLinks: (id, opts) =>
       request("GET", `${keyPath(id)}/subscription-links`, {
+        headers: opts?.headers,
         normalize: normalizeSubscriptionLinks,
       }),
 

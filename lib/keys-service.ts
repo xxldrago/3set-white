@@ -10,6 +10,12 @@
 //   never reopened (Pitfall 5).
 import { ArtemidaError, artemida, type Device, type NormalizedKey } from "./artemida";
 import { t } from "./i18n";
+import {
+  allPlaceholderLinks,
+  deriveUserHwid,
+  fetchSubscriptionLinksWithHwid,
+  MOBILE_HWID_HEADERS,
+} from "./mobile-hwid";
 import { prisma } from "./prisma";
 
 export type StartTrialResult =
@@ -180,6 +186,9 @@ export async function listKeysByUserId(userId: number): Promise<RenderedKey[]> {
  * Upserts each owned provider key by the unique `(userId, keyId)` pair and
  * stamps `lastSyncedAt`. Removals are reconciled conservatively: provider
  * omissions (pagination/revocation) must never delete a local cache row.
+ *
+ * For ACTIVE keys, also fetches the connected device count from the
+ * `/keys/{id}/devices` endpoint and updates the cache.
  */
 export async function revalidateKeys(telegramId: bigint): Promise<void> {
   const user = await prisma.user.findUnique({
@@ -189,9 +198,23 @@ export async function revalidateKeys(telegramId: bigint): Promise<void> {
   if (!user) return; // no local identity row to attach the mirror to
   const list = await artemida.listKeys();
   const ownerRef = String(telegramId);
+  const activeKeyIds: string[] = [];
   for (const key of list.items) {
     if (key.customerRef !== ownerRef) continue; // not owned — never mirror
     await upsertCachedKey(user.id, key);
+    if (key.status === "ACTIVE") activeKeyIds.push(key.id);
+  }
+  // Fetch connected device counts for active keys and update cache
+  if (activeKeyIds.length > 0) {
+    const deviceCounts = await manageableDeviceCounts({ telegramId }, activeKeyIds);
+    for (const [keyId, count] of deviceCounts) {
+      if (count !== null) {
+        await prisma.keyCache.update({
+          where: { userId_keyId: { userId: user.id, keyId } },
+          data: { devices: count },
+        });
+      }
+    }
   }
 }
 
@@ -200,13 +223,30 @@ export async function revalidateKeys(telegramId: bigint): Promise<void> {
  * created under `customerRef = email:{userId}` (D-80), so only entries carrying
  * that exact ownership reference are mirrored into the caller's cache — the
  * same T-02-22 ownership-filter discipline as the TG path.
+ *
+ * For ACTIVE keys, also fetches the connected device count from the
+ * `/keys/{id}/devices` endpoint and updates the cache.
  */
 export async function revalidateKeysByUserId(userId: number): Promise<void> {
   const ownerRef = `email:${userId}`;
   const list = await artemida.listKeys();
+  const activeKeyIds: string[] = [];
   for (const key of list.items) {
     if (key.customerRef !== ownerRef) continue; // not owned — never mirror
     await upsertCachedKey(userId, key);
+    if (key.status === "ACTIVE") activeKeyIds.push(key.id);
+  }
+  // Fetch connected device counts for active keys and update cache
+  if (activeKeyIds.length > 0) {
+    const deviceCounts = await manageableDeviceCounts({ userId }, activeKeyIds);
+    for (const [keyId, count] of deviceCounts) {
+      if (count !== null) {
+        await prisma.keyCache.update({
+          where: { userId_keyId: { userId, keyId } },
+          data: { devices: count },
+        });
+      }
+    }
   }
 }
 
@@ -289,7 +329,37 @@ async function getSubscriptionForOwnedKey(
 
   // Propagates ArtemidaError: the caller distinguishes a fetch failure
   // (`key.linkError`) from a valid response with no URL (`key.linkUnavailable`).
-  const links = await artemida.getSubscriptionLinks(keyId);
+  const hwidOwnerId =
+    "id" in ownerWhere
+      ? ownerWhere.id
+      : (
+          await prisma.user.findUnique({
+            where: { telegramId: ownerWhere.telegramId },
+            select: { id: true },
+          })
+        )?.id;
+  const hwid = hwidOwnerId ? deriveUserHwid(hwidOwnerId) : undefined;
+  const hwidHeaders = hwid ? { "x-hwid": hwid, ...MOBILE_HWID_HEADERS } : undefined;
+  const links = await artemida.getSubscriptionLinks(keyId, { headers: hwidHeaders });
+
+  // `GET /keys/{id}/subscription-links` is HWID-gated and returns placeholder
+  // links (`0.0.0.0:1`) even when a real HWID is supplied — the same key's
+  // subscription URL returns the real outbounds when fetched with `x-hwid`.
+  // Fall back to the provider-host URL (server-to-server only; never returned
+  // to a client, never logged) so mobile ping/config see usable servers.
+  if (hwid && allPlaceholderLinks(links.links)) {
+    const url = links.providerSubscriptionUrl ?? null;
+    if (url) {
+      try {
+        const realLinks = await fetchSubscriptionLinksWithHwid(url, hwid);
+        if (realLinks.length > 0 && !allPlaceholderLinks(realLinks)) {
+          links.links = realLinks;
+        }
+      } catch {
+        // Keep the provider response: a placeholder is better than a hard failure.
+      }
+    }
+  }
 
   let traffic: { usedBytes: number | null; limitBytes: number | null } = {
     usedBytes: null,

@@ -22,8 +22,15 @@ class InstallationId {
   InstallationId({
     required InstallationIdRead read,
     required InstallationIdWrite write,
+    this.storageTimeout = const Duration(seconds: 3),
   })  : _read = read,
         _write = write;
+
+  /// Upper bound on one storage call.
+  ///
+  /// A blocked keychain (device locked, platform channel stuck) must never
+  /// stall sign-in, so a call that takes longer is treated as unavailable.
+  final Duration storageTimeout;
 
   /// Storage key; matches the backend's `^[A-Za-z0-9_-]{8,64}$` shape.
   static const String storageKey = 'installation_id';
@@ -36,16 +43,17 @@ class InstallationId {
 
   /// Returns the id, generating and persisting it on first use.
   ///
-  /// Returns `null` when the stored value cannot be read: the caller then
-  /// sends no header and only the address backstop applies. A failed write
-  /// still returns the fresh id, so this process keeps a stable bucket.
+  /// Returns `null` when the stored value cannot be read, including a read
+  /// that outlives [storageTimeout]: the caller then sends no header and only
+  /// the address backstop applies. A failed or timed-out write still returns
+  /// the fresh id, so this process keeps a stable bucket.
   Future<String?> resolve() async {
     final cached = _cached;
     if (cached != null) return cached;
 
     String? stored;
     try {
-      stored = await _read(storageKey);
+      stored = await _read(storageKey).timeout(storageTimeout);
     } on Object {
       return null;
     }
@@ -56,7 +64,7 @@ class InstallationId {
     final generated = _generate();
     _cached = generated;
     try {
-      await _write(storageKey, generated);
+      await _write(storageKey, generated).timeout(storageTimeout);
     } on Object {
       // Not a secret: an unwritten id only costs one fresh bucket next launch.
     }

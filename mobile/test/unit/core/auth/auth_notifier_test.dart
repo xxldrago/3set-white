@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:dio/dio.dart';
@@ -359,6 +361,49 @@ void main() {
 
         expect(nonce, 'nonce_abc123');
         expect(captured?.headers?['x-installation-id'], 'install-test-01');
+      });
+
+      test('sends no header when the store read times out', () async {
+        when(() => mockTokenStore.hasTokens()).thenAnswer((_) async => false);
+
+        final nonceResponse = MockResponse();
+        when(() => nonceResponse.statusCode).thenReturn(200);
+        when(() => nonceResponse.data).thenReturn({'nonce': 'nonce_abc123'});
+
+        Options? captured;
+        when(() => mockDio.post(
+              Endpoints.telegramNonce,
+              options: any(named: 'options'),
+            )).thenAnswer((invocation) async {
+          captured = invocation.namedArguments[#options] as Options?;
+          return nonceResponse;
+        });
+
+        // A keychain that never answers must not stall sign-in: the request
+        // still goes out, just without the per-install header.
+        final hanging = ProviderContainer(
+          overrides: [
+            dioClientProvider.overrideWithValue(mockDioClient),
+            tokenStoreProvider.overrideWithValue(mockTokenStore),
+            installationIdProvider.overrideWithValue(
+              InstallationId(
+                read: (_) => Completer<String?>().future,
+                write: (_, _) async {},
+                storageTimeout: const Duration(milliseconds: 10),
+              ),
+            ),
+          ],
+        );
+        addTearDown(hanging.dispose);
+
+        final notifier = hanging.read(authNotifierProvider.notifier);
+        await Future.delayed(const Duration(milliseconds: 10));
+        await hanging.pump();
+
+        final nonce = await notifier.startTelegramAuth();
+
+        expect(nonce, 'nonce_abc123');
+        expect(captured, isNull);
       });
 
       test('returns null on failure', () async {

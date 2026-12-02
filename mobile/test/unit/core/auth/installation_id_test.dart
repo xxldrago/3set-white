@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/auth/installation_id.dart';
 
@@ -52,6 +54,28 @@ void main() {
 
       expect(await buildStore(data, failRead: true).resolve(), isNull);
       expect(data, isEmpty);
+    });
+
+    test('returns null when the storage read hangs', () async {
+      final data = <String, String>{};
+      final store = InstallationId(
+        read: (_) => Completer<String?>().future,
+        write: (key, value) async => data[key] = value,
+        storageTimeout: const Duration(milliseconds: 10),
+      );
+
+      expect(await store.resolve(), isNull);
+      expect(data, isEmpty);
+    });
+
+    test('keeps the generated id when the write hangs', () async {
+      final store = InstallationId(
+        read: (_) async => null,
+        write: (_, _) => Completer<void>().future,
+        storageTimeout: const Duration(milliseconds: 10),
+      );
+
+      expect(await store.resolve(), matches(RegExp(r'^[a-f0-9]{32}$')));
     });
 
     test('keeps the generated id when the write fails', () async {

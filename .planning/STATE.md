@@ -12,10 +12,10 @@ last_activity_desc: Phase 23 execution started
 state_head: 4815b862d886b8b8d0b16f8bc59821ba05e28d35
 progress:
   total_phases: 6
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 39
   completed_plans: 39
-  percent: 0
+  percent: 17
 ---
 
 # Project State
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-11-25)
 Phase: 23 (Hardening & Release) — EXECUTING
 Plan: 6 of 6
 Status: Phase complete — ready for verification
-**Progress:** [░░░░░░░░░░] 0%
+**Progress:** [██░░░░░░░░] 17% (1 of 6 phases verification-passed; 39 of 39 plans executed)
 Last activity: 2026-12-02 - Closed phase 19 UAT 2/4/6 on a real Android device: per-user HWID unlocks 40 real ARTEMIDA outbounds, sing-box 1.14 schema + libbox lifecycle fixed, real RTT 357-706 ms
 
 ## Per-Milestone Progress
@@ -42,7 +42,7 @@ Last activity: 2026-12-02 - Closed phase 19 UAT 2/4/6 on a real Android device: 
 | v1.0 MVP | 6 | 6 | Shipped |
 | v1.1 Расширенная аналитика | 5 | 5 | Shipped |
 | v1.2 Стабилизация и качество | 5 | 5 | Completed |
-| **v2.0 Мобильный клиент** | **6** | **0** | **Executing** |
+| **v2.0 Мобильный клиент** | **6** | **1** | **Executing** |
 
 ## Active Workstreams
 

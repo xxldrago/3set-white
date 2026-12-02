@@ -5,8 +5,13 @@
 import { describe, expect, it } from "vitest";
 import {
   decideWindowedAttempt,
+  installationIdFromHeader,
   TELEGRAM_NONCE_BUDGET,
+  TELEGRAM_NONCE_IP_BUDGET,
   TELEGRAM_POLL_BUDGET,
+  telegramNonceCounterKey,
+  telegramNonceInstallCounterKey,
+  telegramPollCounterKey,
 } from "../../lib/telegram-mobile-rate-limit";
 
 const NOW = 1_700_000_000_000;
@@ -68,6 +73,56 @@ describe("telegram handshake fixed window", () => {
 
     expect(step.decision.allowed).toBe(true);
     expect(step.nextAttempts).toBe(1);
+  });
+
+  it("keys a nonce bucket by BOTH the IP and the installation id", () => {
+    const ip = "203.0.113.7";
+
+    // The address backstop is one per IP...
+    expect(telegramNonceCounterKey(ip)).toBe(telegramNonceCounterKey(ip));
+    // ...while two installs behind that address get separate tight buckets, so
+    // CGNAT neighbours never compete for one person's budget.
+    expect(telegramNonceInstallCounterKey(ip, "install-a")).not.toBe(
+      telegramNonceInstallCounterKey(ip, "install-b"),
+    );
+    // The tight bucket is never the address bucket.
+    expect(telegramNonceInstallCounterKey(ip, "install-a")).not.toBe(
+      telegramNonceCounterKey(ip),
+    );
+    // The address backstop is sized for a crowd, not for one person.
+    expect(TELEGRAM_NONCE_IP_BUDGET.maxRequests).toBeGreaterThan(
+      TELEGRAM_NONCE_BUDGET.maxRequests,
+    );
+  });
+
+  it("accepts only a bounded installation id from the header", () => {
+    expect(installationIdFromHeader("9f1c2d3e4a5b6c7d")).toBe(
+      "9f1c2d3e4a5b6c7d",
+    );
+    expect(installationIdFromHeader(" abcd-1234_efgh ")).toBe(
+      "abcd-1234_efgh",
+    );
+    for (const invalid of [null, "", "   ", "short", "x".repeat(65), "a b"]) {
+      expect(installationIdFromHeader(invalid)).toBeUndefined();
+    }
+  });
+
+  it("keys a poll bucket by BOTH the IP and the nonce (CGNAT-safe)", () => {
+    const ip = "203.0.113.7";
+
+    // The same nonce from the same IP is one bucket...
+    expect(telegramPollCounterKey(ip, "nonce_a")).toBe(
+      telegramPollCounterKey(ip, "nonce_a"),
+    );
+    // ...while another sign-in from the SAME address is a different bucket, so
+    // a shared CGNAT address never makes users compete for one budget.
+    expect(telegramPollCounterKey(ip, "nonce_a")).not.toBe(
+      telegramPollCounterKey(ip, "nonce_b"),
+    );
+    // The same nonce polled from another address is also its own bucket.
+    expect(telegramPollCounterKey(ip, "nonce_a")).not.toBe(
+      telegramPollCounterKey("203.0.113.8", "nonce_a"),
+    );
   });
 
   it("polls a full 10-minute nonce flow without tripping the budget", () => {

@@ -12,6 +12,11 @@ import { GET as pollGET } from "../../app/api/mobile/auth/telegram/poll/route";
 import { POST as noncePOST } from "../../app/api/mobile/auth/telegram/nonce/route";
 import { prisma } from "../../lib/prisma";
 import {
+  TELEGRAM_NONCE_BUDGET,
+  TELEGRAM_NONCE_IP_BUDGET,
+  TELEGRAM_POLL_BUDGET,
+} from "../../lib/telegram-mobile-rate-limit";
+import {
   bindMobileNonce,
   NONCE_PREFIX,
   NONCE_TOKEN_SHAPE,
@@ -30,20 +35,29 @@ const OTHER_TG = 960000802;
 const RUN_TAG = Date.now() % 120;
 const RUN_IP = `198.51.100.${RUN_TAG + 1}`;
 const THROTTLE_IP = `198.51.100.${RUN_TAG + 121}`;
+// A CGNAT-style address used by the poll-flow isolation test.
+const POLL_IP = `203.0.113.${RUN_TAG + 1}`;
+// Addresses for the two nonce limiter paths.
+const INSTALL_IP = `192.0.2.${RUN_TAG + 1}`;
+const BACKSTOP_IP = `192.0.2.${RUN_TAG + 121}`;
 
-function nonceReq(ip: string): Promise<Response> {
+function nonceReq(ip: string, installationId?: string): Promise<Response> {
   return noncePOST(
     new Request("http://localhost/api/mobile/auth/telegram/nonce", {
       method: "POST",
-      headers: { "x-real-ip": ip },
+      headers: {
+        "x-real-ip": ip,
+        ...(installationId ? { "x-installation-id": installationId } : {}),
+      },
     }) as unknown as NextRequest,
   );
 }
 
-function pollReq(nonce: string): Promise<Response> {
+function pollReq(nonce: string, ip?: string): Promise<Response> {
   return pollGET(
     new Request(
       `http://localhost/api/mobile/auth/telegram/poll?nonce=${nonce}`,
+      ip ? { headers: { "x-real-ip": ip } } : undefined,
     ) as unknown as NextRequest,
   );
 }
@@ -71,8 +85,8 @@ async function cleanup(): Promise<void> {
 }
 
 /** Issue a nonce through the real route so shape/TTL can never drift. */
-async function issueNonce(): Promise<string> {
-  const res = await nonceReq(RUN_IP);
+async function issueNonce(ip: string = RUN_IP): Promise<string> {
+  const res = await nonceReq(ip);
   expect(res.status).toBe(200);
   const body = (await res.json()) as { nonce: string };
   expect(NONCE_TOKEN_SHAPE.test(body.nonce)).toBe(true);
@@ -83,24 +97,74 @@ beforeAll(cleanup);
 afterAll(cleanup);
 
 describe("telegram handshake throttle", () => {
-  it("denies nonce creation past the per-IP budget with Retry-After", async () => {
-    const statuses: number[] = [];
-    let throttled: Response | null = null;
-    for (let i = 0; i < 11; i++) {
-      const res = await nonceReq(THROTTLE_IP);
-      statuses.push(res.status);
+  it("bounds one install's nonce creations and spares CGNAT neighbours", async () => {
+    const installA = `install-a-${RUN_TAG}`;
+    const installB = `install-b-${RUN_TAG}`;
+
+    let allowed = 0;
+    let denied: Response | null = null;
+    for (let i = 0; i < TELEGRAM_NONCE_BUDGET.maxRequests + 1; i++) {
+      const res = await nonceReq(INSTALL_IP, installA);
       if (res.status === 429) {
-        throttled = res;
+        denied = res;
         break;
       }
+      expect(res.status).toBe(200);
+      allowed++;
     }
 
-    // Ten allowed creations, then one 429 (the budget from lib/telegram-mobile-rate-limit).
-    expect(statuses.filter((status) => status === 200)).toHaveLength(10);
-    expect(statuses[statuses.length - 1]).toBe(429);
-    expect(Number(throttled?.headers.get("retry-after"))).toBeGreaterThan(0);
-    const body = (await throttled!.json()) as { retryAfterSec?: number };
-    expect(body.retryAfterSec).toBeGreaterThan(0);
+    expect(allowed).toBe(TELEGRAM_NONCE_BUDGET.maxRequests);
+    expect(denied).not.toBeNull();
+    expect(Number(denied?.headers.get("retry-after"))).toBeGreaterThan(0);
+
+    // Same shared address, different install: its own tight bucket, so one
+    // user's flood never locks a CGNAT neighbour out of signing in.
+    expect((await nonceReq(INSTALL_IP, installB)).status).toBe(200);
+  });
+
+  it("keeps an address backstop sized for a crowd, not for one person", async () => {
+    let allowed = 0;
+    let denied = 0;
+    for (let i = 0; i < TELEGRAM_NONCE_IP_BUDGET.maxRequests + 1; i++) {
+      const res = await nonceReq(BACKSTOP_IP);
+      if (res.status === 429) {
+        denied++;
+        break;
+      }
+      expect(res.status).toBe(200);
+      allowed++;
+    }
+
+    // A shared carrier address survives far more than one person's budget...
+    expect(allowed).toBe(TELEGRAM_NONCE_IP_BUDGET.maxRequests);
+    // ...and a scripted source is still bounded.
+    expect(denied).toBe(1);
+  });
+});
+
+describe("poll flow throttle", () => {
+  it("bounds one (IP, nonce) flow and leaves the same IP's other flow alone", async () => {
+    const nonceA = await issueNonce(POLL_IP);
+    const nonceB = await issueNonce(POLL_IP);
+
+    let allowed = 0;
+    let denied: Response | null = null;
+    for (let i = 0; i < TELEGRAM_POLL_BUDGET.maxRequests + 1; i++) {
+      const res = await pollReq(nonceA, POLL_IP);
+      if (res.status === 429) {
+        denied = res;
+        break;
+      }
+      expect(res.status).toBe(202);
+      allowed++;
+    }
+
+    expect(allowed).toBe(TELEGRAM_POLL_BUDGET.maxRequests);
+    expect(denied).not.toBeNull();
+    expect(Number(denied?.headers.get("retry-after"))).toBeGreaterThan(0);
+
+    // CGNAT: the same address signing in with another nonce is unaffected.
+    expect((await pollReq(nonceB, POLL_IP)).status).toBe(202);
   });
 });
 

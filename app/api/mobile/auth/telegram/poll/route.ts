@@ -18,17 +18,6 @@ const pollSchema = z.object({
 export async function GET(req: NextRequest) {
   const started = Date.now();
   try {
-    // Unauthenticated lookup loop: throttle per trusted client IP. The budget
-    // admits a full 10-minute ~2 s poll flow twice; a flood gets 429.
-    const gate = await consumeTelegramPollAttempt(clientIp(req));
-    if (!gate.allowed) {
-      logger.info({ route: "/api/mobile/auth/telegram/poll", outcome: "rate_limited", durationMs: Date.now() - started });
-      return NextResponse.json(
-        { error: "rate_limited", retryAfterSec: gate.retryAfterSec },
-        { status: 429, headers: { "Retry-After": String(gate.retryAfterSec ?? 1) } },
-      );
-    }
-
     const { searchParams } = new URL(req.url);
     const parsed = pollSchema.safeParse({ nonce: searchParams.get("nonce") ?? "" });
     if (!parsed.success) {
@@ -43,7 +32,22 @@ export async function GET(req: NextRequest) {
     });
 
     if (!row) {
+      // Unknown nonce: no bucket is consumed, so spraying random nonces cannot
+      // grow the counter table. The lookup above is an indexed primary-key read.
       return NextResponse.json({ error: "not_found" }, { status: 410 });
+    }
+
+    // Unauthenticated lookup loop: throttle per (trusted client IP, nonce).
+    // Behind CGNAT one address serves thousands of real users, so an IP-wide
+    // budget would lock them out; one bucket per sign-in flow still bounds a
+    // single flow's flood (~300 polls for the 10-minute TTL).
+    const gate = await consumeTelegramPollAttempt(clientIp(req), nonce);
+    if (!gate.allowed) {
+      logger.info({ route: "/api/mobile/auth/telegram/poll", outcome: "rate_limited", durationMs: Date.now() - started });
+      return NextResponse.json(
+        { error: "rate_limited", retryAfterSec: gate.retryAfterSec },
+        { status: 429, headers: { "Retry-After": String(gate.retryAfterSec ?? 1) } },
+      );
     }
 
     if (row.consumedAt !== null) {

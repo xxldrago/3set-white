@@ -11,6 +11,7 @@ import {
   listDevices,
   listKeys,
   revalidateKeys,
+  sanitizeKeyName,
 } from '../../lib/keys-service';
 import { prisma } from '../../lib/prisma';
 
@@ -47,6 +48,29 @@ async function cleanup(): Promise<void> {
   await cleanupUser(TELEGRAM_ID);
   await cleanupUser(OTHER_TELEGRAM_ID);
 }
+
+describe('sanitizeKeyName — provider brand never reaches a user surface', () => {
+  it('strips the real provider name, including the Greek Xi homoglyph', () => {
+    // `api_ARTΞMIDA API` is what the provider actually stores (verified in the
+    // production keys_cache table). A literal "ARTEMIDA" match alone misses it.
+    expect(sanitizeKeyName('api_ARTΞMIDA API')).toBeNull();
+    expect(sanitizeKeyName('api_ARTEMIDA API')).toBeNull();
+    expect(sanitizeKeyName('Artemida VPN')).toBeNull();
+    expect(sanitizeKeyName('api_client_845912')).toBeNull();
+  });
+
+  it('keeps genuine user-facing names intact', () => {
+    expect(sanitizeKeyName('Мой домашний VPN')).toBe('Мой домашний VPN');
+    expect(sanitizeKeyName('ART VPN')).toBe('ART VPN');
+    expect(sanitizeKeyName('3set VPN')).toBe('3set VPN');
+  });
+
+  it('returns null for an absent name so callers pick their own default', () => {
+    expect(sanitizeKeyName(null)).toBeNull();
+    expect(sanitizeKeyName(undefined)).toBeNull();
+    expect(sanitizeKeyName('')).toBeNull();
+  });
+});
 
 describe('keys-service — cache-first subscription list (D-29)', () => {
   let userId: number;

@@ -13,6 +13,7 @@
 // Only two templates exist in Phase 6: reset + welcome (D-90).
 import nodemailer from "nodemailer";
 import { env } from "./env";
+import { sanitizeKeyName } from "./keys-service";
 import { logger } from "./logger";
 
 /**
@@ -255,14 +256,19 @@ export async function sendExpiryReminderMail(
   } catch {
     // Keep the raw value — never fail the send on a date quirk.
   }
+  // The provider's technical name (`api_ARTΞMIDA API`) must never reach the
+  // user. Callers pass a sanitized label, but this is the last line of defence:
+  // an upstream-branded name collapses to the neutral product label instead of
+  // appearing in the subject or body.
+  const label = sanitizeKeyName(keyLabel) ?? "3set VPN";
   return sendMail({
     to,
     tag: "expiry",
     subject: isTrial ? "Пробный период заканчивается — 3set" : "Подписка заканчивается — 3set",
     text: [
       isTrial
-        ? `Пробный доступ «${keyLabel}» заканчивается ${date}.`
-        : `Подписка «${keyLabel}» заканчивается ${date}.`,
+        ? `Пробный доступ «${label}» заканчивается ${date}.`
+        : `Подписка «${label}» заканчивается ${date}.`,
       "",
       `Продлить без потери доступа: ${env.APP_BASE_URL}/subscription`,
     ].join("\n"),

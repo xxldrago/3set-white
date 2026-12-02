@@ -113,12 +113,28 @@ export function formatKeyDate(expiresAt: string): string {
   }).format(date);
 }
 
+/**
+ * User-facing key label. The provider's technical name leaks the upstream
+ * brand (`api_ARTΞMIDA API`, `api_client_845912`) and is rewritten on every
+ * sync; it must never reach a user surface (cabinet, bot, email). Returns
+ * `null` when the name is technical so callers can fall back to their own
+ * default (label → neutral name → id).
+ *
+ * `Ξ` in `ARTΞMIDA` is the Greek capital Xi, not an `E` — matching the literal
+ * brand spelling alone would miss it, so the test is structural: an `api_`
+ * prefix or an `ART?MIDA` stem where `?` is any single character. That keeps
+ * real product names ("ART VPN") intact while catching every provider variant.
+ */
+export function sanitizeKeyName(rawName: string | null | undefined): string | null {
+  if (!rawName) return null;
+  return /api_|art[\s\S]?mida/i.test(rawName) ? null : rawName;
+}
+
 function toRenderedKey(row: KeyCacheRow): RenderedKey {
   // Provider key names sometimes leak the upstream brand (e.g.
   // "api_ARTΞMIDA API"). Never surface those in the user cabinet — only the
   // admin panel may reference the provider. Fall back to a neutral label.
-  const rawName = row.name;
-  const cleanName = rawName && /artemida|api_ART/i.test(rawName) ? '3set VPN' : rawName;
+  const cleanName = sanitizeKeyName(row.name) ?? (row.name ? "3set VPN" : row.name);
   return {
     id: row.keyId,
     name: cleanName,

@@ -109,6 +109,22 @@ describe("mail templates", () => {
     expect(sent[0]?.text).toContain("/subscription");
   });
 
+  it("never leaks the provider brand into the expiry reminder", async () => {
+    // The provider names keys technically (`api_ARTΞMIDA API`). That string
+    // must not reach a user-facing email in any form.
+    await sendExpiryReminderMail("u@example.test", "api_ARTΞMIDA API", "2026-12-31T00:00:00.000Z", false);
+    expect(sent).toHaveLength(1);
+    const body = `${sent[0]?.subject}\n${sent[0]?.text}`;
+    expect(body).not.toMatch(/artemida/i);
+    expect(body).toContain("«3set VPN»");
+  });
+
+  it("keeps an owner-chosen label verbatim in the expiry reminder", async () => {
+    await sendExpiryReminderMail("u@example.test", "Мой домашний VPN", "2026-12-31T00:00:00.000Z", false);
+    expect(sent[0]?.text).toContain("«Мой домашний VPN»");
+    expect(sent[0]?.text).not.toMatch(/artemida/i);
+  });
+
   it("renders purchase receipt with subscription data", async () => {
     await sendPurchaseMail("u@example.test", {
       kind: "new",

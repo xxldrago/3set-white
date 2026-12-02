@@ -17,7 +17,7 @@ import {
   type TelegramSender,
 } from "./bot-payments";
 import { t } from "./i18n";
-import { formatKeyDate } from "./keys-service";
+import { formatKeyDate, sanitizeKeyName } from "./keys-service";
 import { prisma } from "./prisma";
 import { env } from "./env";
 
@@ -159,6 +159,7 @@ export async function dispatchReminder(
     select: {
       keyId: true,
       name: true,
+      label: true,
       isTrial: true,
       expiresAt: true,
       user: { select: { telegramId: true, chatId: true, email: true } },
@@ -178,9 +179,12 @@ export async function dispatchReminder(
   // accounts; never affects the push outcome.
   if (key.user.email && key.expiresAt) {
     const { sendExpiryReminderMail } = await import("./mail");
+    // The provider name is technical/branded (`api_ARTΞMIDA API`) and is
+    // rewritten on every sync; the owner-chosen label wins, then a neutral
+    // product label. Never pass the raw `key.name`.
     void sendExpiryReminderMail(
       key.user.email,
-      key.name ?? key.keyId,
+      key.label ?? sanitizeKeyName(key.name) ?? "3set VPN",
       key.expiresAt.toISOString(),
       key.isTrial,
     ).catch(() => undefined);

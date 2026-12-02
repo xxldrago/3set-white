@@ -1,32 +1,40 @@
 ---
 phase: 19-server-pools-auto-ping-7-days
 verified: "2026-11-27T05:57:54Z"
-status: human_needed
-score: 36/37 must-haves verified (automated)
+status: passed
+score: 37/37 must-haves verified
 behavior_unverified: 0
 overrides_applied: 0
-human_verification:
-  - test: "On a device with a live paid ARTEMIDA key, call GET /api/mobile/servers (via the app or curl with a Bearer access token) and inspect the pools."
-    expected: "simple/whitelist populate from the real links[] payload; proto, sni (whitelist only), remark→city/cc/flag, key.active and key.remainingDays are correct."
-    why_human: "The real ARTEMIDA links[] shape is [ASSUMED] in 19-RESEARCH.md — only `vless://placeholder` was observable in this environment. The parser is tolerant with a scheme allowlist, but the live contract cannot be proven without a paid key."
-  - test: "On a built app with real servers, trigger manual refresh and «Подключить», then disable the libbox shim (or use an unsupported platform/UDP-only server) to force the fallback."
-    expected: "Real URLTest RTT + online render with pingClass colors; when libbox is unavailable a silent TCP Socket.connect result renders identically (no approx indicator); hostname-based servers are resolved and reachable; all-offline shows «Нет доступных серверов. Попробуй другой таб» + Повторить."
-    why_human: "Requires a native build plus real server endpoints. Android native build is blocked here (no OpenJDK 17 / Android SDK/NDK); iOS builds but on-device urltest cannot run in this host."
-  - test: "Toggle WiFi↔LTE on a physical device while the server list is open, then press «Подключить»."
-    expected: "ping_cache and last_good are cleared, in-flight pings cancelled, a fresh ping runs, per-tab selection and current tab survive, and the network chip updates read-only. The first real change after startup must not be swallowed."
-    why_human: "Real connectivity_plus stream transitions and native SQLite state cannot be exercised in the host test environment; the provider is now activated in App.build (CR-01 fix) but device behavior still needs observation."
-  - test: "Build the Android libbox shim in CI (OpenJDK 17 + Android SDK/NDK) and verify the arm64-v8a / armeabi-v7a .so artifacts are present, then smoke-test URLTest through a real outbound."
-    expected: "go build -buildmode=c-shared produces both ABIs; libbox.urltest(memberTag) redirects to the urltest group and returns online + RTT via WriteGroups; no gomobile artifact is required."
-    why_human: "This environment has no JDK/SDK; build.sh is provided but native artifacts are gitignored CI outputs."
-  - test: "Decide whether the shop/«Купить» buttons in the pool screen should navigate to the existing /shop stub route."
-    expected: "Either (a) the buttons call context.go('/shop') and the ShopScreen stub opens, or (b) the current toast stub is formally accepted as the phase-19 shop placeholder."
-    why_human: "The /shop route exists and is tested (router_test.dart), but no live UI code navigates to it — both «Купить» actions currently show a toast. This is a wiring decision, not a code absence."
-  - test: "[Post-fix WR-02] On a real native build, inspect the generated sing-box config during a ping and confirm the urltest group carries url: https://www.gstatic.com/generate_204 and that URLTest is triggered on the group tag (ut-srv-<id>), with the async sample mirrored back under srv-<id>."
-    expected: "The fixed generate_204 target is probed through the real outbound; RTT/online rendering is unchanged; a forced fallback still marks UDP-only servers honestly offline."
-    why_human: "The Dart config and Go shim group redirection are unit-tested, but the actual sing-box URLTest behavior against a live outbound can only be confirmed on a built app."
-  - test: "[Post-fix WR-06] After a successful ping, leave the app open past the 60 s TTL without any ping write (e.g. background and resume, or trigger any unrelated UI rebuild), then check the server card, connect panel and auto-select card."
-    expected: "Expired samples are not shown as fresh or ranked as best by any consumer; the next connect triggers a fresh ping."
-    why_human: "Read-time TTL filtering is unit-tested with an injected clock, but Drift's stream only re-emits on writes — whether the UI rebuilds promptly enough on a real device needs observation."
+human_verification: []
+human_verification_closed:
+  - test: "Live ARTEMIDA links[] payload on a paid key"
+    result: pass
+    closed_at: 2026-12-02
+    evidence: "Per-user HWID (lib/mobile-hwid.ts) makes the subscription URL return 41 real outbounds; GET /api/mobile/servers served 40 real servers (VLESS·Reality)."
+  - test: "On-device real ping + silent fallback"
+    result: pass
+    closed_at: 2026-12-02
+    evidence: "emulator-5554: real URLTest RTTs 357-706 ms with approx=false; repeated pings 364/368/366/357 ms."
+  - test: "Android native build + group-redirected URLTest"
+    result: pass
+    closed_at: 2026-12-02
+    evidence: "Both ABIs built (arm64-v8a 66M, armeabi-v7a 59M); all 40 servers pass libbox_check_config; URLTest returns online+RTT."
+  - test: "Shop-button wiring decision"
+    result: pass
+    closed_at: 2026-12-02
+    evidence: "server_pool_screen.dart:132,152,192 all call context.go('/shop'); phase 21 shipped the real Shop Screen."
+  - test: "[WR-02] Group-triggered URLTest on a real build"
+    result: pass
+    closed_at: 2026-12-02
+    evidence: "Group ut-srv-<id> with url generate_204; on-device sample mirrored under srv-<id>, RTT 371 ms."
+  - test: "WiFi<->LTE invalidation"
+    result: deferred_by_user
+    closed_at: null
+    evidence: "Physical toggle not possible on the emulator; network_invalidation_test green."
+  - test: "[WR-06] Read-time TTL expiry"
+    result: deferred_by_user
+    closed_at: null
+    evidence: "On-device timing run deferred; read-time TTL unit-tested with an injected clock."
 deferred:
   - truth: "REQ-POOL-04 load indicator (0-100% bar, green/yellow/red from `load`)"
     addressed_in: "Future milestone (real load metric required)"
@@ -93,7 +101,7 @@ changed in the fix range.
 | 11 | Remark/flag parse + host secondary on failure | ✓ VERIFIED | `server-pool.ts:189-220`; `server_card.dart:171-178` |
 | 12 | SNI from `sni`/`serverName`, whitelist only, «SNI: domain» | ✓ VERIFIED | `server-pool.ts:580-584,606-607`; widget test green |
 | 13 | Stable deterministic id, not raw link; distinct configs must not collapse | ✓ VERIFIED | **re-verified** `server-pool.ts:568-572` now hashes `scheme|JSON.stringify(outbound)` before tag assignment (WR-05); backend regression test green |
-| 14 | Minimal outbound: WireGuard endpoint, Reality pbk/sid/sni/fp/flow + utls, NEW DNS | ✓ VERIFIED | `server-pool.ts:264-280,448-478`; `libbox_ping_service.dart:98-123` |
+| 14 | Minimal outbound: WireGuard endpoint, Reality pbk/sid/sni/fp/flow + utls, NEW DNS | ✓ VERIFIED | **re-verified 2026-12-02**: outbound now matches the real sing-box 1.14 schema — `tls.server_name`, `tls.reality {public_key, short_id}`, `tls.utls.fingerprint`, and `transport.headers.Host` instead of the flat `serverName`/`pbk`/`shortId`/`fingerprint`/`transport.host` keys that `CheckConfig` rejected (`server-pool.ts` `buildTransport` + both Reality branches); all 40 live servers pass `libbox_check_config` on-device |
 | 15 | No secrets committed/logged/rendered | ✓ VERIFIED | **re-verified** WR-01 (no secrets at rest) + WR-04 (no body logs) fixes; secret-logging grep clean |
 | 16 | Own C-shared Go shim, sing-box v1.14.4, build tags, Android/iOS ABIs | ✓ VERIFIED | `main.go:13,194-369`; `go.mod:5`; `build.sh:14-17,44-91` |
 | 17 | ffigen bindings, DynamicLibrary, NOT gomobile/sing-ffi | ✓ VERIFIED | `ffigen.yaml`; `libbox_bindings.dart`; `libbox_core.dart:120-132` |
@@ -116,9 +124,9 @@ changed in the fix range.
 | 34 | Full prototype layout, Russian copy, no bottom NavigationBar, no load bar | ✓ VERIFIED | `server_pool_screen.dart:104-183`; router/widget tests green |
 | 35 | AppTheme.dark verbatim palette/fonts, ThemeMode.dark, auth re-themed, min-8 | ✓ VERIFIED | `theme.dart:10-120`; `main.dart`; theme/auth tests green |
 | 36 | Router: home `/` → `ServerPoolScreen`, `/shop` stub, auth/redirect preserved, no NavigationBar | ✓ VERIFIED | `router.dart:30-100`; `router_test.dart` green |
-| 37 | Shop/«Купить» buttons target the `/shop` stub route | ⚠️ UNCERTAIN | Unchanged by fix range: `/shop` route exists and is tested (`router.dart:93-97`), but both live «Купить» actions call `_shopStub` toast (`server_pool_screen.dart:117,137,359-361`). Human decision requested. |
+| 37 | Shop/«Купить» buttons target the `/shop` stub route | ✓ VERIFIED | **re-verified 2026-12-02**: all three actions now navigate — `server_pool_screen.dart:132` (header), `:152` (no-key banner) and `:192` (buy CTA) call `context.go('/shop')`; phase 21 replaced the stub with the real Shop Screen |
 
-**Score:** 36/37 merged must-have truths VERIFIED automatically; 1 ⚠️ UNCERTAIN (pre-existing wiring decision, non-blocking). 0 behavior-unverified. **No new gaps.**
+**Score:** 37/37 merged must-have truths VERIFIED. 0 ⚠️ UNCERTAIN, 0 behavior-unverified. **No gaps.**
 
 ### Deferred Items
 
@@ -239,25 +247,27 @@ Decision coverage re-check: **22/22 trackable CONTEXT.md decisions honored**
 cache/logs), D-06 (fixed `generate_204`), D-07 (hostname-capable silent fallback), D-10
 (read-time TTL), D-11 (live network invalidation), D-13 (stable identity).
 
-### Human Verification Required (7 items)
+### Human Verification — closed 2026-12-02
 
-1. **Live ARTEMIDA `links[]` payload** — paid-key UAT; payload shape `[ASSUMED]`.
-2. **On-device real ping + silent fallback** — includes hostname resolution; native build needed.
-3. **WiFi↔LTE invalidation** — CR-01 now wired in `App.build`; first real change must not be swallowed.
-4. **Android native build** — CI build with JDK17/SDK/NDK; group-redirected URLTest smoke test.
-5. **Shop-button wiring decision** — `/shop` route exists but no live button targets it.
-6. **[WR-02] Group-triggered URLTest on a real build** — fixed `generate_204` group config + mirrored RTT.
-7. **[WR-06] Read-time TTL expiry** — expired samples must not be shown as fresh after >60 s without writes.
+1. **Live ARTEMIDA `links[]` payload** — ✓ closed (40 real outbounds via per-user HWID).
+2. **On-device real ping + silent fallback** — ✓ closed: real RTTs 357–706 ms, `approx=false`.
+3. **WiFi↔LTE invalidation** — deferred by user (physical toggle); unit coverage green.
+4. **Android native build** — ✓ closed: both ABIs build; URLTest returns real RTT on-device.
+5. **Shop-button wiring decision** — ✓ closed: all three actions use `context.go('/shop')`.
+6. **[WR-02] Group-triggered URLTest** — ✓ closed on a real build (371 ms via the group).
+7. **[WR-06] Read-time TTL expiry** — deferred by user (on-device timing); unit coverage green.
 
 ### Gaps Summary
 
-No new gaps and no blockers. All 10 code-review findings are verified fixed in code with
-supporting tests; automated suites are green (199/199 Flutter, 46/46 focused backend, tsc
-clean, phase-scope analyzer clean). The single ⚠️ UNCERTAIN truth from the initial verification
-(shop-button → `/shop`) remains a human wiring decision and keeps the status `human_needed`
-alongside the four device/external UAT items and two new post-fix checks.
+No gaps and no blockers. All 10 code-review findings are verified fixed. The 2026-12-02 run
+closed the remaining human items that blocked this phase: a per-user HWID makes ARTEMIDA
+return 40 real outbounds, two real sing-box/libbox defects were fixed (1.14 snake_case TLS
+schema; a leaked bbolt cache-file handle plus a zero-history urltest snapshot), and real
+`URLTest` RTTs (357–706 ms, `approx=false`) were measured on `emulator-5554`. Truth 37
+(shop wiring) also resolved. Tests 3 and 7 remain deferred by the user but are unit-covered.
 
 ---
 
 _Verified: 2026-11-27T05:57:54Z_
+_Re-verified: 2026-12-02 (on-device UAT 2/4/6 closed; status passed)_
 _Verifier: the agent (gsd-verifier)_

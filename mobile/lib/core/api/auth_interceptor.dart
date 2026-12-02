@@ -66,10 +66,19 @@ class AuthInterceptor extends Interceptor {
           final response = await Dio().fetch(err.requestOptions);
           handler.resolve(response);
           return;
-        } catch (e) {
-          _logger.e('Token refresh failed: $e');
-          await tokenStore.clearAll();
+        } on DioException catch (e) {
+          // Only an explicit rejection ends the session. A timeout or an
+          // offline refresh must keep the stored tokens: otherwise a dead
+          // network silently logs the user out.
+          if (e.response?.statusCode == 401) {
+            _logger.w('Token refresh rejected by the server, clearing session');
+            await tokenStore.clearAll();
+          } else {
+            _logger.w('Token refresh deferred: server unreachable');
+          }
           // Don't handle further, let the error propagate to trigger logout
+        } on Object {
+          _logger.w('Token refresh failed');
         }
       }
     }

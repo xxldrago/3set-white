@@ -26,4 +26,10 @@ sealed class AuthState with _$AuthState {
 
   /// Authentication error with message.
   const factory AuthState.error(String message) = _Error;
+
+  /// A stored session could not be verified because the network is down.
+  ///
+  /// The tokens are kept untouched; the state is retried automatically when
+  /// connectivity returns, or on demand from the auth screen.
+  const factory AuthState.offline() = _Offline;
 }

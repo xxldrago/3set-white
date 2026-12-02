@@ -8,9 +8,11 @@
 // instances) actually performs the refresh round trip. Run with:
 //   flutter test test/unit/core/auth/session_refresh_flow_test.dart \
 //     --dart-define=API_BASE_URL=http://127.0.0.1:43219
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,11 +21,14 @@ import 'package:mobile/core/api/dio_client.dart';
 import 'package:mobile/core/api/endpoints.dart';
 import 'package:mobile/core/auth/auth_notifier.dart';
 import 'package:mobile/core/auth/auth_state.dart';
+import 'package:mobile/core/connectivity/connectivity_service.dart';
 import 'package:mobile/core/storage/token_store.dart';
 import 'package:mobile/models/auth_models.dart';
 import 'package:riverpod/riverpod.dart';
 
 class MockDioClient extends Mock implements DioClient {}
+
+class MockConnectivity extends Mock implements Connectivity {}
 
 class MockDio extends Mock implements Dio {}
 
@@ -85,6 +90,7 @@ void main() {
     HttpServer? server;
     int refreshCalls = 0;
     bool refreshFails = false;
+    bool refreshNetworkDrop = false;
     int refreshDelayMs = 0;
     final List<String?> seenAuthorization = <String?>[];
 
@@ -103,6 +109,12 @@ void main() {
         refreshCalls++;
         if (refreshDelayMs > 0) {
           await Future<void>.delayed(Duration(milliseconds: refreshDelayMs));
+        }
+        if (refreshNetworkDrop) {
+          // Simulate a dead network: no HTTP response ever arrives.
+          final socket = await request.response.detachSocket();
+          socket.destroy();
+          return;
         }
         if (refreshFails) {
           await respond(request, 401, <String, Object>{'error': 'token_revoked'});
@@ -147,6 +159,7 @@ void main() {
     setUp(() async {
       refreshCalls = 0;
       refreshFails = false;
+      refreshNetworkDrop = false;
       refreshDelayMs = 0;
       seenAuthorization.clear();
       platformTokens.clear();
@@ -172,6 +185,20 @@ void main() {
       });
       when(() => store.hasTokens()).thenAnswer((_) async => true);
       return store;
+    }
+
+    Future<AuthState> waitForState(
+      ProviderContainer container,
+      bool Function(AuthState state) predicate,
+    ) async {
+      final deadline = DateTime.now().add(const Duration(seconds: 3));
+      while (DateTime.now().isBefore(deadline)) {
+        final value = container.read(authNotifierProvider).value;
+        if (value != null && predicate(value)) return value;
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await container.pump();
+      }
+      throw StateError('auth state did not reach the expected value within 3s');
     }
 
     Future<AuthState> waitForSettledState(ProviderContainer container) async {
@@ -239,6 +266,22 @@ void main() {
       verify(() => store.clearAll()).called(1);
     });
 
+    test('a transport failure during refresh keeps the stored tokens', () async {
+      // Arrange — the 401 is real, but the refresh request never gets an
+      // answer (offline / connection reset).
+      refreshNetworkDrop = true;
+      final store = buildStore();
+      final client = DioClient(tokenStore: store);
+
+      // Act / Assert
+      await expectLater(
+        client.dio.get(Endpoints.subscription),
+        throwsA(isA<DioException>()),
+      );
+      expect(refreshCalls, 1);
+      verifyNever(() => store.clearAll());
+    });
+
     test('session restore refreshes an expired token and reaches authenticated state', () async {
       // Arrange — the injected Dio throws 401 on /subscription; the real
       // refresh + re-validation round trip goes to the local test server.
@@ -277,6 +320,136 @@ void main() {
       );
       expect(refreshCalls, 1);
       verify(() => store.saveTokenPair(any())).called(1);
+      verifyNever(() => store.clearAll());
+    });
+
+    ConnectivityService buildConnectivity(
+      StreamController<List<ConnectivityResult>> changes,
+    ) {
+      final connectivity = MockConnectivity();
+      when(() => connectivity.onConnectivityChanged)
+          .thenAnswer((_) => changes.stream);
+      when(connectivity.checkConnectivity).thenAnswer(
+        (_) async => <ConnectivityResult>[ConnectivityResult.none],
+      );
+      return ConnectivityService.internal(connectivity);
+    }
+
+    test('session restore keeps tokens when the refresh has no network', () async {
+      // Arrange — the access token is rejected, then the refresh itself fails
+      // at the transport layer instead of being refused.
+      refreshNetworkDrop = true;
+      final store = buildStore();
+      final dio = MockDio();
+      final client = MockDioClient();
+      when(() => client.dio).thenReturn(dio);
+      when(() => client.tokenStore).thenReturn(store);
+      when(() => dio.get(Endpoints.subscription)).thenThrow(
+        DioException(
+          requestOptions: RequestOptions(path: Endpoints.subscription),
+          response: Response(
+            statusCode: 401,
+            requestOptions: RequestOptions(path: Endpoints.subscription),
+          ),
+        ),
+      );
+
+      final changes = StreamController<List<ConnectivityResult>>.broadcast();
+      final service = buildConnectivity(changes);
+      addTearDown(() {
+        service.dispose();
+        changes.close();
+      });
+
+      final container = ProviderContainer(overrides: [
+        dioClientProvider.overrideWithValue(client),
+        tokenStoreProvider.overrideWithValue(store),
+        connectivityServiceProvider.overrideWithValue(service),
+      ]);
+      addTearDown(container.dispose);
+
+      // Act
+      container.read(authNotifierProvider.notifier);
+      final state = await waitForSettledState(container);
+
+      // Assert — no session claim, but the tokens survive for the next launch.
+      expect(
+        state.maybeWhen(offline: () => true, orElse: () => false),
+        isTrue,
+      );
+      expect(refreshCalls, 1);
+      verifyNever(() => store.clearAll());
+    });
+
+    test('offline restore keeps tokens and retries when the network returns',
+        () async {
+      // Arrange — cold start offline: no HTTP status at all, then a real
+      // subscription answer once connectivity comes back.
+      final store = buildStore();
+      final dio = MockDio();
+      final client = MockDioClient();
+      when(() => client.dio).thenReturn(dio);
+      when(() => client.tokenStore).thenReturn(store);
+      var attempts = 0;
+      when(() => dio.get(Endpoints.subscription)).thenAnswer((_) async {
+        attempts++;
+        if (attempts == 1) {
+          throw DioException(
+            requestOptions: RequestOptions(path: Endpoints.subscription),
+            type: DioExceptionType.connectionError,
+            error: const SocketException('offline'),
+          );
+        }
+        return Response<dynamic>(
+          requestOptions: RequestOptions(path: Endpoints.subscription),
+          statusCode: 200,
+          data: <String, Object?>{
+            'user': <String, Object?>{
+              'id': 7,
+              'telegramId': null,
+              'email': 'offline@example.com',
+            },
+          },
+        );
+      });
+
+      final changes = StreamController<List<ConnectivityResult>>.broadcast();
+      final service = buildConnectivity(changes);
+      addTearDown(() {
+        service.dispose();
+        changes.close();
+      });
+
+      final container = ProviderContainer(overrides: [
+        dioClientProvider.overrideWithValue(client),
+        tokenStoreProvider.overrideWithValue(store),
+        connectivityServiceProvider.overrideWithValue(service),
+      ]);
+      addTearDown(container.dispose);
+
+      // Act — build() kicks off the failing restore.
+      container.read(authNotifierProvider.notifier);
+      final offline = await waitForSettledState(container);
+
+      // Assert — offline state, tokens intact, no refresh attempted.
+      expect(offline.maybeWhen(offline: () => true, orElse: () => false), isTrue);
+      expect(refreshCalls, 0);
+      verifyNever(() => store.clearAll());
+
+      // Network returns: the deferred restore retries by itself.
+      changes.add(<ConnectivityResult>[ConnectivityResult.wifi]);
+      final restored = await waitForState(
+        container,
+        (state) => state.maybeWhen(
+          authenticated: (_, __) => true,
+          orElse: () => false,
+        ),
+      );
+
+      expect(
+        restored.maybeWhen(authenticated: (_, user) => user.id, orElse: () => null),
+        7,
+      );
       verifyNever(() => store.clearAll());
     });
 

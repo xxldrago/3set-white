@@ -56,14 +56,15 @@ extension AuthStatePatterns on AuthState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _Unauthenticated value)?  unauthenticated,TResult Function( _Authenticated value)?  authenticated,TResult Function( _Loading value)?  loading,TResult Function( _Error value)?  error,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _Unauthenticated value)?  unauthenticated,TResult Function( _Authenticated value)?  authenticated,TResult Function( _Loading value)?  loading,TResult Function( _Error value)?  error,TResult Function( _Offline value)?  offline,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case _Unauthenticated() when unauthenticated != null:
 return unauthenticated(_that);case _Authenticated() when authenticated != null:
 return authenticated(_that);case _Loading() when loading != null:
 return loading(_that);case _Error() when error != null:
-return error(_that);case _:
+return error(_that);case _Offline() when offline != null:
+return offline(_that);case _:
   return orElse();
 
 }
@@ -81,14 +82,15 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _Unauthenticated value)  unauthenticated,required TResult Function( _Authenticated value)  authenticated,required TResult Function( _Loading value)  loading,required TResult Function( _Error value)  error,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _Unauthenticated value)  unauthenticated,required TResult Function( _Authenticated value)  authenticated,required TResult Function( _Loading value)  loading,required TResult Function( _Error value)  error,required TResult Function( _Offline value)  offline,}){
 final _that = this;
 switch (_that) {
 case _Unauthenticated():
 return unauthenticated(_that);case _Authenticated():
 return authenticated(_that);case _Loading():
 return loading(_that);case _Error():
-return error(_that);}
+return error(_that);case _Offline():
+return offline(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -102,14 +104,15 @@ return error(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _Unauthenticated value)?  unauthenticated,TResult? Function( _Authenticated value)?  authenticated,TResult? Function( _Loading value)?  loading,TResult? Function( _Error value)?  error,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _Unauthenticated value)?  unauthenticated,TResult? Function( _Authenticated value)?  authenticated,TResult? Function( _Loading value)?  loading,TResult? Function( _Error value)?  error,TResult? Function( _Offline value)?  offline,}){
 final _that = this;
 switch (_that) {
 case _Unauthenticated() when unauthenticated != null:
 return unauthenticated(_that);case _Authenticated() when authenticated != null:
 return authenticated(_that);case _Loading() when loading != null:
 return loading(_that);case _Error() when error != null:
-return error(_that);case _:
+return error(_that);case _Offline() when offline != null:
+return offline(_that);case _:
   return null;
 
 }
@@ -126,13 +129,14 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  unauthenticated,TResult Function( TokenPair tokens,  User user)?  authenticated,TResult Function()?  loading,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  unauthenticated,TResult Function( TokenPair tokens,  User user)?  authenticated,TResult Function()?  loading,TResult Function( String message)?  error,TResult Function()?  offline,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Unauthenticated() when unauthenticated != null:
 return unauthenticated();case _Authenticated() when authenticated != null:
 return authenticated(_that.tokens,_that.user);case _Loading() when loading != null:
 return loading();case _Error() when error != null:
-return error(_that.message);case _:
+return error(_that.message);case _Offline() when offline != null:
+return offline();case _:
   return orElse();
 
 }
@@ -150,13 +154,14 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  unauthenticated,required TResult Function( TokenPair tokens,  User user)  authenticated,required TResult Function()  loading,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  unauthenticated,required TResult Function( TokenPair tokens,  User user)  authenticated,required TResult Function()  loading,required TResult Function( String message)  error,required TResult Function()  offline,}) {final _that = this;
 switch (_that) {
 case _Unauthenticated():
 return unauthenticated();case _Authenticated():
 return authenticated(_that.tokens,_that.user);case _Loading():
 return loading();case _Error():
-return error(_that.message);}
+return error(_that.message);case _Offline():
+return offline();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -170,13 +175,14 @@ return error(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  unauthenticated,TResult? Function( TokenPair tokens,  User user)?  authenticated,TResult? Function()?  loading,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  unauthenticated,TResult? Function( TokenPair tokens,  User user)?  authenticated,TResult? Function()?  loading,TResult? Function( String message)?  error,TResult? Function()?  offline,}) {final _that = this;
 switch (_that) {
 case _Unauthenticated() when unauthenticated != null:
 return unauthenticated();case _Authenticated() when authenticated != null:
 return authenticated(_that.tokens,_that.user);case _Loading() when loading != null:
 return loading();case _Error() when error != null:
-return error(_that.message);case _:
+return error(_that.message);case _Offline() when offline != null:
+return offline();case _:
   return null;
 
 }
@@ -403,5 +409,37 @@ as String,
 
 
 }
+
+/// @nodoc
+
+
+class _Offline implements AuthState {
+  const _Offline();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Offline);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'AuthState.offline()';
+}
+
+
+}
+
+
+
 
 // dart format on

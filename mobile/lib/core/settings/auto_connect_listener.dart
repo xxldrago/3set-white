@@ -88,6 +88,8 @@ final autoConnectListenerProvider = Provider<bool>((ref) {
       authenticated: (_, __) => true,
       loading: () => false,
       error: (_) => false,
+      // An unverified session must never start an auto-connect.
+      offline: () => false,
     );
     if (!isAuthenticated) return;
     final subscription = ref.read(userSubscriptionProvider);

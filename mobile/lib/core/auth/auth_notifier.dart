@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart' as logger_pkg;
@@ -5,6 +8,7 @@ import 'package:mobile/core/api/dio_client.dart';
 import 'package:mobile/core/api/endpoints.dart';
 import 'package:mobile/core/auth/auth_state.dart';
 import 'package:mobile/core/auth/installation_id.dart';
+import 'package:mobile/core/connectivity/connectivity_service.dart';
 import 'package:mobile/core/storage/token_store.dart';
 import 'package:mobile/models/auth_models.dart';
 import 'package:mobile/utils/logger.dart';
@@ -49,6 +53,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   late final TokenStore _tokenStore;
   late final InstallationId _installationId;
   late final logger_pkg.Logger _logger;
+  StreamSubscription<List<ConnectivityResult>>? _restoreRetry;
 
   @override
   AuthState build() {
@@ -56,6 +61,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     _tokenStore = ref.read(tokenStoreProvider);
     _installationId = ref.read(installationIdProvider);
     _logger = createLogger('AuthNotifier');
+    ref.onDispose(_cancelRestoreRetry);
 
     // Trigger session restore asynchronously
     _restoreSession();
@@ -68,6 +74,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// Checks for stored tokens, validates them via /api/mobile/subscription,
   /// attempts refresh on 401, and updates state accordingly.
   Future<void> _restoreSession() async {
+    _cancelRestoreRetry();
     _logger.i('Starting session restore');
 
     final hasTokens = await _tokenStore.hasTokens();
@@ -111,25 +118,70 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
         _logger.w('Got 401 on session restore, attempting refresh');
         await _tryRefreshAndRestore();
       } else {
-        _logger.e('Session restore failed: $e');
-        await _tokenStore.clearAll();
-        state = AsyncData(const AuthState.unauthenticated());
+        // Offline, timeout or a server fault: the tokens are still valid as
+        // far as we know, so keep them for a later retry instead of signing
+        // the user out on a cold start without network.
+        _deferRestore();
       }
-    } catch (e) {
-      _logger.e('Session restore error: $e');
-      await _tokenStore.clearAll();
-      state = AsyncData(const AuthState.unauthenticated());
+    } on Object {
+      _deferUnexpected();
     }
   }
 
-  /// Attempts token refresh and restores session if successful.
-  Future<void> _tryRefreshAndRestore() async {
-    try {
-      final refreshToken = await _tokenStore.getRefreshToken();
-      if (refreshToken == null || refreshToken.isEmpty) {
-        throw Exception('No refresh token');
-      }
+  /// `true` only when the server definitively rejected the session.
+  ///
+  /// A 401 means the access or refresh token is dead. Every other failure is
+  /// transient: clearing tokens on it would log the user out while offline.
+  static bool _isAuthRejection(DioException error) =>
+      error.response?.statusCode == 401;
 
+  /// Reports a restore deferred for lack of network and retries it as soon as
+  /// a real connection appears. Stored tokens are never touched.
+  void _deferRestore() {
+    _logger.w('Session restore deferred: no connection');
+    state = AsyncData(const AuthState.offline());
+    _restoreRetry ??= ref
+        .read(connectivityServiceProvider)
+        .connectivityStream
+        .listen((results) {
+      if (results.any((result) => result != ConnectivityResult.none)) {
+        _cancelRestoreRetry();
+        unawaited(_restoreSession());
+      }
+    });
+  }
+
+  /// Reports an unexpected restore failure without ending the session.
+  void _deferUnexpected() {
+    _logger.w('Session restore deferred: unexpected failure');
+    state = AsyncData(AuthState.error(authNotice('internal')));
+  }
+
+  /// Stops waiting for connectivity to come back.
+  void _cancelRestoreRetry() {
+    unawaited(_restoreRetry?.cancel());
+    _restoreRetry = null;
+  }
+
+  /// Ends the session: only for a server rejection or a missing refresh token.
+  Future<void> _endSession() async {
+    _logger.w('Session rejected, clearing stored tokens');
+    await _tokenStore.clearAll();
+    state = AsyncData(const AuthState.unauthenticated());
+  }
+
+  /// Attempts token refresh and restores session if successful.
+  ///
+  /// Only a rejected refresh (401) or a missing refresh token ends the session;
+  /// a network failure keeps the stored tokens so the next launch can retry.
+  Future<void> _tryRefreshAndRestore() async {
+    final refreshToken = await _tokenStore.getRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      await _endSession();
+      return;
+    }
+
+    try {
       final refreshDio = DioClient.create().dio; // Fresh instance without interceptor
       final response = await refreshDio.post(
         Endpoints.authRefresh,
@@ -153,10 +205,14 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       }
 
       throw Exception('Refresh failed');
-    } catch (e) {
-      _logger.e('Refresh failed during session restore: $e');
-      await _tokenStore.clearAll();
-      state = AsyncData(const AuthState.unauthenticated());
+    } on DioException catch (e) {
+      if (_isAuthRejection(e)) {
+        await _endSession();
+      } else {
+        _deferRestore();
+      }
+    } on Object {
+      _deferUnexpected();
     }
   }
 

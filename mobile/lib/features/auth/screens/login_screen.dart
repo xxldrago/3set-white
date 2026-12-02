@@ -18,10 +18,22 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _isLoading = false;
+  bool _isRetrying = false;
 
   @override
   void dispose() {
     super.dispose();
+  }
+
+  /// Retries the deferred session restore on demand.
+  Future<void> _retryRestore() async {
+    if (_isRetrying) return;
+    setState(() => _isRetrying = true);
+    try {
+      await ref.read(authNotifierProviderForUI).restoreSession();
+    } finally {
+      if (mounted) setState(() => _isRetrying = false);
+    }
   }
 
   Future<void> _handleLogin(String email, String password, String? _) async {
@@ -101,6 +113,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isOffline = ref.watch(authStateProvider).maybeWhen(
+          data: (state) => state.maybeWhen(
+            offline: () => true,
+            orElse: () => false,
+          ),
+          orElse: () => false,
+        );
 
     return Scaffold(
       appBar: AppBar(
@@ -153,6 +172,62 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 32),
+
+                  // A stored session could not be verified: say so instead of
+                  // presenting a bare sign-in form, and offer a retry.
+                  if (isOffline) ...[
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surface,
+                        borderRadius: BorderRadius.circular(AppTheme.radius),
+                        border: Border.all(color: AppTheme.line),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.wifi_off,
+                                size: 20,
+                                color: AppTheme.lime,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Нет соединения',
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Не удалось проверить сохранённую сессию. '
+                            'Вход восстановится автоматически, когда появится '
+                            'сеть.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: OutlinedButton(
+                              onPressed: _isRetrying || _isLoading
+                                  ? null
+                                  : _retryRestore,
+                              child: Text(
+                                _isRetrying ? 'Проверяем…' : 'Повторить',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
                   // Auth form on a prototype card.
                   Container(

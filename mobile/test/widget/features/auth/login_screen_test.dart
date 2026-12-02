@@ -9,6 +9,7 @@ import 'package:mobile/features/auth/screens/login_screen.dart';
 import 'package:mobile/core/api/dio_client.dart';
 import 'package:mobile/core/storage/token_store.dart';
 import 'package:mobile/core/auth/auth_notifier.dart';
+import 'package:mobile/core/auth/auth_state.dart';
 import 'package:mobile/core/auth/installation_id.dart';
 import 'package:mobile/models/auth_models.dart';
 import 'package:dio/dio.dart';
@@ -17,6 +18,19 @@ class MockDioClient extends Mock implements DioClient {}
 class MockTokenStore extends Mock implements TokenStore {}
 class MockDio extends Mock implements Dio {}
 class MockResponse extends Mock implements Response {}
+
+/// Stands in for a notifier whose stored session could not be verified.
+class OfflineAuthNotifier extends AuthNotifier {
+  int restores = 0;
+
+  @override
+  AuthState build() => const AuthState.offline();
+
+  @override
+  Future<void> restoreSession() async {
+    restores++;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -73,9 +87,9 @@ void main() {
       container.dispose();
     });
 
-    Widget createWidgetUnderTest() {
+    Widget createWidgetUnderTest([ProviderContainer? scope]) {
       return UncontrolledProviderScope(
-        container: container,
+        container: scope ?? container,
         child: MaterialApp.router(
           theme: AppTheme.dark,
           darkTheme: AppTheme.dark,
@@ -228,6 +242,36 @@ void main() {
         '/api/mobile/auth/login',
         data: {'email': 'test@example.com', 'password': 'password123'},
       )).called(1);
+    });
+
+    testWidgets('shows the no-connection notice and retries the restore', (
+      WidgetTester tester,
+    ) async {
+      final notifier = OfflineAuthNotifier();
+      final offlineContainer = ProviderContainer(
+        overrides: [
+          dioClientProvider.overrideWithValue(mockDioClient),
+          tokenStoreProvider.overrideWithValue(mockTokenStore),
+          installationIdProvider.overrideWithValue(
+            InstallationId(
+              read: (_) async => 'install-test-01',
+              write: (_, _) async {},
+            ),
+          ),
+          authNotifierProvider.overrideWith(() => notifier),
+        ],
+      );
+      addTearDown(offlineContainer.dispose);
+
+      await tester.pumpWidget(createWidgetUnderTest(offlineContainer));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Нет соединения'), findsOneWidget);
+
+      await tester.tap(find.text('Повторить'));
+      await tester.pumpAndSettle();
+
+      expect(notifier.restores, 1);
     });
 
     testWidgets('calls startTelegramAuth on Telegram button tap', (WidgetTester tester) async {

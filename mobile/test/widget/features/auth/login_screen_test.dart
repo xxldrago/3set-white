@@ -9,6 +9,7 @@ import 'package:mobile/features/auth/screens/login_screen.dart';
 import 'package:mobile/core/api/dio_client.dart';
 import 'package:mobile/core/storage/token_store.dart';
 import 'package:mobile/core/auth/auth_notifier.dart';
+import 'package:mobile/core/auth/installation_id.dart';
 import 'package:mobile/models/auth_models.dart';
 import 'package:dio/dio.dart';
 
@@ -56,6 +57,14 @@ void main() {
         overrides: [
           dioClientProvider.overrideWithValue(mockDioClient),
           tokenStoreProvider.overrideWithValue(mockTokenStore),
+          // The real store reads the platform keychain, which no widget test
+          // provides; a fake id keeps the Telegram request deterministic.
+          installationIdProvider.overrideWithValue(
+            InstallationId(
+              read: (_) async => 'install-test-01',
+              write: (_, _) async {},
+            ),
+          ),
         ],
       );
     });
@@ -225,7 +234,10 @@ void main() {
       final mockResponse = MockResponse();
       when(() => mockResponse.statusCode).thenReturn(200);
       when(() => mockResponse.data).thenReturn({'nonce': 'test_nonce_123'});
-      when(() => mockDio.post('/api/mobile/auth/telegram/nonce')).thenAnswer((_) async => mockResponse);
+      when(() => mockDio.post(
+            '/api/mobile/auth/telegram/nonce',
+            options: any(named: 'options'),
+          )).thenAnswer((_) async => mockResponse);
 
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
@@ -234,7 +246,10 @@ void main() {
       await tester.tap(find.byIcon(Icons.telegram));
       await tester.pumpAndSettle();
 
-      verify(() => mockDio.post('/api/mobile/auth/telegram/nonce')).called(1);
+      verify(() => mockDio.post(
+            '/api/mobile/auth/telegram/nonce',
+            options: any(named: 'options'),
+          )).called(1);
     });
 
     testWidgets('shows loading state during login', (WidgetTester tester) async {

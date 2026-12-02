@@ -54,6 +54,7 @@ app.*.map.json
 # libbox C-shared native artifacts (built by native/libbox_shim/build.sh in CI;
 # the committed libbox_shim.h ABI contract and Go sources ARE tracked).
 /android/app/src/main/jniLibs/*/libboxshim.so
+/android/app/src/main/jniLibs/*/libboxshim.h
 /ios/Frameworks/
 native/libbox_shim/*.dylib
 native/libbox_shim/*.so

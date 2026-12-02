@@ -226,6 +226,35 @@ interface Parsed {
   security: string;
 }
 
+/**
+ * Builds a sing-box 1.14 `transport` object from share-link parameters.
+ *
+ * The 1.14 schema has no generic `transport.host`: the HTTP `Host` header is
+ * carried in `transport.headers.Host` for `ws`/`httpupgrade`, and as a
+ * `host` list for `http`. Emitting the legacy `transport.host` key fails
+ * `CheckConfig`, which silently disabled every transport-based server.
+ */
+export function buildTransport(
+  network: string,
+  host?: string,
+  path?: string,
+  serviceName?: string,
+): Record<string, unknown> | null {
+  const type = network.toLowerCase();
+  if (!type || type === "tcp") return null;
+  const transport: Record<string, unknown> = { type };
+  if (type === "grpc") {
+    if (serviceName) transport.service_name = serviceName;
+    return transport;
+  }
+  if (path) transport.path = path;
+  if (host) {
+    if (type === "http") transport.host = [host];
+    else transport.headers = { Host: host };
+  }
+  return transport;
+}
+
 function parseVless(split: Splitshare): Parsed | null {
   const parts = authorityParts(split.authority);
   if (!parts) return null;
@@ -248,34 +277,35 @@ function parseVless(split: Splitshare): Parsed | null {
     server: hp.host,
     server_port: hp.port,
     uuid,
-    encryption: split.query.get("encryption") ?? "none",
   };
   if (flow) outbound.flow = flow;
-  if (network && network !== "tcp") {
-    const transport: Record<string, unknown> = { type: network };
-    const host = split.query.get("host");
-    const path = split.query.get("path");
-    const serviceName = split.query.get("serviceName");
-    if (host) transport.host = host;
-    if (path) transport.path = path;
-    if (serviceName) transport.service_name = serviceName;
-    outbound.transport = transport;
-  }
+  const transport = buildTransport(
+    network,
+    split.query.get("host") ?? undefined,
+    split.query.get("path") ?? undefined,
+    split.query.get("serviceName") ?? undefined,
+  );
+  if (transport) outbound.transport = transport;
   if (security === "reality") {
     outbound.tls = {
       enabled: true,
-      security: "reality",
-      serverName: sni || hp.host,
-      fingerprint: fp || "chrome",
-      pbk: split.query.get("pbk") ?? "",
-      shortId: split.query.get("sid") ?? "",
-      utls: { enabled: true },
+      server_name: sni || hp.host,
+      // sing-box 1.14 schema: Reality lives under `tls.reality` with
+      // `public_key` / `short_id`, and the uTLS fingerprint belongs to
+      // `tls.utls.fingerprint`. The legacy flat `pbk`/`shortId`/`fingerprint`
+      // keys are rejected by CheckConfig, which silently disabled every
+      // Reality ping.
+      reality: {
+        enabled: true,
+        public_key: split.query.get("pbk") ?? "",
+        short_id: split.query.get("sid") ?? "",
+      },
+      utls: { enabled: true, fingerprint: fp || "chrome" },
     };
   } else if (security === "tls") {
     outbound.tls = {
       enabled: true,
-      serverName: sni || hp.host,
-      ...(fp ? { fingerprint: fp } : {}),
+      server_name: sni || hp.host,
       ...(insecure ? { insecure: true } : {}),
     };
   }
@@ -381,7 +411,7 @@ function parseHysteria2(split: Splitshare): Parsed | null {
     || ["1", "true", "yes"].includes((split.query.get("allowInsecure") ?? "").toLowerCase());
   const tls: Record<string, unknown> = { enabled: true, ...(insecure ? { insecure: true } : {}) };
   const sni = split.query.get("sni") ?? split.query.get("serverName") ?? "";
-  if (sni) tls.serverName = sni;
+  if (sni) tls.server_name = sni;
   const alpn = split.query.get("alpn");
   if (alpn) tls.alpn = alpn.split(",").filter(Boolean);
   outbound.tls = tls;
@@ -419,16 +449,18 @@ function parseTrojan(split: Splitshare): Parsed | null {
   if (security === "reality") {
     outbound.tls = {
       enabled: true,
-      security: "reality",
-      serverName: sni || hp.host,
-      fingerprint: fp || "chrome",
-      pbk: split.query.get("pbk") ?? "",
-      shortId: split.query.get("sid") ?? "",
-      utls: { enabled: true },
+      server_name: sni || hp.host,
+      // sing-box 1.14 Reality schema (see the VLESS branch above).
+      reality: {
+        enabled: true,
+        public_key: split.query.get("pbk") ?? "",
+        short_id: split.query.get("sid") ?? "",
+      },
+      utls: { enabled: true, fingerprint: fp || "chrome" },
     };
   } else {
-    const tls: Record<string, unknown> = { enabled: true, serverName: sni || hp.host };
-    if (fp) tls.fingerprint = fp;
+    const tls: Record<string, unknown> = { enabled: true, server_name: sni || hp.host };
+    if (fp) tls.utls = { enabled: true, fingerprint: fp };
     if (insecure) tls.insecure = true;
     const alpn = split.query.get("alpn");
     if (alpn) tls.alpn = alpn.split(",").filter(Boolean);
@@ -521,15 +553,19 @@ function parseVmess(split: Splitshare): Parsed | null {
     alter_id: Number.isFinite(alterId) ? alterId : 0,
   };
   if (network && network !== "tcp") {
-    const transport: Record<string, unknown> = { type: network };
-    if (typeof json.host === "string" && json.host) transport.host = json.host;
-    if (typeof json.path === "string" && json.path) transport.path = json.path;
-    outbound.transport = transport;
+    const transport = buildTransport(
+      network,
+      typeof json.host === "string" ? json.host : undefined,
+      typeof json.path === "string" ? json.path : undefined,
+    );
+    if (transport) outbound.transport = transport;
   }
   if (tlsEnabled) {
     const tls: Record<string, unknown> = { enabled: true };
-    if (typeof json.sni === "string" && json.sni) tls.serverName = json.sni;
-    if (typeof json.fp === "string" && json.fp) tls.fingerprint = json.fp;
+    if (typeof json.sni === "string" && json.sni) tls.server_name = json.sni;
+    // The uTLS fingerprint is `tls.utls.fingerprint` in sing-box 1.14; the
+    // flat `tls.fingerprint` key fails CheckConfig.
+    if (typeof json.fp === "string" && json.fp) tls.utls = { enabled: true, fingerprint: json.fp };
     outbound.tls = tls;
   }
 

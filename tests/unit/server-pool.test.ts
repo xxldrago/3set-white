@@ -34,8 +34,17 @@ describe('parseShareLink — VLESS', () => {
     expect(server!.sni).toBeUndefined(); // simple never surfaces SNI
     expect(server!.outbound.type).toBe('vless');
     expect(server!.outbound.fingerprint).toBeUndefined();
-    expect((server!.outbound.tls as Record<string, unknown>).serverName).toBe('tls.example.com');
-    expect((server!.outbound.transport as Record<string, unknown>).type).toBe('ws');
+    // sing-box 1.14 TLS schema is snake_case; `serverName`/`encryption` fail
+    // CheckConfig and silently disabled every server.
+    expect(server!.outbound.encryption).toBeUndefined();
+    const tls = server!.outbound.tls as Record<string, unknown>;
+    expect(tls.server_name).toBe('tls.example.com');
+    expect(tls.serverName).toBeUndefined();
+    expect(server!.outbound.transport).toEqual({
+      type: 'ws',
+      path: '/ws',
+      headers: { Host: 'cdn.example.com' },
+    });
   });
 
   it('parses VLESS Reality (pbk/sid/sni/fp/flow) and falls back to whitelist', () => {
@@ -44,9 +53,13 @@ describe('parseShareLink — VLESS', () => {
     expect(server!.proto).toBe('VLESS · Reality');
     expect(server!.tab).toBe('whitelist');
     expect(server!.sni).toBe('reality.example.com');
-    expect((server!.outbound.tls as Record<string, unknown>).security).toBe('reality');
-    expect((server!.outbound.tls as Record<string, unknown>).pbk).toBe('pubkey-value');
-    expect((server!.outbound.tls as Record<string, unknown>).shortId).toBe('shortid');
+    // sing-box 1.14 schema: Reality under `tls.reality`, uTLS under `tls.utls`.
+    const tls = server!.outbound.tls as Record<string, unknown>;
+    const reality = tls.reality as Record<string, unknown>;
+    expect(reality).toEqual({ enabled: true, public_key: 'pubkey-value', short_id: 'shortid' });
+    expect(tls.utls).toEqual({ enabled: true, fingerprint: 'chrome' });
+    expect(tls.pbk).toBeUndefined();
+    expect(tls.shortId).toBeUndefined();
     expect(server!.outbound.flow).toBe('xtls-rprx-vision');
   });
 
@@ -57,10 +70,11 @@ describe('parseShareLink — VLESS', () => {
     expect(parseShareLink(simple)!.sni).toBeUndefined();
   });
 
-  it('treats encryption=none and a non-tcp network without throwing', () => {
+  it('treats a non-tcp network without throwing', () => {
     const link = 'vless://uuid@grpc.example.com:443?encryption=none&security=none&type=grpc&serviceName=svc#Grpc';
     const server = parseShareLink(link);
-    expect(server!.outbound.encryption).toBe('none');
+    // `encryption` is not part of the sing-box 1.14 VLESS schema.
+    expect(server!.outbound.encryption).toBeUndefined();
     expect((server!.outbound.transport as Record<string, unknown>).service_name).toBe('svc');
     expect(server!.outbound.tls).toBeUndefined();
   });
@@ -117,15 +131,17 @@ describe('parseShareLink — Trojan', () => {
     const server = parseShareLink(link);
     expect(server!.proto).toBe('Trojan');
     expect(server!.tab).toBe('simple');
-    expect((server!.outbound.tls as Record<string, unknown>).enabled).toBe(true);
-    expect((server!.outbound.tls as Record<string, unknown>).fingerprint).toBe('chrome');
-    expect((server!.outbound.tls as Record<string, unknown>).alpn).toEqual(['h2', 'http/1.1']);
+    const tls = server!.outbound.tls as Record<string, unknown>;
+    expect(tls.enabled).toBe(true);
+    expect(tls.utls).toEqual({ enabled: true, fingerprint: 'chrome' });
+    expect(tls.fingerprint).toBeUndefined();
+    expect(tls.alpn).toEqual(['h2', 'http/1.1']);
   });
 
   it('parses Trojan Reality params', () => {
     const server = parseShareLink('trojan://pw@tr-reality.example.com:443?security=reality&pbk=pbk&sid=sid&sni=tr.example.com#Trojan Reality');
-    expect((server!.outbound.tls as Record<string, unknown>).security).toBe('reality');
-    expect((server!.outbound.tls as Record<string, unknown>).pbk).toBe('pbk');
+    const tls = server!.outbound.tls as Record<string, unknown>;
+    expect(tls.reality).toEqual({ enabled: true, public_key: 'pbk', short_id: 'sid' });
   });
 });
 

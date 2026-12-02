@@ -33,7 +33,7 @@ Phase: 23 (Hardening & Release) — EXECUTING
 Plan: 6 of 6
 Status: Phase complete — ready for verification
 **Progress:** [░░░░░░░░░░] 0%
-Last activity: 2026-12-01 - Completed quick task 261201-0cf: Pin AGP 9.3.1 with compileSdk 37 and desugaring for Android builds
+Last activity: 2026-12-02 - Closed phase 19 UAT 2/4/6 on a real Android device: per-user HWID unlocks 40 real ARTEMIDA outbounds, sing-box 1.14 schema + libbox lifecycle fixed, real RTT 357-706 ms
 
 ## Per-Milestone Progress
 
@@ -73,11 +73,12 @@ None (flat mode)
 | 261130-wrw | Fix Android Kotlin build errors found during phase 19 emulator verification | 2026-11-30 | 60ceec2 | [261130-wrw-fix-android-kotlin-build-errors-found-du](./quick/261130-wrw-fix-android-kotlin-build-errors-found-du/) |
 | 261130-x9c | Fix libbox ping config: strip ARTEMIDA legacy encryption field rejected by sing-box 1.14 | 2026-12-01 | b830fc3 | [261130-x9c-fix-libbox-ping-config-strip-artemida-le](./quick/261130-x9c-fix-libbox-ping-config-strip-artemida-le/) |
 | 261201-0cf | Pin AGP 9.3.1 with compileSdk 37 and desugaring for Android builds | 2026-12-01 | d144b5d | [261201-0cf-pin-agp-8-13-and-compilesdk-37-with-desu](./quick/261201-0cf-pin-agp-8-13-and-compilesdk-37-with-desu/) |
+| 261202-hwd | Per-user HWID + real sing-box 1.14 schema + libbox lifecycle so mobile pings return real RTT | 2026-12-02 | 4199d4e | — |
 
 ## Next Actions
 
-1. Phase 18 UAT complete locally (tests 1–4 green, 5/6 blocked on hardware and release keys); next: Phase 19 verification and milestone closure
-2. Begin Phase 19 — Server Pools & Auto-Ping
+1. Phase 19 UAT 2/4/6 closed on a real Android device with real RTT; phase 19 verification now `passed` (37/37)
+2. Remaining formal closure blockers: phase 18 tests 5/6 (biometric hardware, release signing), phases 20–23 UAT, external credentials/legal, 47 open WINDOWS items, and the broken `our.3set.online` whitelabel DNS
 
 ## Decisions
 

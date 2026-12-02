@@ -23,6 +23,23 @@ import { LINK_START_PREFIX } from "../../lib/telegram-link";
 const TG = 960000801;
 const OTHER_TG = 960000802;
 
+// The handshake routes are per-client-IP throttled (lib/telegram-mobile-rate-limit):
+// every run takes its own two buckets so a repeated run cannot inherit an
+// earlier window, and the throttle test can exhaust one without starving the
+// round-trip tests.
+const RUN_TAG = Date.now() % 120;
+const RUN_IP = `198.51.100.${RUN_TAG + 1}`;
+const THROTTLE_IP = `198.51.100.${RUN_TAG + 121}`;
+
+function nonceReq(ip: string): Promise<Response> {
+  return noncePOST(
+    new Request("http://localhost/api/mobile/auth/telegram/nonce", {
+      method: "POST",
+      headers: { "x-real-ip": ip },
+    }) as unknown as NextRequest,
+  );
+}
+
 function pollReq(nonce: string): Promise<Response> {
   return pollGET(
     new Request(
@@ -33,6 +50,10 @@ function pollReq(nonce: string): Promise<Response> {
 
 async function cleanup(): Promise<void> {
   await prisma.telegramLinkToken.deleteMany({});
+  // Drop only the handshake counters this suite can create.
+  await prisma.loginAttempt.deleteMany({
+    where: { email: { startsWith: "__tg_" } },
+  });
   for (const tg of [TG, OTHER_TG]) {
     const user = await prisma.user.findUnique({
       where: { telegramId: BigInt(tg) },
@@ -51,7 +72,7 @@ async function cleanup(): Promise<void> {
 
 /** Issue a nonce through the real route so shape/TTL can never drift. */
 async function issueNonce(): Promise<string> {
-  const res = await noncePOST();
+  const res = await nonceReq(RUN_IP);
   expect(res.status).toBe(200);
   const body = (await res.json()) as { nonce: string };
   expect(NONCE_TOKEN_SHAPE.test(body.nonce)).toBe(true);
@@ -60,6 +81,28 @@ async function issueNonce(): Promise<string> {
 
 beforeAll(cleanup);
 afterAll(cleanup);
+
+describe("telegram handshake throttle", () => {
+  it("denies nonce creation past the per-IP budget with Retry-After", async () => {
+    const statuses: number[] = [];
+    let throttled: Response | null = null;
+    for (let i = 0; i < 11; i++) {
+      const res = await nonceReq(THROTTLE_IP);
+      statuses.push(res.status);
+      if (res.status === 429) {
+        throttled = res;
+        break;
+      }
+    }
+
+    // Ten allowed creations, then one 429 (the budget from lib/telegram-mobile-rate-limit).
+    expect(statuses.filter((status) => status === 200)).toHaveLength(10);
+    expect(statuses[statuses.length - 1]).toBe(429);
+    expect(Number(throttled?.headers.get("retry-after"))).toBeGreaterThan(0);
+    const body = (await throttled!.json()) as { retryAfterSec?: number };
+    expect(body.retryAfterSec).toBeGreaterThan(0);
+  });
+});
 
 describe("parseNonceStartPayload", () => {
   it("accepts only nonce_ payloads", () => {

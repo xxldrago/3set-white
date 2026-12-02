@@ -20,6 +20,8 @@ import "package:mobile/core/vpn/connection_notifier.dart"
         connectionReconnectListenerProvider,
         connectionTransitionLogProvider;
 import "package:mobile/core/vpn/connection_state.dart";
+import "package:mobile/core/vpn/entitlement_monitor.dart"
+    show EntitlementStatus, entitlementProbeProvider;
 import "package:mobile/core/vpn/error_mapping.dart";
 import "package:mobile/core/vpn/vpn_bridge.dart";
 import "package:mobile/features/servers/providers.dart"
@@ -151,6 +153,7 @@ ProviderContainer buildContainer(List<String> serverIds) {
       connectionErrorLogProvider.overrideWithValue((_) {}),
       // No real HTTP probe in unit tests (D-04); always report no portal.
       captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
+      entitlementProbeProvider.overrideWithValue(() async => const EntitlementStatus.unknown()),
     ],
   );
 }

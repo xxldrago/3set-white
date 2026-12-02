@@ -22,6 +22,12 @@ import "../crash/crash_reporter.dart"
     show connectSuccessEvent, crashReporterProvider;
 import "config_repository.dart";
 import "connection_state.dart";
+import "entitlement_monitor.dart"
+    show
+        EntitlementStatus,
+        entitlementProbeProvider,
+        entitlementRecheckIntervalProvider,
+        entitlementTimerProvider;
 import "error_mapping.dart";
 import "restart_backoff.dart";
 import "vpn_bridge.dart";
@@ -105,6 +111,12 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
   /// duration to the `connect_success` event. Never read by the FSM or UI.
   DateTime? _tunnelAttemptStartedAt;
 
+  /// Periodic server-entitlement re-check while a tunnel is up (revocation).
+  Timer? _entitlementTimer;
+
+  /// One-shot re-check at the server-reported expiry instant.
+  Timer? _expiryTimer;
+
   @override
   ConnectionState build() {
     _generation = 0;
@@ -114,6 +126,7 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     ref.onDispose(() {
       _eventsSubscription?.cancel();
       _reconnectDebounce?.cancel();
+      _stopEntitlementWatch();
     });
     return const ConnectionState();
   }
@@ -351,6 +364,11 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     // A healthy session clears the restart failure count (D-18).
     ref.read(restartBackoffProvider).reset();
 
+    // Every tunnel-up starts the entitlement watchdog. /config gates the key
+    // only at connect time, so a key that expires past grace or is revoked is
+    // noticed here and the tunnel is stopped instead of tunnelling for free.
+    _startEntitlementWatch();
+
     // 23.9/T-23-13: the ONLY connect_success site — emitted after the
     // generation guard and the real connected transition. No timer, retry
     // tick, demo flag or failed branch emits this event.
@@ -371,6 +389,82 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     // Never awaited — the portal branch owns its own disconnect/toast/retry and
     // must not block the FSM that just reached `connected`.
     unawaited(_probeCaptivePortal(generation));
+  }
+
+  /// Starts the live-tunnel entitlement watchdog.
+  ///
+  /// One immediate SERVER observation learns the real deadline (an unknown
+  /// result changes nothing), then a fixed interval re-checks for a revoked or
+  /// disabled key. Nothing here is a local entitlement decision: the server's
+  /// connectable-key predicate already owns the grace window (D-10).
+  void _startEntitlementWatch() {
+    _stopEntitlementWatch();
+    _entitlementTimer = ref.read(entitlementTimerProvider)(
+      ref.read(entitlementRecheckIntervalProvider),
+      () => unawaited(_recheckEntitlement("entitlement_periodic")),
+    );
+    unawaited(_recheckEntitlement("entitlement_initial"));
+  }
+
+  /// Cancels both entitlement timers; safe to call from any phase.
+  void _stopEntitlementWatch() {
+    _entitlementTimer?.cancel();
+    _entitlementTimer = null;
+    _expiryTimer?.cancel();
+    _expiryTimer = null;
+  }
+
+  /// One guarded entitlement observation while connected.
+  ///
+  /// A definite loss stops the tunnel; an unknown result fails OPEN (a flaky
+  /// network must never drop a working tunnel) and never emits a toast.
+  Future<void> _recheckEntitlement(String reason) async {
+    if (state.phase != ConnPhase.connected) return;
+    final generation = _generation;
+    final EntitlementStatus status;
+    try {
+      status = await ref.read(entitlementProbeProvider)();
+    } on Object {
+      // Fail open: an unexpected probe failure must never drop a live tunnel.
+      return;
+    }
+    if (generation != _generation || state.phase != ConnPhase.connected) {
+      return;
+    }
+    if (status.hasKey == false) {
+      await _disconnectLostEntitlement(reason);
+      return;
+    }
+    _scheduleExpiryRecheck(status.expiresAt);
+  }
+
+  /// Arms one check exactly at the server-reported expiry instant. When the
+  /// server still honours the key then (grace), the answer is `hasKey == true`
+  /// and the tunnel stays up.
+  void _scheduleExpiryRecheck(DateTime? expiresAt) {
+    if (expiresAt == null) return;
+    final delay = expiresAt.difference(DateTime.now());
+    // Past instants are covered by the periodic check; absurd far-future values
+    // (bad wire data) are ignored rather than armed for years.
+    if (delay.isNegative || delay > const Duration(days: 3650)) return;
+    _expiryTimer?.cancel();
+    _expiryTimer = ref.read(entitlementTimerProvider)(
+      delay,
+      () => unawaited(_recheckEntitlement("key_expired")),
+    );
+  }
+
+  /// Stops a tunnel whose entitlement is gone: real native stop before idle,
+  /// then the fixed «Нет активного ключа» toast. No auto-reconnect, because a
+  /// reconnect would only be rejected by /config.
+  Future<void> _disconnectLostEntitlement(String reason) async {
+    final generation = ++_generation;
+    _stopEntitlementWatch();
+    _transition(ConnPhase.disconnecting, reason: reason);
+    if (!await _awaitStop(generation)) return;
+    if (generation != _generation) return;
+    _transition(ConnPhase.idle, reason: "${reason}_cleanup");
+    ref.read(connectionToastProvider)(errorToastFor(ErrorCode.noActiveKey));
   }
 
   /// Real generate_204 probe through the live tunnel (D-02/D-03).
@@ -706,6 +800,11 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
       "to": to.name,
       "reason": reason,
     });
+    // The watchdog only exists while a tunnel is up; any other transition ends
+    // it (and prevents a late probe from touching an idle/error state).
+    if (to != ConnPhase.connected) {
+      _stopEntitlementWatch();
+    }
     // Build explicitly: freezed nullable copyWith cannot distinguish "clear"
     // from "unchanged", so every transition states the safe fields it carries.
     state = ConnectionState(

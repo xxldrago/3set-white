@@ -22,6 +22,8 @@ import "package:mobile/core/vpn/connection_notifier.dart"
         connectionTransitionLogProvider,
         reconnectDebounceTimerProvider;
 import "package:mobile/core/vpn/connection_state.dart";
+import "package:mobile/core/vpn/entitlement_monitor.dart"
+    show EntitlementStatus, entitlementProbeProvider;
 import "package:mobile/core/vpn/error_mapping.dart";
 import "package:mobile/core/vpn/vpn_bridge.dart";
 import "package:mobile/features/servers/providers.dart"
@@ -152,6 +154,7 @@ ProviderContainer buildContainer() {
       connectionToastProvider.overrideWithValue(toasts.add),
       connectionErrorLogProvider.overrideWithValue((_) {}),
       captiveProbeProvider.overrideWithValue(probe.call),
+      entitlementProbeProvider.overrideWithValue(() async => const EntitlementStatus.unknown()),
       reconnectDebounceTimerProvider.overrideWithValue((duration, callback) {
         // Long-lived real timer: the test inspects cancellation, never waits.
         final timer = Timer(const Duration(hours: 1), callback);

@@ -9,6 +9,8 @@ import "package:mobile/core/vpn/captive_portal_probe.dart"
 import "package:mobile/core/vpn/config_repository.dart";
 import "package:mobile/core/vpn/connection_notifier.dart";
 import "package:mobile/core/vpn/connection_state.dart";
+import "package:mobile/core/vpn/entitlement_monitor.dart"
+    show EntitlementStatus, entitlementProbeProvider;
 import "package:mobile/core/vpn/error_mapping.dart";
 import "package:mobile/core/vpn/restart_backoff.dart";
 import "package:mobile/core/vpn/vpn_bridge.dart";
@@ -229,6 +231,7 @@ void main() {
         connectionToastProvider.overrideWithValue(toasts.add),
         connectionErrorLogProvider.overrideWithValue((_) {}),
         captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
+        entitlementProbeProvider.overrideWithValue(() async => const EntitlementStatus.unknown()),
         connectionTransitionLogProvider.overrideWithValue(logs.add),
         restartBackoffProvider.overrideWithValue(backoff),
       ],
@@ -296,6 +299,7 @@ void main() {
         connectionToastProvider.overrideWithValue(toasts.add),
         connectionErrorLogProvider.overrideWithValue((_) {}),
         captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
+        entitlementProbeProvider.overrideWithValue(() async => const EntitlementStatus.unknown()),
         connectionTransitionLogProvider.overrideWithValue(logs.add),
         restartBackoffProvider.overrideWithValue(backoff),
       ],
@@ -359,6 +363,7 @@ void main() {
         connectionToastProvider.overrideWithValue(toasts.add),
         connectionErrorLogProvider.overrideWithValue((_) {}),
         captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
+        entitlementProbeProvider.overrideWithValue(() async => const EntitlementStatus.unknown()),
         connectionTransitionLogProvider.overrideWithValue(logs.add),
         restartBackoffProvider.overrideWithValue(backoff),
       ],
@@ -400,6 +405,7 @@ void main() {
         connectionToastProvider.overrideWithValue(toasts.add),
         connectionErrorLogProvider.overrideWithValue((_) {}),
         captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
+        entitlementProbeProvider.overrideWithValue(() async => const EntitlementStatus.unknown()),
         connectionTransitionLogProvider.overrideWithValue((_) {}),
         restartBackoffProvider.overrideWithValue(backoff),
       ],
@@ -444,6 +450,7 @@ void main() {
         connectionToastProvider.overrideWithValue((_) {}),
         connectionErrorLogProvider.overrideWithValue((_) {}),
         captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
+        entitlementProbeProvider.overrideWithValue(() async => const EntitlementStatus.unknown()),
         connectionTransitionLogProvider.overrideWithValue((_) {}),
         restartBackoffProvider.overrideWithValue(backoff),
       ],

@@ -5,12 +5,25 @@ import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { NONCE_BYTES, NONCE_PREFIX, NONCE_TTL_MS } from "@/lib/telegram-mobile-nonce";
+import { clientIp } from "@/lib/client-ip";
+import { consumeTelegramNonceAttempt } from "@/lib/telegram-mobile-rate-limit";
 
 export const dynamic = "force-dynamic";
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   const started = Date.now();
   try {
+    // Unauthenticated and row-creating: throttle per trusted client IP BEFORE
+    // the insert. Retry-After carries the server-computed window remainder.
+    const gate = await consumeTelegramNonceAttempt(clientIp(req));
+    if (!gate.allowed) {
+      logger.info({ route: "/api/mobile/auth/telegram/nonce", outcome: "rate_limited", durationMs: Date.now() - started });
+      return NextResponse.json(
+        { error: "rate_limited", retryAfterSec: gate.retryAfterSec },
+        { status: 429, headers: { "Retry-After": String(gate.retryAfterSec ?? 1) } },
+      );
+    }
+
     const nonce = `${NONCE_PREFIX}${randomBytes(NONCE_BYTES).toString("hex")}`;
 
     await prisma.telegramLinkToken.create({

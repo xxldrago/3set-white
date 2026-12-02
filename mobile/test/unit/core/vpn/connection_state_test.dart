@@ -9,6 +9,8 @@ import "package:mobile/core/vpn/captive_portal_probe.dart"
 import "package:mobile/core/vpn/config_repository.dart";
 import "package:mobile/core/vpn/connection_notifier.dart";
 import "package:mobile/core/vpn/connection_state.dart";
+import "package:mobile/core/vpn/entitlement_monitor.dart"
+    show EntitlementStatus, entitlementProbeProvider;
 import "package:mobile/core/vpn/error_mapping.dart";
 import "package:mobile/core/vpn/vpn_bridge.dart";
 import "package:mobile/features/servers/providers.dart"
@@ -115,6 +117,7 @@ void main() {
         connectionToastProvider.overrideWithValue((_) {}),
         connectionErrorLogProvider.overrideWithValue((_) {}),
         captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
+        entitlementProbeProvider.overrideWithValue(() async => const EntitlementStatus.unknown()),
       ],
     );
     addTearDown(container.dispose);
@@ -165,6 +168,7 @@ void main() {
         connectionToastProvider.overrideWithValue((_) {}),
         connectionErrorLogProvider.overrideWithValue((_) {}),
         captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
+        entitlementProbeProvider.overrideWithValue(() async => const EntitlementStatus.unknown()),
       ],
     );
     addTearDown(container.dispose);
@@ -207,6 +211,7 @@ void main() {
         connectionToastProvider.overrideWithValue((_) {}),
         connectionErrorLogProvider.overrideWithValue((_) {}),
         captiveProbeProvider.overrideWithValue(() async => CaptiveProbeResult.none),
+        entitlementProbeProvider.overrideWithValue(() async => const EntitlementStatus.unknown()),
       ],
     );
     addTearDown(container.dispose);

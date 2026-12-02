@@ -35,6 +35,10 @@
 		<string>tg</string>
 		<string>telegram</string>
 	</array>
+	<!-- Required by local_auth: iOS refuses to present the Face ID challenge
+	     without a purpose string, so the biometric resume gate cannot work. -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID защищает доступ к вашему аккаунту 3set VPN.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

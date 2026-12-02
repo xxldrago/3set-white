@@ -6,6 +6,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { issueTokenPair } from "@/lib/mobile-auth";
 import { logger } from "@/lib/logger";
+import { clientIp } from "@/lib/client-ip";
+import { consumeTelegramPollAttempt } from "@/lib/telegram-mobile-rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,17 @@ const pollSchema = z.object({
 export async function GET(req: NextRequest) {
   const started = Date.now();
   try {
+    // Unauthenticated lookup loop: throttle per trusted client IP. The budget
+    // admits a full 10-minute ~2 s poll flow twice; a flood gets 429.
+    const gate = await consumeTelegramPollAttempt(clientIp(req));
+    if (!gate.allowed) {
+      logger.info({ route: "/api/mobile/auth/telegram/poll", outcome: "rate_limited", durationMs: Date.now() - started });
+      return NextResponse.json(
+        { error: "rate_limited", retryAfterSec: gate.retryAfterSec },
+        { status: 429, headers: { "Retry-After": String(gate.retryAfterSec ?? 1) } },
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const parsed = pollSchema.safeParse({ nonce: searchParams.get("nonce") ?? "" });
     if (!parsed.success) {

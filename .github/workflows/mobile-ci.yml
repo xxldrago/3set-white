@@ -90,15 +90,15 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Provides cmdline-tools/sdkmanager and accepts the SDK licences so
-      # Gradle may fetch the platform it needs.
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       # Flutter 3.50.1 pins flutter.ndkVersion = 28.2.13676358 and Gradle
-      # resolves it even for a debug build. Bump this together with Flutter.
+      # resolves it even for a debug build. The runner image ships the SDK and
+      # accepted licences but keeps sdkmanager out of PATH, so call it directly.
+      # Bump the NDK version together with Flutter.
       - name: Install NDK required by flutter.ndkVersion
-        run: sdkmanager --install "ndk;28.2.13676358" > /dev/null
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f | sort | tail -1)
+          "$SDKMANAGER" --install "ndk;28.2.13676358" > /dev/null
 
       - name: Build debug APK
         run: flutter build apk --debug

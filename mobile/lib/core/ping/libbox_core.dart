@@ -1,38 +1,15 @@
+// Process-wide facade over the single long-lived libbox worker isolate.
+//
+// The native shim is opened, `libbox_setup` runs, and every
+// `libbox_check_config` / `libbox_start*` / `urltest` / `libbox_traffic` /
+// `libbox_stop` call is dispatched to one worker isolate (see
+// `libbox_worker.dart`). The platform isolate never touches FFI here, so a
+// cold Go start or a URLTest can never stall input or split native globals
+// across throw-away isolates.
 import "dart:async";
 import "dart:convert";
-import "dart:ffi" as ffi;
-import "dart:io";
-import "dart:isolate";
 
-import "package:ffi/ffi.dart";
-
-import "generated/libbox_bindings.dart";
-
-/// Platform socket-protection callback installed by the VPN bridge (WR-02).
-/// It is null outside an active tunnel; the fd is opaque and is never logged.
-bool Function(int)? _platformProtect;
-
-int _protectFromNative(int fd) {
-  final protect = _platformProtect;
-  if (protect == null) return 0;
-  try {
-    return protect(fd) ? 1 : 0;
-  } on Object {
-    return 0;
-  }
-}
-
-/// The C ABI pointer handed to the shim. Failing protection is reported as 0
-/// so sing-box fails the dial instead of routing it through our own tunnel.
-final ffi.Pointer<ffi.NativeFunction<ffi.Int32 Function(ffi.Int32)>>
-    _protectCallbackPointer =
-    ffi.Pointer.fromFunction<ffi.Int32 Function(ffi.Int32)>(
-      _protectFromNative,
-      0,
-    );
-
-/// Test-only view of the installed callback; no FFI and no platform call.
-int invokeProtectCallbackForTesting(int fd) => _protectFromNative(fd);
+import "libbox_worker.dart";
 
 /// Thrown when the native libbox shim cannot be loaded or used.
 class LibboxUnavailableException implements Exception {
@@ -138,218 +115,182 @@ abstract class LibboxTrafficBridge {
   Future<String> readTrafficJson();
 }
 
-/// Opens the shim from any isolate; the platform rules are identical.
-ffi.DynamicLibrary _openShimLibraryForWorker() {
-  if (Platform.isAndroid) {
-    return ffi.DynamicLibrary.open("libboxshim.so");
-  }
-  if (Platform.isIOS || Platform.isMacOS) {
-    return ffi.DynamicLibrary.process();
-  }
-  throw const LibboxUnavailableException("unsupported platform");
-}
-
-/// Validates and starts the Go core on a worker isolate.
-///
-/// `libbox_check_config` parses the whole config and `libbox_start*` brings up
-/// the Go runtime; both block for seconds and must never run on the Flutter
-/// platform thread (that stall is the 23-DEVICE-UAT «isn't responding» ANR).
-void _checkAndStartBlocking(String configJson, int? tunFd) {
-  final bindings = LibboxBindings(_openShimLibraryForWorker());
-  final configPtr = configJson.toNativeUtf8();
-  try {
-    final checkError = _takeWorkerString(
-      bindings,
-      bindings.libbox_check_config(configPtr.cast<ffi.Char>()),
-    );
-    if (checkError.isNotEmpty) {
-      throw const LibboxConfigException(
-        "sing-box rejected the tunnel configuration",
-      );
-    }
-    final startError = _takeWorkerString(
-      bindings,
-      tunFd == null
-          ? bindings.libbox_start(configPtr.cast<ffi.Char>())
-          : bindings.libbox_start_with_tun(tunFd, configPtr.cast<ffi.Char>()),
-    );
-    if (startError.isNotEmpty) {
-      throw const LibboxConfigException("sing-box tunnel failed to start");
-    }
-  } finally {
-    calloc.free(configPtr);
-  }
-}
-
-/// Stops the Go core on a worker isolate: the stop can block as well.
-void _stopBlocking() {
-  final bindings = LibboxBindings(_openShimLibraryForWorker());
-  bindings.libbox_stop();
-}
-
-String _takeWorkerString(
-  LibboxBindings bindings,
-  ffi.Pointer<ffi.Char> pointer,
-) {
-  if (pointer == ffi.nullptr) {
-    return "";
-  }
-  final value = pointer.cast<Utf8>().toDartString();
-  bindings.libbox_free_string(pointer);
-  return value;
-}
-
 /// Singleton wrapper around the C ABI of our own sing-box libbox shim.
 ///
 /// [urltest] triggers a real `CommandClient.URLTest(outboundTag)`; the shim
 /// captures the asynchronous `WriteGroups` result. No ICMP, no simulation,
 /// no RTT-from-return-value. Configuration and secrets are never logged.
+///
+/// All native work is delegated to one long-lived [LibboxWorker]; this class
+/// only maps its stable error codes to the caller-facing exceptions and keeps
+/// the process-wide singleton the rest of the app already depends on.
 class LibboxPingCore {
   LibboxPingCore._();
 
   /// Process-wide singleton.
   static final LibboxPingCore instance = LibboxPingCore._();
 
-  LibboxBindings? _bindings;
-  Future<void>? _initFuture;
+  LibboxWorker? _worker;
+  Future<LibboxWorker>? _spawning;
   bool _started = false;
+  bool _tunnelActive = false;
+  bool _protectArmed = false;
+  Future<bool> Function(int)? _protect;
   Future<void> _tail = Future<void>.value();
 
   /// Test-only traffic bridge: injects raw JSON without loading the shared
   /// library. Always `null` in production paths.
   LibboxTrafficBridge? trafficBridgeForTesting;
 
-  /// Whether [init] completed successfully.
-  bool get isAvailable => _bindings != null;
+  /// Whether the worker isolate completed `libbox_setup`.
+  bool get isAvailable => _worker != null;
 
-  /// Whether a no-TUN sing-box service is currently running.
+  /// Whether a sing-box service is currently running.
   bool get isStarted => _started;
 
   /// Installs the native → platform socket-protection callback (WR-02).
   ///
   /// The shim calls it from sing-box's dialer control hook so outbound sockets
   /// reach VpnService.protect() before our full TUN routes can capture them.
-  void installProtectHandler(bool Function(int) protect) {
-    _platformProtect = protect;
-    _registerProtectHandler();
+  void installProtectHandler(Future<bool> Function(int) protect) {
+    _protect = protect;
+    final worker = _worker;
+    if (worker == null) return;
+    worker.attachProtect(protect);
+    _armProtect(worker);
   }
 
-  void _registerProtectHandler() {
-    final bindings = _bindings;
-    if (bindings == null || _platformProtect == null) return;
-    bindings.libbox_register_protect_handler(
-      _protectCallbackPointer.cast<ffi.Void>(),
-    );
+  void _armProtect(LibboxWorker worker) {
+    if (_protectArmed) return;
+    _protectArmed = true;
+    // Registration is a native call; a failure only means the dial is not
+    // protected, which surfaces as a failed connection — never as a crash.
+    unawaited(worker.registerProtect().catchError((Object _) {}));
   }
 
-  /// Loads the native library and runs `libbox_setup` once.
-  ///
-  /// Repeated calls share the same future; a failed init can be retried.
-  Future<void> init() async {
-    final pending = _initFuture;
+  /// Spawns the worker once; concurrent callers share the same future.
+  Future<LibboxWorker> _ensureWorker() {
+    final worker = _worker;
+    if (worker != null) {
+      return Future<LibboxWorker>.value(worker);
+    }
+    final pending = _spawning;
     if (pending != null) {
       return pending;
     }
-    final completer = Completer<void>();
-    _initFuture = completer.future;
-    try {
-      await _performInit();
-      completer.complete();
-    } on Object catch (error, stack) {
-      // Never report availability after a failed setup (WR-07).
-      _bindings = null;
-      _initFuture = null;
-      completer.completeError(error, stack);
-    }
-    return completer.future;
+    final future = LibboxWorker.spawn(protect: _protect).then(
+      (LibboxWorker spawned) async {
+        _worker = spawned;
+        if (_protect != null) {
+          _armProtect(spawned);
+        }
+        return spawned;
+      },
+    ).whenComplete(() {
+      _spawning = null;
+    });
+    _spawning = future;
+    return future;
   }
 
-  Future<void> _performInit() async {
-    final bindings = LibboxBindings(_openLibrary());
-
-    final base = Directory.systemTemp.path;
-    final basePath = "$base/libbox".toNativeUtf8();
-    final workingPath = "$base/libbox/work".toNativeUtf8();
-    final tempPath = "$base/libbox/temp".toNativeUtf8();
+  /// Spawns the worker and runs `libbox_setup` once.
+  ///
+  /// Repeated calls share the same worker; a failed setup is retried by the
+  /// next call because the failed spawn is not cached.
+  Future<void> init() async {
     try {
-      final error = _takeString(
-        bindings.libbox_setup(
-          basePath.cast<ffi.Char>(),
-          workingPath.cast<ffi.Char>(),
-          tempPath.cast<ffi.Char>(),
-        ),
-        bindings,
+      await _ensureWorker();
+    } on LibboxWorkerException catch (error) {
+      _fail(error);
+    } on Object {
+      throw const LibboxUnavailableException(
+        "native libbox shim unavailable",
       );
-      if (error.isNotEmpty) {
-        throw const LibboxUnavailableException("libbox setup failed");
-      }
-      // Publish bindings only after setup succeeded (WR-07).
-      _bindings = bindings;
-    } finally {
-      calloc
-        ..free(basePath)
-        ..free(workingPath)
-        ..free(tempPath);
     }
   }
 
-  ffi.DynamicLibrary _openLibrary() {
-    try {
-      if (Platform.isAndroid) {
-        return ffi.DynamicLibrary.open("libboxshim.so");
+  /// Maps a stable worker code onto the caller-facing exception.
+  Never _fail(Object error) {    if (error is LibboxWorkerException) {
+      switch (error.code) {
+        case "config":
+          throw const LibboxConfigException(
+            "sing-box rejected the tunnel configuration",
+          );
+        case "start":
+          throw const LibboxConfigException("sing-box tunnel failed to start");
       }
-      if (Platform.isIOS || Platform.isMacOS) {
-        return ffi.DynamicLibrary.process();
-      }
-    } on Object catch (_) {
-      throw const LibboxUnavailableException("native libbox shim unavailable");
     }
-    throw const LibboxUnavailableException("unsupported platform");
+    throw const LibboxUnavailableException("native libbox shim unavailable");
   }
 
   /// Validates and starts the no-TUN sing-box service with [configJson].
   ///
   /// The configuration is never logged, returned or exposed on error.
-  Future<void> start(String configJson) => _serialized<void>(() async {
-    // Start shares the shim's single command client with urltest/stop.
-    if (_bindings == null) {
-      throw const LibboxUnavailableException("call init() first");
+  ///
+  /// While a TUN tunnel is active this refuses to start: the shim owns a single
+  /// process-wide sing-box service, so a no-TUN ping config would replace the
+  /// live tunnel and leave the OS TUN interface unread. Callers fall back to
+  /// the real TCP probe instead of breaking the connection.
+  Future<void> start(String configJson) {
+    if (_tunnelActive) {
+      return Future<void>.error(
+        const LibboxUnavailableException("tunnel is active"),
+      );
     }
-    // Parse + start the Go service off the platform thread (ANR guard).
-    await Isolate.run(() => _checkAndStartBlocking(configJson, null));
-    _started = true;
-  });
+    return _serialized<void>(() async {
+      try {
+        final worker = await _ensureWorker();
+        await worker.start(configJson);
+        _started = true;
+      } on LibboxWorkerException catch (error) {
+        _fail(error);
+      } on Object {
+        throw const LibboxUnavailableException(
+          "native libbox shim unavailable",
+        );
+      }
+    });
+  }
 
   /// Validates and starts the TUN sing-box service with the native-owned [fd].
   ///
   /// The fd is never stored in Dart state or logged; libbox dups it internally.
   /// Only a real OS TUN fd from the platform tunnel flow may be passed here —
   /// a non-TUN fd aborts the process natively and cannot be caught in Dart.
-  Future<void> startWithTun(int fd, String configJson) => _serialized<void>(
-    () async {
-      if (_bindings == null) {
-        throw const LibboxUnavailableException("call init() first");
-      }
-      // The protect hook is a native-global function pointer: arm it from this
-      // (platform) isolate before the worker can dial anything.
-      _registerProtectHandler();
-      // Config parsing + the TUN start block for seconds; run them on a worker
-      // isolate so the platform thread keeps pumping input (ANR guard).
-      await Isolate.run(() => _checkAndStartBlocking(configJson, fd));
-      _started = true;
-    },
-  );
+  Future<void> startWithTun(int fd, String configJson) =>
+      _serialized<void>(() async {
+        try {
+          final worker = await _ensureWorker();
+          final protect = _protect;
+          if (protect != null) {
+            worker.attachProtect(protect);
+            _armProtect(worker);
+          }
+          await worker.startTunnel(fd, configJson);
+          _started = true;
+          _tunnelActive = true;
+        } on LibboxWorkerException catch (error) {
+          _fail(error);
+        } on Object {
+          throw const LibboxUnavailableException(
+            "native libbox shim unavailable",
+          );
+        }
+      });
 
-  /// Stops the sing-box service and closes the command client.
+  /// Stops the sing-box service; the worker isolate stays alive.
   Future<void> stop() async {
-    final bindings = _bindings;
-    if (bindings == null) {
+    final worker = _worker;
+    if (worker == null) {
       return;
     }
     await _serialized<void>(() async {
-      // The Go stop blocks as well; keep it off the platform thread.
-      await Isolate.run(_stopBlocking);
-      _started = false;
+      try {
+        await worker.stop();
+      } finally {
+        _started = false;
+        _tunnelActive = false;
+      }
     });
   }
 
@@ -360,42 +301,37 @@ class LibboxPingCore {
     String tag, {
     Duration timeout = const Duration(seconds: 2),
   }) {
-    final bindings = _bindings;
-    if (bindings == null || !_started) {
+    final worker = _worker;
+    if (worker == null || !_started) {
       return Future<LibboxUrltestResult>.error(
         const LibboxUnavailableException("libbox is not started"),
       );
     }
     return _serialized<LibboxUrltestResult>(() async {
-      final tagPtr = tag.toNativeUtf8();
+      final String raw;
       try {
-        final code = bindings.urltest(
-          tagPtr.cast<ffi.Char>(),
-          timeout.inMilliseconds,
-        );
-        if (code < 0) {
-          throw const LibboxUnavailableException("urltest trigger failed");
-        }
-        final raw = _takeString(
-          bindings.urltest_take(tagPtr.cast<ffi.Char>()),
-          bindings,
-        );
-        if (raw.isEmpty) {
-          return const LibboxUrltestResult(online: false, rttMs: 0);
-        }
-        final decoded = jsonDecode(raw);
-        if (decoded is! Map<String, dynamic>) {
-          return const LibboxUrltestResult(online: false, rttMs: 0);
-        }
-        final online = decoded["online"] == true;
-        final value = decoded["rttMs"];
-        return LibboxUrltestResult(
-          online: online,
-          rttMs: online && value is int ? value : 0,
-        );
-      } finally {
-        calloc.free(tagPtr);
+        raw = await worker.urltest(tag, timeout: timeout);
+      } on LibboxWorkerException {
+        throw const LibboxUnavailableException("urltest trigger failed");
       }
+      if (raw.isEmpty) {
+        return const LibboxUrltestResult(online: false, rttMs: 0);
+      }
+      final Object? decoded;
+      try {
+        decoded = jsonDecode(raw);
+      } on Object {
+        return const LibboxUrltestResult(online: false, rttMs: 0);
+      }
+      if (decoded is! Map<String, dynamic>) {
+        return const LibboxUrltestResult(online: false, rttMs: 0);
+      }
+      final online = decoded["online"] == true;
+      final value = decoded["rttMs"];
+      return LibboxUrltestResult(
+        online: online,
+        rttMs: online && value is int ? value : 0,
+      );
     });
   }
 
@@ -403,9 +339,9 @@ class LibboxPingCore {
   ///
   /// A missing/unavailable counter yields zeros rather than fabricated bytes.
   Future<TrafficSnapshot> traffic() {
-    final bindings = _bindings;
     final bridge = trafficBridgeForTesting;
-    if (bindings == null && bridge == null) {
+    final worker = _worker;
+    if (bridge == null && worker == null) {
       return Future<TrafficSnapshot>.error(
         const LibboxUnavailableException("call init() first"),
       );
@@ -413,17 +349,20 @@ class LibboxPingCore {
     return _serialized<TrafficSnapshot>(() async {
       final raw = bridge != null
           ? await bridge.readTrafficJson()
-          : _takeString(bindings!.libbox_traffic(), bindings);
+          : await worker!.traffic();
       return decodeTrafficSnapshot(raw);
     });
   }
 
-  /// Stops the service and releases native references.
+  /// Stops the service and tears the worker isolate down.
   Future<void> dispose() async {
-    await stop();
-    _bindings = null;
-    _initFuture = null;
+    final worker = _worker;
+    _worker = null;
+    _started = false;
+    _tunnelActive = false;
+    _protectArmed = false;
     trafficBridgeForTesting = null;
+    worker?.dispose();
   }
 
   Future<T> _serialized<T>(Future<T> Function() body) {
@@ -437,19 +376,5 @@ class LibboxPingCore {
         completer.complete();
       }
     });
-  }
-
-  String _takeString(
-    ffi.Pointer<ffi.Char> pointer, [
-    LibboxBindings? bindings,
-  ]) {
-    if (pointer == ffi.nullptr) {
-      return "";
-    }
-    final value = pointer.cast<Utf8>().toDartString();
-    // Use the bindings that produced the string: during init `_bindings` is
-    // intentionally still null until setup succeeds (WR-07).
-    (bindings ?? _bindings)!.libbox_free_string(pointer);
-    return value;
   }
 }

@@ -30,13 +30,13 @@ extern const char *_GoStringPtr(_GoString_ s);
 // by Dart (dart:ffi Pointer.fromFunction) and is called by sing-box's dialer
 // control hook for each outbound socket, before it can be captured by our own
 // full IPv4/IPv6 TUN routes (WR-02). The fd is opaque and never logged.
-typedef int32_t (*protect_handler_fn)(int32_t);
+typedef void (*protect_handler_fn)(int32_t);
 static protect_handler_fn goProtectHandler = NULL;
 static void registerProtectHandler(void *handler) {
 	goProtectHandler = (protect_handler_fn)handler;
 }
-static int32_t invokeProtectHandler(int32_t fd) {
-	return goProtectHandler == NULL ? 0 : goProtectHandler(fd);
+static void invokeProtectHandler(int32_t fd) {
+	if (goProtectHandler != NULL) goProtectHandler(fd);
 }
 
 #line 1 "cgo-generated-wrapper"
@@ -101,6 +101,8 @@ typedef struct { void *data; GoInt len; GoInt cap; } GoSlice;
 extern "C" {
 #endif
 
+extern void libbox_protect_complete(int32_t fd, int32_t ok);
+extern void libbox_set_network_interfaces(char* payload);
 extern void libbox_register_protect_handler(void* handler);
 extern char* libbox_setup(char* basePath, char* workingPath, char* tempPath);
 extern char* libbox_check_config(char* configJSON);

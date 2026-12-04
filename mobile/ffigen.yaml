@@ -1,0 +1,17 @@
+# ffigen config for the own minimal C-shared sing-box libbox shim.
+name: LibboxBindings
+description: dart:ffi bindings for our own minimal C-shared sing-box v1.14.4 libbox shim.
+output: lib/core/ping/generated/libbox_bindings.dart
+headers:
+  entry-points:
+    - native/libbox_shim/libbox_shim.h
+preamble: |
+  // dart:ffi bindings for our own minimal C-shared sing-box v1.14.4 libbox shim.
+  // Generated from the committed C ABI contract at
+  // mobile/native/libbox_shim/libbox_shim.h (emitted by native/.../build.sh).
+
+functions:
+  include:
+    - 'libbox_.*'
+    - 'urltest.*'
+  exclude: []

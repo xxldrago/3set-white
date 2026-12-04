@@ -173,6 +173,40 @@ class ThreeSetVpnService : VpnService() {
 
         /** Protects a native outbound socket through the live tunnel service. */
         fun protectFd(fd: Int): Boolean = active?.protectSocket(fd) == true
+
+        /** Real interface list (name/index/mtu/addresses) for sing-box routing. */
+        fun networkInterfacesJson(): String {
+            val result = org.json.JSONArray()
+            val enumeration = try {
+                java.net.NetworkInterface.getNetworkInterfaces() ?: return "[]"
+            } catch (_: Exception) { return "[]" }
+            while (enumeration.hasMoreElements()) {
+                val ni = enumeration.nextElement()
+                val name = ni.name ?: continue
+                if (name.startsWith("tun") || name.startsWith("utun")) continue
+                val isUp = try { ni.isUp } catch (_: Exception) { false }
+                if (!isUp) continue
+                val obj = org.json.JSONObject()
+                obj.put("name", name)
+                obj.put("index", ni.index)
+                obj.put("mtu", try { ni.mtu } catch (_: Exception) { 1500 })
+                val loopback = try { ni.isLoopback } catch (_: Exception) { false }
+                obj.put("loopback", loopback)
+                obj.put("flags", (if (isUp) 0x1 else 0) or (if (loopback) 0x8 else 0) or 0x1000)
+                val addresses = org.json.JSONArray()
+                val interfaceAddresses = try { ni.interfaceAddresses } catch (_: Exception) { emptyList() }
+                for (addr in interfaceAddresses) {
+                    val inet = try { addr.address } catch (_: Exception) { null } ?: continue
+                    if (inet.isLinkLocalAddress || inet.isLoopbackAddress) continue
+                    val ip = inet.hostAddress?.substringBefore('%') ?: continue
+                    val prefix = try { addr.networkPrefixLength } catch (_: Exception) { if (inet.address.size == 4) 32 else 128 }
+                    addresses.put("$ip/$prefix")
+                }
+                obj.put("addresses", addresses)
+                result.put(obj)
+            }
+            return result.toString()
+        }
     }
 }
 
@@ -223,6 +257,7 @@ object VpnMethodChannel {
             "start" -> start(result)
             "stop" -> stop(result)
             "protect" -> protect(call, result)
+            "networkInterfaces" -> result.success(ThreeSetVpnService.networkInterfacesJson())
             "requestIgnoreBatteryOptimizations" -> requestIgnoreBatteryOptimizations(result)
             else -> result.notImplemented()
         }

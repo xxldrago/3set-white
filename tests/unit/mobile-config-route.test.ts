@@ -212,8 +212,8 @@ describe('complete TUN config + minimal metadata (D-01 / D-08)', () => {
     // the paid outbound, ipv4_only strategy, no legacy `address` key.
     expect(config.dns).toEqual({
       servers: [
-        { type: 'udp', tag: 'cf-v4-1', server: '1.1.1.1', server_port: 53, detour: tagOf(VLESS) },
-        { type: 'udp', tag: 'cf-v4-2', server: '1.0.0.1', server_port: 53, detour: tagOf(VLESS) },
+        { type: 'tcp', tag: 'cf-v4-1', server: '1.1.1.1', server_port: 53, detour: tagOf(VLESS) },
+        { type: 'tcp', tag: 'cf-v4-2', server: '1.0.0.1', server_port: 53, detour: tagOf(VLESS) },
       ],
       strategy: 'ipv4_only',
       final: 'cf-v4-1',
@@ -375,8 +375,8 @@ describe('pure builder vectors (D-08 / never-throw)', () => {
     const tag = tagOf(VLESS);
 
     expect(config.dns.servers).toEqual([
-      { type: 'udp', tag: 'cf-v4-1', server: '1.1.1.1', server_port: 53, detour: tag },
-      { type: 'udp', tag: 'cf-v4-2', server: '1.0.0.1', server_port: 53, detour: tag },
+      { type: 'tcp', tag: 'cf-v4-1', server: '1.1.1.1', server_port: 53, detour: tag },
+      { type: 'tcp', tag: 'cf-v4-2', server: '1.0.0.1', server_port: 53, detour: tag },
     ]);
     expect(config.dns.strategy).toBe('ipv4_only');
     expect(config.dns.final).toBe('cf-v4-1');

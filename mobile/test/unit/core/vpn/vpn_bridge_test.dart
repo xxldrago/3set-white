@@ -64,10 +64,10 @@ class FakeVpnChannel implements VpnChannel {
 /// Core fake that opts into the platform socket-protection capability.
 class FakeProtectCore extends FakeVpnCore implements VpnProtectCapable {
   /// Callback installed by the bridge, if any.
-  bool Function(int)? installed;
+  Future<bool> Function(int)? installed;
 
   @override
-  void attachProtect(bool Function(int) protect) => installed = protect;
+  void attachProtect(Future<bool> Function(int) protect) => installed = protect;
 }
 
 /// Fake libbox core that records the fd handoff and stop ordering.
@@ -290,7 +290,7 @@ void main() {
     );
 
     expect(protectCore.installed, isNotNull);
-    expect(protectCore.installed!(fd), isTrue);
+    expect(await protectCore.installed!(fd), isTrue);
     await Future<void>.delayed(Duration.zero);
     expect(protectChannel.invoked, contains("protect"));
     expect(describeLogs(), isNot(contains("$fd")));

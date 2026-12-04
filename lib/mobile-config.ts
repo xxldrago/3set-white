@@ -115,22 +115,24 @@ export function buildMobileConfig(server: unknown): MobileConfig {
 
   return {
     log: { level: "error" },
-    // D-01: IPv4-only Cloudflare resolvers. A new-format UDP server dials
-    // DIRECT unless detoured, so both are detoured through the paid server —
-    // an `outbounds` tag for regular servers, the WireGuard endpoint tag for
-    // the white-list pool (both resolve; see 23-SECURITY-FIX.md). The server
-    // holds the whole DNS shape; the client assembles nothing (phase 20 D-01).
+    // D-01: IPv4-only Cloudflare resolvers. DNS uses TCP (port 53), not UDP:
+    // the whitelist pool's VLESS/Reality links use the gRPC transport, which
+    // carries TCP only — a UDP DNS server detoured through them never gets a
+    // reply, so every lookup inside the tunnel fails. TCP DNS travels the same
+    // paid detour and works for both regular outbounds and the WireGuard
+    // endpoint. The server holds the whole DNS shape; the client assembles
+    // nothing (phase 20 D-01).
     dns: {
       servers: [
         {
-          type: "udp",
+          type: "tcp",
           tag: "cf-v4-1",
           server: "1.1.1.1",
           server_port: 53,
           detour: dnsDetour,
         },
         {
-          type: "udp",
+          type: "tcp",
           tag: "cf-v4-2",
           server: "1.0.0.1",
           server_port: 53,

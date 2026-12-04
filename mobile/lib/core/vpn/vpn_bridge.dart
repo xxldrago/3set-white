@@ -1,4 +1,8 @@
 import "dart:async";
+import "dart:ffi" as ffi;
+import "dart:io";
+
+import "package:ffi/ffi.dart";
 
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
@@ -58,7 +62,7 @@ abstract interface class VpnCore {
 /// unit-test fakes need no platform surface.
 abstract interface class VpnProtectCapable {
   /// Installs [protect] as the native → platform protection callback.
-  void attachProtect(bool Function(int) protect);
+  void attachProtect(Future<bool> Function(int) protect);
 }
 
 /// Adapts the serialized 20-02 singleton to [VpnCore].
@@ -68,10 +72,10 @@ class LibboxVpnCore implements VpnCore, VpnProtectCapable {
       : _core = core ?? LibboxPingCore.instance;
 
   final LibboxPingCore _core;
-  bool Function(int)? _protect;
+  Future<bool> Function(int)? _protect;
 
   @override
-  void attachProtect(bool Function(int) protect) => _protect = protect;
+  void attachProtect(Future<bool> Function(int) protect) => _protect = protect;
 
   @override
   Future<void> startWithTun(int fd, String configJson) async {
@@ -79,6 +83,7 @@ class LibboxVpnCore implements VpnCore, VpnProtectCapable {
     if (protect != null) _core.installProtectHandler(protect);
     await _core.startWithTun(fd, configJson);
   }
+
 
   @override
   Future<void> stop() => _core.stop();
@@ -208,6 +213,9 @@ class MethodChannelVpnBridge implements VpnBridge {
       }
       // The fd is consumed immediately and never persisted or logged.
       final fd = response["fd"]! as int;
+      // Bridge real interface state (Kotlin NetworkInterface) into sing-box so
+      // it can pick a default uplink; Android blocks Go from reading it.
+      await _pushNetworkInterfaces();
       await _core.startWithTun(fd, configJson);
       _log("start", <String, Object?>{"result": "tunnel_up"});
     } on PlatformException catch (error) {
@@ -258,17 +266,39 @@ class MethodChannelVpnBridge implements VpnBridge {
   /// reply is asynchronous, so the immediate return acknowledges the handoff
   /// while the real `protect(fd)` call is dispatched to the live VpnService;
   /// a failed reply is surfaced only as a safe structured log (no fd logged).
-  bool _protectSocket(int fd) {
-    unawaited(
-      protect(fd).then<void>((bool ok) {
-        if (!ok) {
-          _log("protect", <String, Object?>{"result": "failed"});
-        }
-      }, onError: (Object _) {
+  Future<bool> _protectSocket(int fd) async {
+    try {
+      final ok = await protect(fd);
+      if (!ok) {
         _log("protect", <String, Object?>{"result": "failed"});
-      }),
-    );
-    return true;
+      }
+      return ok;
+    } on Object {
+      _log("protect", <String, Object?>{"result": "failed"});
+      return false;
+    }
+  }
+
+
+  /// Pulls Kotlin `NetworkInterface` data and pushes it to the shim. No secrets.
+  Future<void> _pushNetworkInterfaces() async {
+    if (!Platform.isAndroid) return;
+    try {
+      final raw = await _channel.invoke("networkInterfaces");
+      if (raw is! String) return;
+      final lib = ffi.DynamicLibrary.open("libboxshim.so");
+      final setNetworkInterfaces = lib.lookupFunction<
+          ffi.Void Function(ffi.Pointer<ffi.Char>),
+          void Function(ffi.Pointer<ffi.Char>)>("libbox_set_network_interfaces");
+      final pointer = raw.toNativeUtf8();
+      try {
+        setNetworkInterfaces(pointer.cast<ffi.Char>());
+      } finally {
+        malloc.free(pointer);
+      }
+    } on Object {
+      // Interface bridging is best-effort; sing-box still gets `hijack` + protect.
+    }
   }
 
   @override

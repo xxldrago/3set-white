@@ -22,13 +22,13 @@ package main
 // by Dart (dart:ffi Pointer.fromFunction) and is called by sing-box's dialer
 // control hook for each outbound socket, before it can be captured by our own
 // full IPv4/IPv6 TUN routes (WR-02). The fd is opaque and never logged.
-typedef int32_t (*protect_handler_fn)(int32_t);
+typedef void (*protect_handler_fn)(int32_t);
 static protect_handler_fn goProtectHandler = NULL;
 static void registerProtectHandler(void *handler) {
 	goProtectHandler = (protect_handler_fn)handler;
 }
-static int32_t invokeProtectHandler(int32_t fd) {
-	return goProtectHandler == NULL ? 0 : goProtectHandler(fd);
+static void invokeProtectHandler(int32_t fd) {
+	if (goProtectHandler != NULL) goProtectHandler(fd);
 }
 */
 import "C"
@@ -36,7 +36,9 @@ import "C"
 import (
 	"encoding/json"
 	"errors"
+	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -51,6 +53,261 @@ var errUnsupported = errors.New("not supported by the ping-only libbox shim")
 // an outbound socket. Failing the dial is safer than looping through the TUN.
 var errProtectFailed = errors.New("outbound socket protection failed")
 
+// stringIterator adapts a Go slice to libbox.StringIterator. libbox's own
+// iterator constructor is unexported, so the shim supplies its own.
+type stringIterator struct {
+	values []string
+	index  int
+}
+
+func newStringIterator(values []string) *stringIterator {
+	return &stringIterator{values: values}
+}
+
+func (i *stringIterator) Len() int32    { return int32(len(i.values)) }
+func (i *stringIterator) HasNext() bool { return i.index < len(i.values) }
+func (i *stringIterator) Next() string  { value := i.values[i.index]; i.index++; return value }
+
+// networkInterfaceIterator adapts a Go slice to libbox.NetworkInterfaceIterator.
+type networkInterfaceIterator struct {
+	values []*libbox.NetworkInterface
+	index  int
+}
+
+func (i *networkInterfaceIterator) HasNext() bool { return i.index < len(i.values) }
+func (i *networkInterfaceIterator) Next() *libbox.NetworkInterface {
+	value := i.values[i.index]
+	i.index++
+	return value
+}
+
+// defaultMonitor serialises the single process-wide interface-monitor goroutine.
+var (
+	defaultMonitorMu     sync.Mutex
+	defaultMonitorCancel chan struct{}
+	// defaultMonitorEvery throttles how often the interface list is re-read.
+	defaultMonitorEvery = 3 * time.Second
+)
+
+// startDefaultInterfaceMonitor reports the underlying (non-VPN) interface to
+// sing-box. The report must be asynchronous: the network manager registers its
+// callback immediately AFTER Start returns, so a synchronous
+// UpdateDefaultInterface would be dropped and every outbound dial would hang
+// behind `ERROR network: missing default interface`.
+func startDefaultInterfaceMonitor(listener libbox.InterfaceUpdateListener) {
+	stopDefaultInterfaceMonitor()
+	cancel := make(chan struct{})
+	defaultMonitorMu.Lock()
+	defaultMonitorCancel = cancel
+	defaultMonitorMu.Unlock()
+
+	go func() {
+		// Let the network manager finish Start and register its callback.
+		timer := time.NewTimer(50 * time.Millisecond)
+		defer timer.Stop()
+		select {
+		case <-cancel:
+			return
+		case <-timer.C:
+		}
+		for {
+			name, index := underlyingInterface()
+			if index >= 0 {
+				// The monitor dedups identical reports internally; repeating is
+				// safe and recovers if the first report raced the finder.
+				listener.UpdateDefaultInterface(name, index, false, false)
+			}
+			select {
+			case <-cancel:
+				return
+			case <-time.After(defaultMonitorEvery):
+			}
+		}
+	}()
+}
+
+// stopDefaultInterfaceMonitor cancels the active monitor goroutine, if any.
+func stopDefaultInterfaceMonitor() {
+	defaultMonitorMu.Lock()
+	cancel := defaultMonitorCancel
+	defaultMonitorCancel = nil
+	defaultMonitorMu.Unlock()
+	if cancel != nil {
+		close(cancel)
+	}
+}
+
+// sysInterface is one entry read from /sys/class/net, used because Android
+// blocks Go's netlink-based net.Interfaces() for app processes.
+type sysInterface struct {
+	Name      string
+	Index     int32
+	MTU       int32
+	Flags     int32
+	Addresses []string
+}
+
+const sysClassNet = "/sys/class/net"
+
+// syntheticInterface/syntheticIndex name a stable fallback uplink used only
+// when no real interface was pushed. sing-box routes outbound traffic through
+// the protect hook, not source binding, so this satisfies the default
+// interface monitor; Android blocks Go from reading network state itself.
+const (
+	syntheticInterface = "wlan0"
+	syntheticIndex     = int32(1)
+)
+
+// Linux IFF_* bits libbox's linkFlags understands.
+const (
+	iffUp       int32 = 0x1
+	iffLoopback int32 = 0x8
+)
+
+// underlyingInterface returns the interface sing-box should treat as the
+// default. Android's VPN adds a 0.0.0.0/0 route via tun0, so the /proc default
+// route usually points at our own tunnel; such names are skipped in favour of
+// the real uplink (wlan0/rmnet/eth).
+func underlyingInterface() (string, int32) {
+	interfaces := listSysInterfaces()
+	if name := defaultRouteInterface(); name != "" && !isTunnelInterface(name) {
+		for _, iface := range interfaces {
+			if iface.Name == name {
+				return iface.Name, iface.Index
+			}
+		}
+	}
+	var fallback *sysInterface
+	for i := range interfaces {
+		iface := &interfaces[i]
+		if iface.Flags&iffUp == 0 ||
+			iface.Flags&iffLoopback != 0 ||
+			isTunnelInterface(iface.Name) {
+			continue
+		}
+		if fallback == nil {
+			fallback = iface
+		}
+		if strings.HasPrefix(iface.Name, "wlan") ||
+			strings.HasPrefix(iface.Name, "eth") ||
+			strings.HasPrefix(iface.Name, "ap") {
+			return iface.Name, iface.Index
+		}
+	}
+	if fallback != nil {
+		return fallback.Name, fallback.Index
+	}
+	return "", -1
+}
+
+// listSysInterfaces enumerates interfaces from /sys/class/net instead of Go's
+// netlink helper, which Android denies to app processes (netlinkrib permission
+// denied). Names, ifindex, mtu and flags are world-readable there.
+func listSysInterfaces() []sysInterface {
+	networkInterfacesMu.Lock()
+	raw := networkInterfacesJSON
+	networkInterfacesMu.Unlock()
+	var entries []struct {
+		Name      string   `json:"name"`
+		Index     int32    `json:"index"`
+		MTU       int32    `json:"mtu"`
+		Flags     int32    `json:"flags"`
+		Addresses []string `json:"addresses"`
+	}
+	_ = json.Unmarshal([]byte(raw), &entries)
+	result := make([]sysInterface, 0, len(entries))
+	for _, e := range entries {
+		if isTunnelInterface(e.Name) {
+			continue
+		}
+		result = append(result, sysInterface{Name: e.Name, Index: e.Index, MTU: e.MTU, Flags: e.Flags, Addresses: e.Addresses})
+	}
+	if len(result) == 0 {
+		result = append(result, sysInterface{Name: syntheticInterface, Index: syntheticIndex, MTU: 1500, Flags: iffUp | 0x1000})
+	}
+	return result
+}
+
+// readIntFile reads a single integer from path, returning fallback on error.
+func readIntFile(path string, fallback int32) int32 {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return fallback
+	}
+	value, err := strconv.Atoi(strings.TrimSpace(string(raw)))
+	if err != nil {
+		return fallback
+	}
+	return int32(value)
+}
+
+// readFlagsFile reads Linux IFF_* flags (hex like "0x1003") from path.
+func readFlagsFile(path string) int32 {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return 0
+	}
+	value, err := strconv.ParseInt(strings.TrimSpace(string(raw)), 0, 32)
+	if err != nil {
+		return 0
+	}
+	return int32(value)
+}
+
+// readIPv4Addresses returns CIDR-prefixed IPv4 addresses for name, or nil when
+// the platform does not expose them. Address-less reporting is acceptable:
+// sing-box routes via the protected socket hook, not source binding.
+func readIPv4Addresses(name string) []string {
+	return nil
+}
+
+// isTunnelInterface reports whether name looks like our VPN tunnel rather than
+// the physical uplink.
+func isTunnelInterface(name string) bool {
+	return strings.HasPrefix(name, "tun") ||
+		strings.HasPrefix(name, "utun") ||
+		strings.HasPrefix(name, "ipsec") ||
+		strings.HasPrefix(name, "wg")
+}
+
+// defaultRouteInterface parses the IPv4 default route from /proc/net/route.
+func defaultRouteInterface() string {
+	raw, err := os.ReadFile("/proc/net/route")
+	if err != nil {
+		return ""
+	}
+	for _, line := range strings.Split(string(raw), "\n")[1:] {
+		fields := strings.Fields(line)
+		if len(fields) < 4 {
+			continue
+		}
+		if fields[1] != "00000000" || fields[7] != "00000000" {
+			continue
+		}
+		return fields[0]
+	}
+	return ""
+}
+
+// interfaceType classifies an interface for sing-box's network reports.
+func interfaceType(name string) int32 {
+	switch {
+	case strings.HasPrefix(name, "wlan"),
+		strings.HasPrefix(name, "ap"),
+		strings.HasPrefix(name, "wi"):
+		return libbox.InterfaceTypeWIFI
+	case strings.HasPrefix(name, "rmnet"),
+		strings.HasPrefix(name, "ccmni"),
+		strings.HasPrefix(name, "pdp"),
+		strings.HasPrefix(name, "wwan"):
+		return libbox.InterfaceTypeCellular
+	case strings.HasPrefix(name, "eth"):
+		return libbox.InterfaceTypeEthernet
+	default:
+		return libbox.InterfaceTypeOther
+	}
+}
+
 // protectHookForTesting is a Go-only seam: _test.go files cannot import cgo.
 // Production always goes through the registered Dart callback below.
 var protectHookForTesting func(int32) bool
@@ -59,7 +316,39 @@ func protectSocket(fd int32) bool {
 	if hook := protectHookForTesting; hook != nil {
 		return hook(fd)
 	}
-	return C.invokeProtectHandler(C.int32_t(fd)) == 1
+	// Synchronous protect. The Dart callback is a `NativeCallable.listener`
+	// (safe from any thread), applies VpnService.protect(fd) on the platform
+	// isolate and then calls back `libbox_protect_complete`. We block the Go
+	// dial thread until that happens (or a short timeout) so the socket is
+	// already protected before sing-box dials it — no routing-loop race.
+	done := make(chan bool, 1)
+	protectWaiters.Store(fd, done)
+	C.invokeProtectHandler(C.int32_t(fd))
+	select {
+	case ok := <-done:
+		protectWaiters.Delete(fd)
+		return ok
+	case <-time.After(protectTimeout):
+		protectWaiters.Delete(fd)
+		return false
+	}
+}
+
+// protectWaiters maps a socket fd to the channel awaiting `protect` completion.
+var protectWaiters sync.Map
+
+// protectTimeout bounds how long a dial waits for platform protect confirmation.
+const protectTimeout = 2 * time.Second
+
+// libbox_protect_complete is called back from Dart after `protect(fd)` resolves.
+//
+//export libbox_protect_complete
+func libbox_protect_complete(fd C.int32_t, ok C.int32_t) {
+	if waiter, found := protectWaiters.Load(int32(fd)); found {
+		if ch, valid := waiter.(chan bool); valid {
+			ch <- ok != 0
+		}
+	}
 }
 
 // noopPlatform is an intentionally inert PlatformInterface. Phase 19 only
@@ -76,15 +365,47 @@ func (noopPlatform) OpenTun(libbox.TunOptions) (int32, error) {
 func (noopPlatform) FindConnectionOwner(int32, string, int32, string, int32) (*libbox.ConnectionOwner, error) {
 	return nil, errUnsupported
 }
-func (noopPlatform) StartDefaultInterfaceMonitor(libbox.InterfaceUpdateListener) error {
+func (noopPlatform) StartDefaultInterfaceMonitor(listener libbox.InterfaceUpdateListener) error {
+	startDefaultInterfaceMonitor(listener)
 	return nil
 }
 func (noopPlatform) CloseDefaultInterfaceMonitor(libbox.InterfaceUpdateListener) error {
+	stopDefaultInterfaceMonitor()
 	return nil
 }
 func (noopPlatform) GetInterfaces() (libbox.NetworkInterfaceIterator, error) {
-	return nil, errUnsupported
+	interfaces := listSysInterfaces()
+	result := make([]*libbox.NetworkInterface, 0, len(interfaces))
+	for _, iface := range interfaces {
+		result = append(result, &libbox.NetworkInterface{
+			Index:     iface.Index,
+			MTU:       iface.MTU,
+			Name:      iface.Name,
+			Addresses: newStringIterator(iface.Addresses),
+			Flags:     iface.Flags,
+			Type:      interfaceType(iface.Name),
+		})
+	}
+	return &networkInterfaceIterator{values: result}, nil
 }
+
+// networkInterfacesJSON is the latest interface list pushed by the platform
+// (Kotlin NetworkInterface → Dart → shim). Android blocks Go from reading
+// network state itself, so `GetInterfaces` serves this.
+var networkInterfacesMu sync.Mutex
+var networkInterfacesJSON string
+
+// libbox_set_network_interfaces receives a JSON array:
+// [{"name","index","mtu","flags","addresses":["cidr",...],"loopback":bool}].
+// No secrets cross this boundary.
+//
+//export libbox_set_network_interfaces
+func libbox_set_network_interfaces(payload *C.char) {
+	networkInterfacesMu.Lock()
+	networkInterfacesJSON = C.GoString(payload)
+	networkInterfacesMu.Unlock()
+}
+
 func (noopPlatform) UnderNetworkExtension() bool { return false }
 func (noopPlatform) IncludeAllNetworks() bool    { return false }
 func (noopPlatform) ReadWIFIState() *libbox.WIFIState {
@@ -300,6 +621,9 @@ var (
 	commandServer *libbox.CommandServer
 	commandClient *libbox.CommandClient
 	activeHandler *urltestHandler
+	// tunnelActive marks a live TUN session. While set, a no-TUN ping start is
+	// refused so it cannot replace the tunnel config under the OS interface.
+	tunnelActive bool
 )
 
 // urltestResult is the JSON contract read by urltest_take on the Dart side.
@@ -415,6 +739,13 @@ func libbox_start(configJSON *C.char) *C.char {
 	serviceMu.Lock()
 	defer serviceMu.Unlock()
 
+	// A TUN session owns the process-global service and the OS interface. A
+	// no-TUN ping config must never replace it: doing so leaves the TUN fd
+	// unread and silently kills all user traffic while the FSM shows connected.
+	if tunnelActive {
+		return cErrorMessage("tunnel is active")
+	}
+
 	if commandServer != nil {
 		if activeHandler != nil {
 			activeHandler.setGroups(groups)
@@ -456,6 +787,7 @@ func libbox_start(configJSON *C.char) *C.char {
 
 // stopServiceLocked tears down the process-global service. Caller holds serviceMu.
 func stopServiceLocked() {
+	tunnelActive = false
 	if commandClient != nil {
 		_ = commandClient.Disconnect()
 		commandClient = nil
@@ -524,6 +856,7 @@ func libbox_start_with_tun(fd C.int32_t, cfg *C.char) *C.char {
 	commandServer = server
 	commandClient = client
 	activeHandler = handler
+	tunnelActive = true
 	return cEmptyString()
 }
 

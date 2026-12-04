@@ -280,13 +280,19 @@ class MethodChannelVpnBridge implements VpnBridge {
   }
 
 
-  /// Pulls Kotlin `NetworkInterface` data and pushes it to the shim. No secrets.
+  /// Pulls platform `NetworkInterface` data and pushes it to the shim. No
+  /// secrets. Android uses `libboxshim.so`; iOS uses `DynamicLibrary.process()`
+  /// (the shim is already loaded in-process) with a `networkInterfaces` channel.
   Future<void> _pushNetworkInterfaces() async {
-    if (!Platform.isAndroid) return;
+    final bool android = Platform.isAndroid;
+    final bool ios = Platform.isIOS;
+    if (!android && !ios) return;
     try {
       final raw = await _channel.invoke("networkInterfaces");
       if (raw is! String) return;
-      final lib = ffi.DynamicLibrary.open("libboxshim.so");
+      final lib = android
+          ? ffi.DynamicLibrary.open("libboxshim.so")
+          : ffi.DynamicLibrary.process();
       final setNetworkInterfaces = lib.lookupFunction<
           ffi.Void Function(ffi.Pointer<ffi.Char>),
           void Function(ffi.Pointer<ffi.Char>)>("libbox_set_network_interfaces");

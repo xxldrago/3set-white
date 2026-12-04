@@ -15,3 +15,16 @@ functions:
     - 'libbox_.*'
     - 'urltest.*'
   exclude: []
+
+# Trim system boilerplate pulled in via #include while keeping libbox + _GoString_.
+enums:
+  include: []
+unnamed-enums:
+  include: []
+silence-enum-warning: true
+structs:
+  exclude:
+    - '_opaque.*'
+unions:
+  exclude:
+    - '_opaque.*'

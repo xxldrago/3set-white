@@ -2345,23 +2345,6 @@ final class div_t extends ffi.Struct {
 }
 
 typedef id_t = __darwin_id_t;
-
-enum idtype_t {
-  P_ALL(0),
-  P_PID(1),
-  P_PGID(2);
-
-  final int value;
-  const idtype_t(this.value);
-
-  static idtype_t fromValue(int value) => switch (value) {
-    0 => P_ALL,
-    1 => P_PID,
-    2 => P_PGID,
-    _ => throw ArgumentError('Unknown value for idtype_t: $value'),
-  };
-}
-
 typedef int16_t = ffi.Short;
 typedef Dartint16_t = int;
 typedef int32_t = ffi.Int;

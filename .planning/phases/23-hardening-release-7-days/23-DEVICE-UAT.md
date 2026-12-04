@@ -22,6 +22,7 @@ Android host:
 - Android SDK 37 + build-tools 36.0.0, NDK 28.2.13676358.
 - Release signing in env only: `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (optional `ANDROID_KEYSTORE_TYPE`).
 - HS256-able test account + a live paid ARTEMIDA key (the emulator run used user 16583 / `key_3eca4e9ac6eb4ecd`).
+- Pre-grant OS consent so the system VPN dialog cannot stall an automated run: `adb shell appops set com.u3set.mobile ACTIVATE_VPN allow` (otherwise accept the dialog once by hand — emulator run needed this).
 - Release blocks cleartext, so the backend must be reachable over HTTPS: stub BFF on `127.0.0.1:4488` + `cloudflared tunnel --url http://127.0.0.1:4488 --protocol http2`, then build with `--dart-define=API_BASE_URL=https://<tunnel-host>`.
 
 iOS host:
@@ -47,9 +48,9 @@ iOS host:
 |---|------|----------|----------|
 | B1 | Before connecting, open `https://api.ipify.org` in the device browser and note the address | carrier/Wi-Fi address, e.g. `X` | note `X` |
 | B2 | `adb logcat -c` then in the app: login → pick a real server → «Подключить» | state goes `connecting` → `connected`; nothing red | `adb logcat -d > /tmp/uat-android.log` |
-| B3 | `adb shell ip -o addr show tun0` | `172.18.0.1/30` and `fdfe:dcba:9876::1/126` on `tun0` — the OS fd really became a TUN interface (24b) | paste the two lines |
-| B4 | `adb shell ip route \| grep -E "default\|0.0.0.0/0"`, `adb shell ip -6 route \| grep "::/0"` | default route through `tun0` and a `::/0` route — kill switch shape (27) | paste lines |
-| B5 | `adb shell dumpsys connectivity \| grep -iE "VPN\|tun0"` | one VPN network with `tun0`, no duplicate/stale session | paste the VPN block only |
+| B3 | `adb shell 'ip -o addr show tun0 2>/dev/null || true'` | `172.18.0.1/30` and `fdfe:dcba:9876::1/126` on `tun0` — the OS fd really became a TUN interface (24b). A third `fe80::…/64` link-local line is normal, not a failure; with no tunnel the command exits 1 with `Device "tun0" does not exist.` on stderr | paste the lines |
+| B4 | `adb shell 'ip route get 8.8.8.8'` and `adb shell dumpsys connectivity \| grep -oE "(0\.0\.0\.0/0\|::/0) -> [^ ]+ tun0"` | VPN defaults do **not** appear in `ip route`/`ip -6 route` (netd keeps them in a per-network table; `ip -6 route` prints nothing at all) — read them from `dumpsys`: `0.0.0.0/0 -> 0.0.0.0 tun0` and `::/0 -> :: tun0`; `ip route get 8.8.8.8` must say `dev tun0` (kill switch shape, 27) | paste lines |
+| B5 | `adb shell 'dumpsys connectivity' \| grep -E "ni\\{VPN CONNECTED\|InterfaceName: tun0"` | exactly one `ni{VPN CONNECTED … extra: VPN:com.u3set.mobile}` and one `lp{{InterfaceName: tun0 …}}`, no duplicate/stale session. `grep -c "type: VPN"` returns `0` even with the VPN up (prints `NOT_VPN` otherwise) — do not use it | paste the two lines only |
 | B6 | Connected panel: IP cell | equals the provider exit IP and **differs from `X`** — real IP through the tunnel (33) | screenshot of the panel |
 | B7 | Download ~20 MB in the device browser | panel ↓ rises within 1 s ticks, ↑ > 0, never «—» | two screenshots 10 s apart |
 | B8 | `adb shell cat /proc/net/dev \| grep tun0` twice, 10 s apart | RX/TX bytes both grow; the app labels match `formatMb` rounding | paste both lines |
@@ -60,13 +61,14 @@ iOS host:
 
 | # | Step | Expected | Evidence |
 |---|------|----------|----------|
-| C1 | Tap «Подключить» then «Отмена» within ~1 s (before connected) | state ends at `idle` **only after** the native stop returns; `adb shell ip -o addr show tun0` is empty afterwards; no `core_stopped` (that would mean a fake crash) | log tail + empty `ip addr` |
-| C2 | Reconnect, then `adb shell am start -a android.settings.VPN_SETTINGS` → the 3set entry → «Отключить» (this calls `onRevoke`) | «Нужно разрешение VPN» with «Повторить»; `tun0` gone; no orphan session in `dumpsys connectivity` | screenshot + command output |
-| C3 | Reconnect and wait for the notification «VPN активен · 3set» | ongoing, not swipeable, exactly one action «Отключить» | screenshot |
-| C4 | Tap «Отключить» in the notification | `disconnecting` → `idle`, notification removed, `tun0` gone, **no** «VPN остановлен, попробуйте снова» toast (that copy belongs to `core_stopped` only) | screenshot + log tail |
+| C1 | Tap «Подключить», then within ~1 s tap the same button again while it reads «Подключение…» (there is no «Отмена» label — the busy button itself cancels) | state ends at `idle` **only after** the native stop returns, one toast «Подключение отменено»; `adb shell 'ip -o addr show tun0 2>/dev/null \|\| true'` is empty afterwards; no `core_stopped` (that would mean a fake crash) | log tail + empty `ip addr` |
+| C2 | Reconnect, then `adb shell am start -a android.settings.VPN_SETTINGS` → entry «mobile» → confirmation «Отключить этот VPN?» → «Отключить» (this calls `onRevoke`; on an English-locale emulator the row is `Connected` and the dialog `Disconnect this VPN?`) | `idle` with the fixed toast «Нужно разрешение VPN» (+ «Повторить»); `adb shell 'ip -o addr show tun0 2>/dev/null \|\| true'` empty; `dumpsys connectivity` has no `ni{VPN CONNECTED` and no `InterfaceName: tun0` | screenshot + command output |
+| C3 | Reconnect and wait for the notification «VPN активен · 3set»; confirm with `adb shell 'dumpsys notification --noredact' \| grep -E "3set-vpn\|VPN активен"` | channel `3set-vpn`, ongoing/not swipeable, exactly one action «Отключить» | screenshot + `dumpsys` lines |
+| C4 | Expand the shade with `adb shell cmd statusbar expand-notifications`, tap «Отключить» in the notification | `disconnecting` → `idle`, notification removed, `tun0` gone, **no** «VPN остановлен, попробуйте снова» toast (that copy belongs to `core_stopped` only) | screenshot + log tail |
 | C5 | While connected: `adb shell ip route get 8.8.8.8` | `dev tun0` — no off-tunnel default route | paste line |
 | C6 | After C4: `adb shell ip route get 8.8.8.8` | `dev wlan0`/`rmnet_*` — no leftover `tun0` reference | paste line |
 | C7 | Optional (does not close a new row): profile → «Оптимизация батареи» → OS dialog appears once, no second dialog on retap | one dialog per attempt; returns `granted`/`requested`/`unavailable` only | screenshot |
+| C8 | Force a start failure (`config_invalid`, panel shows «Не удалось подготовить подключение») and check the OS state afterwards | no orphan tunnel: the failed start now runs the native stop before `error`, so `tun0` is gone and no `ni{VPN CONNECTED` 5 s after the banner (observed: `Established by com.u3set.mobile on tun0` at start, then `tun0` exit 1, `VPN CONNECTED` 0, notification 0) | `ip -o addr show tun0` + `dumpsys connectivity` + `dumpsys notification` |
 
 ## 4. iOS build, tunnel, kill switch (closes 28)
 
@@ -87,12 +89,14 @@ iOS host:
 | 24 | A3+A4 (artifacts on this machine), B3 (real OS TUN fd), B7+B8 (live counters), B9 (no fd in logs) |
 | 27 | A5+A7 (on-device native build), C3+C4 (notification lifecycle), C2 (revoke), B4+C5+C6 (kill switch shape, no bypass/no orphan) |
 | 28 | D1 (signed embedded extension), D2+D3 (tunnel + settings), D4 (OnDemand kill switch), D6 (clean stop) |
-| 30 | C1 (cancel stops natively before idle), C2/C4 (disconnect paths) |
+| 30 | C1 (cancel stops natively before idle), C2/C4/C8 (every disconnect path, incl. a failed start, releases the OS tunnel) |
 | 33 | B1+B6 (real IP through tunnel), B7+B8 (1 Hz counters), B10 (no silent fallback) |
 
 ## 6. Result log
 
 Fill one row per test with the real outcome and the evidence command/screenshot; then run `gsd-tools windows fixed <id>` for every row whose evidence is complete.
+
+Emulator dry-run notes (2026-12-04): B3–B5 were executed against a local stub `/config` on `10.0.2.2:4488` — B3 and B5 pass with the commands above, B4 only through `dumpsys`, C2 revoke and C3/C4 notification presence are real, but the stub config was rejected by libbox (`config_invalid`), so B6–B8 and C1/C3/C4's connected-state expectations still need a server config the core accepts; the run also exposed C8 (orphan `tun0` after that failure).
 
 | test | id | result (pass/fail/skip) | evidence | notes |
 |------|----|--------------------------|----------|-------|
@@ -103,6 +107,7 @@ Fill one row per test with the real outcome and the evidence command/screenshot;
 | C2 / B4 / C5 / C6 | 27 |  |  |  |
 | D1–D6 | 28 |  |  |  |
 | C1 / C2 / C4 | 30 |  |  |  |
+| C8 (failed start releases `tun0`) | 27 | pass | emulator: `tun_exit=1`, `ni{VPN CONNECTED` 0, notification 0 after the `config_invalid` banner (native `Established by com.u3set.mobile on tun0` right before) | fixed in `connection_notifier._abortStart` + `vpn_bridge.stop`; `flutter test test/unit/core/vpn/` 81 passed |
 | B1 / B6 / B7 / B8 / B10 | 33 |  |  |  |
 
 ## 7. Out of scope for this run

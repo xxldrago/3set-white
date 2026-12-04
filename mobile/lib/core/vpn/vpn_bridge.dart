@@ -221,15 +221,28 @@ class MethodChannelVpnBridge implements VpnBridge {
 
   @override
   Future<void> stop() async {
+    // Stop the core first: closing the fd while libbox still runs would
+    // leave an orphan tunnel (D-14). A failed start can leave the OS
+    // interface registered while the core never came up, so the platform
+    // teardown still runs when the core stop itself fails; the core failure
+    // is surfaced afterwards so the FSM never fakes an idle tunnel.
+    Object? coreFailure;
     try {
-      // Stop the core first: closing the fd while libbox still runs would
-      // leave an orphan tunnel (D-14). Only then retire the platform service.
       await _core.stop();
+    } on Object catch (error) {
+      coreFailure = error;
+    }
+    try {
       await _channel.invoke("stop");
-      _log("stop", <String, Object?>{"result": "tunnel_down"});
     } on PlatformException catch (error) {
       throw VpnBridgeException(_safeCode(error.code));
+    } on Object {
+      throw const VpnBridgeException("core_stopped");
     }
+    if (coreFailure != null) {
+      throw const VpnBridgeException("core_stopped");
+    }
+    _log("stop", <String, Object?>{"result": "tunnel_down"});
   }
 
   @override

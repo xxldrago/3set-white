@@ -87,6 +87,9 @@ class FakeVpnCore implements VpnCore {
   /// Records stop ordering in the shared [order] list when provided.
   List<String>? order;
 
+  /// Optional shim-stop failure injected by a test (orphan cleanup).
+  bool failStop = false;
+
   @override
   Future<void> startWithTun(int fd, String configJson) async {
     startCalls++;
@@ -101,6 +104,7 @@ class FakeVpnCore implements VpnCore {
   Future<void> stop() async {
     order?.add("core.stop");
     await Future<void>.delayed(Duration.zero);
+    if (failStop) throw StateError("shim stop failed");
   }
 
   @override
@@ -209,6 +213,33 @@ void main() {
 
     await bridge.stop();
 
+    expect(order, <String>["core.stop", "channel.stop"]);
+  });
+
+  test("platform teardown still runs when the shim stop fails (orphan)",
+      () async {
+    final order = <String>[];
+    core.order = order;
+    core.failStop = true;
+    channel.onInvoke = (String method, Object? args) async {
+      if (method == "stop") {
+        order.add("channel.stop");
+      }
+      return null;
+    };
+
+    await expectLater(
+      bridge.stop(),
+      throwsA(
+        isA<VpnBridgeException>().having(
+          (VpnBridgeException error) => error.code,
+          "code",
+          "core_stopped",
+        ),
+      ),
+    );
+
+    // The OS interface is never left behind, even when libbox cannot stop.
     expect(order, <String>["core.stop", "channel.stop"]);
   });
 

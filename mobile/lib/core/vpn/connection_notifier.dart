@@ -335,9 +335,8 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
       // or rendered. No sleep, no fake connected, no simulated IP (D-20).
       await bridge.start(jsonEncode(config));
     } on VpnBridgeException catch (error) {
-      _handleStartFailure(
+      await _abortStart(
         _safeBridgeCode(error.code),
-        "bridge_start_failed",
         generation,
         onFailure,
       );
@@ -345,9 +344,8 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     } on Object {
       // WR-01 safety net: a bridge that throws something other than
       // VpnBridgeException still fails the FSM closed with a stable code.
-      _handleStartFailure(
+      await _abortStart(
         "config_invalid",
-        "bridge_start_failed",
         generation,
         onFailure,
       );
@@ -389,6 +387,35 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     // Never awaited — the portal branch owns its own disconnect/toast/retry and
     // must not block the FSM that just reached `connected`.
     unawaited(_probeCaptivePortal(generation));
+  }
+
+  /// Releases the OS tunnel that a failed native start already registered.
+  ///
+  /// The native `start` call establishes the interface before the core can
+  /// reject the config, so the stop runs BEFORE the FSM leaves `connecting`
+  /// (D-14: a failed start never leaves an orphan tunnel). The observed
+  /// failure itself is not retried here: the generation guard still owns a
+  /// cancel, and the original code/reason decide the error + toast, so a stop
+  /// failure can never rewrite the surfaced `config_invalid`.
+  Future<void> _abortStart(
+    String code,
+    int generation,
+    void Function()? onFailure,
+  ) async {
+    if (generation != _generation) return;
+    _transition(ConnPhase.disconnecting, reason: "start_failure_cleanup");
+    try {
+      await ref.read(vpnBridgeProvider).stop();
+    } on Object {
+      // Best effort: the failed start owns the surfaced code and toast.
+    }
+    if (generation != _generation) return;
+    _handleStartFailure(
+      code,
+      "bridge_start_failed",
+      generation,
+      onFailure,
+    );
   }
 
   /// Starts the live-tunnel entitlement watchdog.

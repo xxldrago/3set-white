@@ -388,6 +388,13 @@ void main() {
       logs.map((event) => event["reason"]),
       contains("bridge_start_failed"),
     );
+    // The failed start already registered the OS interface, so the native
+    // stop runs before the FSM reaches `error` (no orphan tunnel, D-14).
+    expect(bridge.calls, <String>["prepare", "start", "stop"]);
+    expect(
+      logs.map((event) => event["reason"]),
+      contains("start_failure_cleanup"),
+    );
   });
 
   test("the retry toast action actually retries the failed connect (IN-01)",

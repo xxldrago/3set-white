@@ -24,7 +24,7 @@ import UserNotifications
     // Android provides this on Kotlin; iOS enumerates `getifaddrs`. Best-effort;
     // no secrets. (NOT built/verified here; iOS PacketTunnel track.)
     let channel = FlutterMethodChannel(
-      name: "com.u3set.mobile/vpn", binaryMessenger: engineBridge.binaryMessenger)
+      name: "com.u3set.mobile/vpn", binaryMessenger: engineBridge.pluginRegistry.registrar(forPlugin: "ThreeSetVpnChannel")!.messenger())
     channel.setMethodCallHandler { call, result in
       if call.method == "networkInterfaces" {
         result(Self.networkInterfacesJson())
@@ -59,7 +59,12 @@ import UserNotifications
               if !ip.isEmpty, family == Int32(AF_INET) || family == Int32(AF_INET6) {
                 let linkLocal = ip.hasPrefix("fe80:") || ip.hasPrefix("169.254.")
                 let loopbackAddr = ip.hasPrefix("127.") || ip == "::1"
-                if !linkLocal, !loopbackAddr { addrs.append(ip) }  // no CIDR mask extraction; shim tolerates
+                if !linkLocal, !loopbackAddr {
+                  // CIDR required: shim parses with netip.ParsePrefix. Use /32
+                  // (IPv4) / /128 (IPv6); precise mask extraction is a follow-up.
+                  let cidr = family == Int32(AF_INET) ? "\(ip)/32" : "\(ip)/128"
+                  addrs.append(cidr)
+                }
               }
             }
           }

@@ -9,6 +9,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "../../utils/logger.dart";
 import "../ping/libbox_core.dart";
+import "../ping/generated/libbox_bindings.dart";
 
 /// Name of the single Flutter ↔ Kotlin VPN method channel.
 const String vpnMethodChannel = "com.u3set.mobile/vpn";
@@ -293,12 +294,10 @@ class MethodChannelVpnBridge implements VpnBridge {
       final lib = android
           ? ffi.DynamicLibrary.open("libboxshim.so")
           : ffi.DynamicLibrary.process();
-      final setNetworkInterfaces = lib.lookupFunction<
-          ffi.Void Function(ffi.Pointer<ffi.Char>),
-          void Function(ffi.Pointer<ffi.Char>)>("libbox_set_network_interfaces");
       final pointer = raw.toNativeUtf8();
       try {
-        setNetworkInterfaces(pointer.cast<ffi.Char>());
+        // Generated ffigen binding (libbox_set_network_interfaces).
+        LibboxBindings(lib).libbox_set_network_interfaces(pointer.cast<ffi.Char>());
       } finally {
         malloc.free(pointer);
       }

@@ -146,21 +146,25 @@ class LibboxWorker {
 
   Future<void> _handleProtect(int fd) async {
     var ok = false;
-    final protect = _protect;
-    if (protect != null) {
-      try {
-        ok = await protect(fd);
-      } on Object {
-        // A failed protection fails the dial natively; nothing is logged.
-        ok = false;
-      }
-    }
-    // Unblock the native dial thread; a failed protect fails the dial.
     try {
-      _openShimLibrary()
-          .lookupFunction<ffi.Void Function(ffi.Int32, ffi.Int32), void Function(int, int)>(
-            "libbox_protect_complete",
-          )(fd, ok ? 1 : 0);
+      final protect = _protect;
+      if (protect != null) {
+        try {
+          ok = await protect(fd);
+        } on Object {
+          // A failed protection fails the dial natively; nothing is logged.
+          ok = false;
+        }
+      }
+    } on Object {
+      ok = false;
+    }
+    // ALWAYS unblock the native dial thread, even on protect failure, so the
+    // shim never waits `protectTimeout`. A failed protect => `ok=false` =>
+    // `errProtectFailed`. The generated `libbox_protect_complete` binding is
+    // used; if the shim symbol is unavailable we never crash (shim times out).
+    try {
+      LibboxBindings(_openShimLibrary()).libbox_protect_complete(fd, ok ? 1 : 0);
     } on Object {
       // If the completion symbol is unavailable the shim times out; never crash.
     }

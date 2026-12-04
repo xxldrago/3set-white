@@ -349,6 +349,10 @@ void _workerMain(List<Object?> args) {
           // Best effort on shutdown.
         }
       }
+      // Release the native protect callback created in THIS isolate so the
+      // worker isolate is not kept alive; must close on the owning isolate.
+      _protectCallable.close();
+      _protectPort = null;
       reply();
       commands.close();
       Isolate.current.kill(priority: Isolate.immediate);

@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 18
-waived_count: 20
-fixed_count: 10
+open_count: 16
+waived_count: 21
+fixed_count: 11
 total_count: 48
-last_updated: 2026-12-04T02:17:35.499Z
+last_updated: 2026-12-04T02:19:10.549Z
 ---
 
 # Broken Windows Ledger
@@ -19,7 +19,7 @@ last_updated: 2026-12-04T02:17:35.499Z
 | 2 | 02 | unrun-verify | tests/integration/auth-flow.test.ts |  | Integration suite not run locally: no Postgres configured (vitest env uses a dummy DATABASE_URL); pre-existing, unrelated to 02-02 | open |  | 2026-10-02T01:00:19.726Z |  |
 | 3 | 02 | deviation | lib/bot.ts |  | Bot tariff keyboard clamps devices to 2-10 (provider minDevices=2 / A7), not the plan's 1-10; devices=1 is rejected by ARTEMIDA | waived | Deliberate, shipped deviation: the code landed exactly as documented in the phase summary; the plan text is stale and no further work is pending. | 2026-10-02T01:22:36.110Z | 2026-12-04T02:17:15.092Z |
 | 4 | 02 | deviation | lib/keys-service.ts |  | Provider conflict (409) on POST /trial is terminal: claim kept + already_used returned (RESEARCH Q3), not rolled back as a transient failure | waived | Deliberate, shipped deviation: the code landed exactly as documented in the phase summary; the plan text is stale and no further work is pending. | 2026-10-02T01:22:36.187Z | 2026-12-04T02:17:16.033Z |
-| 5 | 02 | deviation | vitest.config.ts |  | DATABASE_URL now defers to process.env when present so the DB-backed trial-claim/rollback vectors run against local Postgres; dummy fallback retained for env-less runs | open |  | 2026-10-02T01:22:42.464Z |  |
+| 5 | 02 | deviation | vitest.config.ts |  | DATABASE_URL now defers to process.env when present so the DB-backed trial-claim/rollback vectors run against local Postgres; dummy fallback retained for env-less runs | waived | Deliberate, shipped configuration: vitest.config.ts defers DATABASE_URL to process.env so the DB-backed trial-claim/rollback vectors can run against a local Postgres, while the dummy fallback stays for env-less runs. No further work is pending. | 2026-10-02T01:22:42.464Z | 2026-12-04T02:19:09.618Z |
 | 6 | 02 | unrun-verify | tests/integration/auth-flow.test.ts |  | Full 'npx vitest run' parallel suite: auth-flow replay test flaked (200 vs 401) due to cross-file replay_cache cleanup; passes in isolation; pre-existing test isolation fragility, unrelated to 02-04 | open |  | 2026-10-02T01:32:49.958Z |  |
 | 7 | 02 | deviation | lib/keys-service.ts |  | statusLabel() lives in lib/keys-service.ts as the single shared switch (five literal t('status.…') calls) used by both SubscriptionCard and the bot, instead of the switch living inside components/SubscriptionCard.tsx as the plan text specified | waived | Deliberate, shipped deviation: the code landed exactly as documented in the phase summary; the plan text is stale and no further work is pending. | 2026-10-02T01:32:54.083Z | 2026-12-04T02:17:17.232Z |
 | 8 | 02 | deviation | components/CopyButton.tsx |  | Key-detail copy control required a new client island components/CopyButton.tsx (not in 02-05 files_modified): the page is an async RSC and clipboard access is browser-only, so no listed file could host it without violating the RSC/'use client' contract | waived | Deliberate, shipped deviation: the code landed exactly as documented in the phase summary; the plan text is stale and no further work is pending. | 2026-10-02T01:41:34.059Z | 2026-12-04T02:17:18.160Z |
@@ -37,7 +37,7 @@ last_updated: 2026-12-04T02:17:35.499Z
 | 20 | 19 | deviation | mobile/lib/features/servers/server_pool_screen.dart |  | Rule 1: fixed nested-flex overlap that collapsed pool list; reordered offline banner; guarded refresh against phantom selection | waived | Deliberate, shipped deviation: the code landed exactly as documented in the phase summary; the plan text is stale and no further work is pending. | 2026-11-27T05:12:11.662Z | 2026-12-04T02:17:22.069Z |
 | 21 | 19-server-pools-auto-ping-7-days | stub | mobile/lib/features/shop/shop_screen.dart |  | Shop stub Купить shows phase-21 SnackBar only; no purchase (D-15/D-19), real shop ships in phase 21 | fixed |  | 2026-11-27T05:23:34.584Z | 2026-12-04T02:15:27.403Z |
 | 22 | 20 | unrun-verify | app/api/mobile/config/route.ts |  | Live ARTEMIDA links[] shape re-verification on a paid key remains [ASSUMED] inherited from phase 19; manual-only, not exercised in 20-01 | fixed |  | 2026-11-27T07:23:47.502Z | 2026-12-04T02:15:28.318Z |
-| 23 | 20 | deviation | lib/bot.ts |  | Global npx tsc --noEmit red on unrelated actively-edited parallel-work files; 20-01 slice proven by scoped tsc + 23 passing tests | open |  | 2026-11-27T07:23:47.569Z |  |
+| 23 | 20 | deviation | lib/bot.ts |  | Global npx tsc --noEmit red on unrelated actively-edited parallel-work files; 20-01 slice proven by scoped tsc + 23 passing tests | fixed |  | 2026-11-27T07:23:47.569Z | 2026-12-04T02:19:10.549Z |
 | 24 | 20 | unrun-verify | mobile/native/libbox_shim/main.go |  | Real OS TUN fd path, per-ABI .so/.dylib artifacts and on-device traffic counters unverified here (no Android JDK/SDK; non-TUN fd aborts with SIGABRT) | open |  | 2026-11-27T09:08:03.055Z |  |
 | 25 | 20 | deviation | mobile/native/libbox_shim/main.go |  | Rule 2: stop existing no-TUN service before libbox_start_with_tun so the fd-carrying platform is used | waived | Deliberate, shipped deviation: the code landed exactly as documented in the phase summary; the plan text is stale and no further work is pending. | 2026-11-27T09:08:03.135Z | 2026-12-04T02:17:23.011Z |
 | 26 | 20 | deviation | mobile/native/libbox_shim/main.go |  | Rule 3: added Go-side cString seam checkConfigErrorText because cgo cannot be imported from _test.go | waived | Deliberate, shipped deviation: the code landed exactly as documented in the phase summary; the plan text is stale and no further work is pending. | 2026-11-27T09:08:03.217Z | 2026-12-04T02:17:23.945Z |
@@ -121,10 +121,10 @@ last_updated: 2026-12-04T02:17:35.499Z
     "file": "vitest.config.ts",
     "line": null,
     "description": "DATABASE_URL now defers to process.env when present so the DB-backed trial-claim/rollback vectors run against local Postgres; dummy fallback retained for env-less runs",
-    "status": "open",
-    "reason": "",
+    "status": "waived",
+    "reason": "Deliberate, shipped configuration: vitest.config.ts defers DATABASE_URL to process.env so the DB-backed trial-claim/rollback vectors can run against a local Postgres, while the dummy fallback stays for env-less runs. No further work is pending.",
     "recorded_at": "2026-10-02T01:22:42.464Z",
-    "resolved_at": null
+    "resolved_at": "2026-12-04T02:19:09.618Z"
   },
   {
     "id": 6,
@@ -337,10 +337,10 @@ last_updated: 2026-12-04T02:17:35.499Z
     "file": "lib/bot.ts",
     "line": null,
     "description": "Global npx tsc --noEmit red on unrelated actively-edited parallel-work files; 20-01 slice proven by scoped tsc + 23 passing tests",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-11-27T07:23:47.569Z",
-    "resolved_at": null
+    "resolved_at": "2026-12-04T02:19:10.549Z"
   },
   {
     "id": 24,

@@ -39,13 +39,13 @@ class MainHeader extends StatelessWidget {
   /// Opens a full ping refresh and shows «Пинг обновлён» on completion.
   final VoidCallback onRefresh;
 
-  /// Opens the shop stub («Купить» / «Магазин», phase 21).
+  /// Opens the real Shop Screen («Купить» / «Магазин»).
   final VoidCallback onShop;
 
-  /// Opens the «Как это работает» sheet stub.
+  /// Opens the «Как это работает» sheet (the prototype's six steps).
   final VoidCallback onLogic;
 
-  /// Opens the profile sheet stub (phase 21).
+  /// Opens the profile sheet.
   final VoidCallback onProfile;
 
   /// Short user name used in the localized greeting.

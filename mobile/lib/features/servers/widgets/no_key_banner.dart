@@ -4,8 +4,8 @@ import "../../../app/theme.dart";
 
 /// Inline banner for a key gate (D-21) or a retryable provider error (D-22).
 ///
-/// The shop action is a phase-19 stub; the real purchase flow lands in phase
-/// 21. No raw provider text or secret is ever rendered here.
+/// The shop action opens the real Shop Screen. No raw provider text or secret
+/// is ever rendered here.
 class NoKeyBanner extends StatelessWidget {
   /// Creates the banner.
   const NoKeyBanner({

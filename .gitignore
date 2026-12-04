@@ -51,3 +51,6 @@ next-env.d.ts
 /.gsd/
 .planning/state.json
 .planning/milestone.lock
+
+# GSD research cache (fetched pages, regenerable, never commit)
+.planning/research/.cache/

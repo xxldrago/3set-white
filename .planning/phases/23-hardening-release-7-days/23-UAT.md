@@ -15,17 +15,17 @@ updated: "2026-11-30T02:59:00Z"
 ### 1. DNS-leak test on a real device with a live tunnel (dnsleaktest.com)
 expected: No IPv4/IPv6 DNS leak; exit resolver IPv4-only 1.1.1.1/1.0.0.1; detour holds for WireGuard; ::/0 kill switch blocks off-tunnel traffic.
 result: skipped
-reason: "пропусти тесты"
+reason: "Live tunnel, exit IP and the ::/0 kill-switch shape are covered by `.planning/phases/23-hardening-release-7-days/23-DEVICE-UAT.md` (B4, B5, B6, C5); the dnsleaktest.com resolver check itself is not part of that run and still needs its own manual step."
 
 ### 2. iOS NE packet-tunnel fallback on a real TestFlight device
 expected: Fallback dnsServers single IPv4 172.18.0.2, no IPv6 resolver, ::/0 route retained.
 result: skipped
-reason: "пропусти тесты"
+reason: "The iOS tunnel half is `23-DEVICE-UAT.md` section 4 (D1–D6): DNS list, `::/0` route and OnDemand reinstall. Still gated on the approved packet-tunnel-provider entitlement, so a signing failure is recorded as `iOS_ENTITLEMENT_APPROVED=no`, never as a pass."
 
 ### 3. WireGuard-pool DNS resolution / detour on device (WR-05)
 expected: WireGuard DNS detours through paid WireGuard endpoint tag (not `direct`), route.final targets paid endpoint; no local-network DNS leak.
 result: skipped
-reason: "пропусти тесты"
+reason: "Routed-exit evidence comes from `23-DEVICE-UAT.md` D3 (single `172.18.0.2` resolver) plus B4/C5 (default route and `ip route get` through the tunnel); the WireGuard-specific pool still needs a WireGuard server selected during that run."
 
 ### 4. Captive portal on real captive Wi-Fi
 expected: Real generate_204 probe sees 302→http:// → disconnect→idle with «Авторизуйтесь в Wi-Fi» + working «Повторить»; no fake 302, no auto-reconnect.
@@ -107,5 +107,7 @@ skipped: 17
 blocked: 0
 
 ## Gaps
+
+The tunnel, kill-switch and traffic items (tests 1–3) now have one concrete run: `.planning/phases/23-hardening-release-7-days/23-DEVICE-UAT.md` (closes WINDOWS 24/27/28/30/33). Note that it records only real command output; the dnsleaktest resolver check and a WireGuard-server selection remain separate manual steps.
 
 No gaps recorded — all 17 human/owner-gated items were explicitly skipped by the user ("пропусти тесты"). They remain unverified; `23-VERIFICATION.md` stays `human_needed` and the phase/milestone is NOT marked complete by these skips. Store submissions, DSN/legal sign-off, git push and inherited phase 19–22 UAT remain external blockers.

@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:convert";
 import "dart:ffi" as ffi;
 import "dart:io";
+import "dart:isolate";
 
 import "package:ffi/ffi.dart";
 
@@ -137,6 +138,67 @@ abstract class LibboxTrafficBridge {
   Future<String> readTrafficJson();
 }
 
+/// Opens the shim from any isolate; the platform rules are identical.
+ffi.DynamicLibrary _openShimLibraryForWorker() {
+  if (Platform.isAndroid) {
+    return ffi.DynamicLibrary.open("libboxshim.so");
+  }
+  if (Platform.isIOS || Platform.isMacOS) {
+    return ffi.DynamicLibrary.process();
+  }
+  throw const LibboxUnavailableException("unsupported platform");
+}
+
+/// Validates and starts the Go core on a worker isolate.
+///
+/// `libbox_check_config` parses the whole config and `libbox_start*` brings up
+/// the Go runtime; both block for seconds and must never run on the Flutter
+/// platform thread (that stall is the 23-DEVICE-UAT «isn't responding» ANR).
+void _checkAndStartBlocking(String configJson, int? tunFd) {
+  final bindings = LibboxBindings(_openShimLibraryForWorker());
+  final configPtr = configJson.toNativeUtf8();
+  try {
+    final checkError = _takeWorkerString(
+      bindings,
+      bindings.libbox_check_config(configPtr.cast<ffi.Char>()),
+    );
+    if (checkError.isNotEmpty) {
+      throw const LibboxConfigException(
+        "sing-box rejected the tunnel configuration",
+      );
+    }
+    final startError = _takeWorkerString(
+      bindings,
+      tunFd == null
+          ? bindings.libbox_start(configPtr.cast<ffi.Char>())
+          : bindings.libbox_start_with_tun(tunFd, configPtr.cast<ffi.Char>()),
+    );
+    if (startError.isNotEmpty) {
+      throw const LibboxConfigException("sing-box tunnel failed to start");
+    }
+  } finally {
+    calloc.free(configPtr);
+  }
+}
+
+/// Stops the Go core on a worker isolate: the stop can block as well.
+void _stopBlocking() {
+  final bindings = LibboxBindings(_openShimLibraryForWorker());
+  bindings.libbox_stop();
+}
+
+String _takeWorkerString(
+  LibboxBindings bindings,
+  ffi.Pointer<ffi.Char> pointer,
+) {
+  if (pointer == ffi.nullptr) {
+    return "";
+  }
+  final value = pointer.cast<Utf8>().toDartString();
+  bindings.libbox_free_string(pointer);
+  return value;
+}
+
 /// Singleton wrapper around the C ABI of our own sing-box libbox shim.
 ///
 /// [urltest] triggers a real `CommandClient.URLTest(outboundTag)`; the shim
@@ -250,32 +312,12 @@ class LibboxPingCore {
   /// The configuration is never logged, returned or exposed on error.
   Future<void> start(String configJson) => _serialized<void>(() async {
     // Start shares the shim's single command client with urltest/stop.
-    final bindings = _bindings;
-    if (bindings == null) {
+    if (_bindings == null) {
       throw const LibboxUnavailableException("call init() first");
     }
-    final configPtr = configJson.toNativeUtf8();
-    try {
-      final checkError = _takeString(
-        bindings.libbox_check_config(configPtr.cast<ffi.Char>()),
-        bindings,
-      );
-      if (checkError.isNotEmpty) {
-        throw const LibboxConfigException(
-          "sing-box rejected the ping configuration",
-        );
-      }
-      final startError = _takeString(
-        bindings.libbox_start(configPtr.cast<ffi.Char>()),
-        bindings,
-      );
-      if (startError.isNotEmpty) {
-        throw const LibboxConfigException("sing-box service failed to start");
-      }
-      _started = true;
-    } finally {
-      calloc.free(configPtr);
-    }
+    // Parse + start the Go service off the platform thread (ANR guard).
+    await Isolate.run(() => _checkAndStartBlocking(configJson, null));
+    _started = true;
   });
 
   /// Validates and starts the TUN sing-box service with the native-owned [fd].
@@ -285,35 +327,16 @@ class LibboxPingCore {
   /// a non-TUN fd aborts the process natively and cannot be caught in Dart.
   Future<void> startWithTun(int fd, String configJson) => _serialized<void>(
     () async {
-      final bindings = _bindings;
-      if (bindings == null) {
+      if (_bindings == null) {
         throw const LibboxUnavailableException("call init() first");
       }
-      // Registration may have happened before init(); re-arm it now that the
-      // native library is available so every dial in this session is protected.
+      // The protect hook is a native-global function pointer: arm it from this
+      // (platform) isolate before the worker can dial anything.
       _registerProtectHandler();
-      final configPtr = configJson.toNativeUtf8();
-      try {
-        final checkError = _takeString(
-          bindings.libbox_check_config(configPtr.cast<ffi.Char>()),
-          bindings,
-        );
-        if (checkError.isNotEmpty) {
-          throw const LibboxConfigException(
-            "sing-box rejected the tunnel configuration",
-          );
-        }
-        final startError = _takeString(
-          bindings.libbox_start_with_tun(fd, configPtr.cast<ffi.Char>()),
-          bindings,
-        );
-        if (startError.isNotEmpty) {
-          throw const LibboxConfigException("sing-box tunnel failed to start");
-        }
-        _started = true;
-      } finally {
-        calloc.free(configPtr);
-      }
+      // Config parsing + the TUN start block for seconds; run them on a worker
+      // isolate so the platform thread keeps pumping input (ANR guard).
+      await Isolate.run(() => _checkAndStartBlocking(configJson, fd));
+      _started = true;
     },
   );
 
@@ -324,7 +347,8 @@ class LibboxPingCore {
       return;
     }
     await _serialized<void>(() async {
-      bindings.libbox_stop();
+      // The Go stop blocks as well; keep it off the platform thread.
+      await Isolate.run(_stopBlocking);
       _started = false;
     });
   }

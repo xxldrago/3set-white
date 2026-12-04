@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 47
+open_count: 38
 waived_count: 0
-fixed_count: 1
+fixed_count: 10
 total_count: 48
-last_updated: 2026-11-30T12:35:00.000Z
+last_updated: 2026-12-04T02:15:29.259Z
 ---
 
 # Broken Windows Ledger
@@ -24,19 +24,19 @@ last_updated: 2026-11-30T12:35:00.000Z
 | 7 | 02 | deviation | lib/keys-service.ts |  | statusLabel() lives in lib/keys-service.ts as the single shared switch (five literal t('status.…') calls) used by both SubscriptionCard and the bot, instead of the switch living inside components/SubscriptionCard.tsx as the plan text specified | open |  | 2026-10-02T01:32:54.083Z |  |
 | 8 | 02 | deviation | components/CopyButton.tsx |  | Key-detail copy control required a new client island components/CopyButton.tsx (not in 02-05 files_modified): the page is an async RSC and clipboard access is browser-only, so no listed file could host it without violating the RSC/'use client' contract | open |  | 2026-10-02T01:41:34.059Z |  |
 | 9 | 03 | unrun-verify | scripts/artemida-probe.mjs |  | 03-01 Task 1 live paid create/upgrade probe not run: ARTEMIDA account balance 0 RUB — create/upgrade shapes remain UNKNOWN pending owner funding + approval | open |  | 2026-10-02T22:11:07.866Z |  |
-| 10 | 4 | stub | lib/worker.ts | 365 | REMIND_EXPIRY dispatcher not wired until 04-08; rows stay pending | open |  | 2026-10-03T11:48:47.550Z |  |
+| 10 | 4 | stub | lib/worker.ts | 365 | REMIND_EXPIRY dispatcher not wired until 04-08; rows stay pending | fixed |  | 2026-10-03T11:48:47.550Z | 2026-12-04T02:15:21.821Z |
 | 11 | 04 | deviation | app/page.tsx |  | Rule 2 auto-fix: home unread read wrapped in try/catch defaulting to 0 so support read failure never breaks the home page (04-05 Task 3) | open |  | 2026-10-03T12:25:37.857Z |  |
-| 12 | 05 | stub | app/admin/page.tsx |  | Overview metric cards render the intentional em-dash baseline; plan 05-07 fills DB/ARTEMIDA stats | open |  | 2026-10-03T22:14:55.389Z |  |
-| 13 | 05 | stub | app/admin/page.tsx |  | Group try/catch degradation scaffolding wraps no data read yet; plan 05-07 wires the reads | open |  | 2026-10-03T22:14:55.456Z |  |
-| 14 | 19 | unrun-verify | mobile/native/libbox_shim/build.sh |  | Native .so/.xcframework build and on-device URLTest not runnable in this env (Android JDK/SDK absent; iOS CI-built); silent Socket.connect fallback ships in 19-03 | open |  | 2026-11-27T03:44:45.644Z |  |
+| 12 | 05 | stub | app/admin/page.tsx |  | Overview metric cards render the intentional em-dash baseline; plan 05-07 fills DB/ARTEMIDA stats | fixed |  | 2026-10-03T22:14:55.389Z | 2026-12-04T02:15:22.755Z |
+| 13 | 05 | stub | app/admin/page.tsx |  | Group try/catch degradation scaffolding wraps no data read yet; plan 05-07 wires the reads | fixed |  | 2026-10-03T22:14:55.456Z | 2026-12-04T02:15:23.690Z |
+| 14 | 19 | unrun-verify | mobile/native/libbox_shim/build.sh |  | Native .so/.xcframework build and on-device URLTest not runnable in this env (Android JDK/SDK absent; iOS CI-built); silent Socket.connect fallback ships in 19-03 | fixed |  | 2026-11-27T03:44:45.644Z | 2026-12-04T02:15:24.627Z |
 | 15 | 19 | deviation | mobile/lib/core/ping/ping_repository.dart |  | PingCacheLookup.fresh made async so the Drift PingCacheDao can implement the fresh-cache seam (SQLite reads are Future-based); 19-03 fake cache updated | open |  | 2026-11-27T04:11:52.727Z |  |
 | 16 | 19 | deviation | mobile/lib/features/servers/providers.dart |  | REQ-POOL-04 load bar deferred (D-04); RTT-only ranking, no load field parsed or emitted | open |  | 2026-11-27T04:40:05.199Z |  |
-| 17 | 19 | deviation | mobile/lib/features/home/providers.dart |  | bottomNavIndexProvider legacy shim kept until 19-07 removes bottom navigation | open |  | 2026-11-27T04:40:05.268Z |  |
-| 18 | 19 | stub | mobile/lib/features/servers/server_pool_screen.dart |  | Shop/profile/logic actions are intentional stubs pending phase 21 (shop route added in 19-08) | open |  | 2026-11-27T05:12:11.520Z |  |
+| 17 | 19 | deviation | mobile/lib/features/home/providers.dart |  | bottomNavIndexProvider legacy shim kept until 19-07 removes bottom navigation | fixed |  | 2026-11-27T04:40:05.268Z | 2026-12-04T02:15:25.547Z |
+| 18 | 19 | stub | mobile/lib/features/servers/server_pool_screen.dart |  | Shop/profile/logic actions are intentional stubs pending phase 21 (shop route added in 19-08) | fixed |  | 2026-11-27T05:12:11.520Z | 2026-12-04T02:15:26.485Z |
 | 19 | 19 | stub | mobile/lib/features/servers/widgets/connect_panel.dart |  | IP/timer/traffic show dashes with phase-20 note; VPN core/FSM is phase 20 | fixed |  | 2026-11-27T05:12:11.595Z | 2026-11-27T11:12:38.097Z |
 | 20 | 19 | deviation | mobile/lib/features/servers/server_pool_screen.dart |  | Rule 1: fixed nested-flex overlap that collapsed pool list; reordered offline banner; guarded refresh against phantom selection | open |  | 2026-11-27T05:12:11.662Z |  |
-| 21 | 19-server-pools-auto-ping-7-days | stub | mobile/lib/features/shop/shop_screen.dart |  | Shop stub Купить shows phase-21 SnackBar only; no purchase (D-15/D-19), real shop ships in phase 21 | open |  | 2026-11-27T05:23:34.584Z |  |
-| 22 | 20 | unrun-verify | app/api/mobile/config/route.ts |  | Live ARTEMIDA links[] shape re-verification on a paid key remains [ASSUMED] inherited from phase 19; manual-only, not exercised in 20-01 | open |  | 2026-11-27T07:23:47.502Z |  |
+| 21 | 19-server-pools-auto-ping-7-days | stub | mobile/lib/features/shop/shop_screen.dart |  | Shop stub Купить shows phase-21 SnackBar only; no purchase (D-15/D-19), real shop ships in phase 21 | fixed |  | 2026-11-27T05:23:34.584Z | 2026-12-04T02:15:27.403Z |
+| 22 | 20 | unrun-verify | app/api/mobile/config/route.ts |  | Live ARTEMIDA links[] shape re-verification on a paid key remains [ASSUMED] inherited from phase 19; manual-only, not exercised in 20-01 | fixed |  | 2026-11-27T07:23:47.502Z | 2026-12-04T02:15:28.318Z |
 | 23 | 20 | deviation | lib/bot.ts |  | Global npx tsc --noEmit red on unrelated actively-edited parallel-work files; 20-01 slice proven by scoped tsc + 23 passing tests | open |  | 2026-11-27T07:23:47.569Z |  |
 | 24 | 20 | unrun-verify | mobile/native/libbox_shim/main.go |  | Real OS TUN fd path, per-ABI .so/.dylib artifacts and on-device traffic counters unverified here (no Android JDK/SDK; non-TUN fd aborts with SIGABRT) | open |  | 2026-11-27T09:08:03.055Z |  |
 | 25 | 20 | deviation | mobile/native/libbox_shim/main.go |  | Rule 2: stop existing no-TUN service before libbox_start_with_tun so the fd-carrying platform is used | open |  | 2026-11-27T09:08:03.135Z |  |
@@ -60,7 +60,7 @@ last_updated: 2026-11-30T12:35:00.000Z
 | 43 | 23 | unmet-truth | .github/workflows/ios.yml | 1 | TestFlight upload is a source-only template; BLOCKED on unapproved packet-tunnel entitlement (D-07) and App Store credentials | open |  | 2026-11-28T22:17:21.273Z |  |
 | 44 | 23 | unmet-truth | mobile/fastlane/metadata/android/data_safety.md | 1 | Data-safety draft awaiting owner/legal sign-off and Play Console form completion; no store approval asserted | open |  | 2026-11-28T22:17:21.341Z |  |
 | 45 | 23 | unmet-truth | mobile/ios/Runner/PrivacyInfo.xcprivacy | 3 | Privacy manifest draft awaiting owner verification of the final App Store privacy nutrition label | open |  | 2026-11-28T22:17:21.409Z |  |
-| 46 | 23 | unmet-truth | mobile/pubspec.yaml |  | 23-06: local tag mobile/v2.0.0 created, but branch/tag push is BLOCKED on owner authorization (branch ahead of origin by 6; origin untouched) | open |  | 2026-11-28T22:24:16.724Z |  |
+| 46 | 23 | unmet-truth | mobile/pubspec.yaml |  | 23-06: local tag mobile/v2.0.0 created, but branch/tag push is BLOCKED on owner authorization (branch ahead of origin by 6; origin untouched) | fixed |  | 2026-11-28T22:24:16.724Z | 2026-12-04T02:15:29.259Z |
 | 47 | 23 | unmet-truth | .planning/phases/23-hardening-release-7-days/23-TESTERS-CHECKLIST.md |  | 23-06: five tester slots (3 Android / 2 iOS) intentionally unfilled; recruitment, distribution and feedback BLOCKED on owner access; no results fabricated | open |  | 2026-11-28T22:24:16.791Z |  |
 | 48 | 23 | deviation | mobile/android/app/src/main/kotlin/com/u3set/mobile/VpnService.kt | 280 | 23-REVIEW WR-06: plan 23-03 added an additive battery-exemption method to the VPN channel outside the phase's "iOS DNS fallback only" native scope. Tunnel/FSM/kill-switch untouched; not owner-approved. Play policy acceptance and real-device NFR-04 UAT remain BLOCKED; no simulation or sign-off claimed. Documented in 23-03-SUMMARY.md post-review note. | open |  | 2026-11-30T12:35:00.000Z |  |
 
@@ -181,10 +181,10 @@ last_updated: 2026-11-30T12:35:00.000Z
     "file": "lib/worker.ts",
     "line": 365,
     "description": "REMIND_EXPIRY dispatcher not wired until 04-08; rows stay pending",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-10-03T11:48:47.550Z",
-    "resolved_at": null
+    "resolved_at": "2026-12-04T02:15:21.821Z"
   },
   {
     "id": 11,
@@ -205,10 +205,10 @@ last_updated: 2026-11-30T12:35:00.000Z
     "file": "app/admin/page.tsx",
     "line": null,
     "description": "Overview metric cards render the intentional em-dash baseline; plan 05-07 fills DB/ARTEMIDA stats",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-10-03T22:14:55.389Z",
-    "resolved_at": null
+    "resolved_at": "2026-12-04T02:15:22.755Z"
   },
   {
     "id": 13,
@@ -217,10 +217,10 @@ last_updated: 2026-11-30T12:35:00.000Z
     "file": "app/admin/page.tsx",
     "line": null,
     "description": "Group try/catch degradation scaffolding wraps no data read yet; plan 05-07 wires the reads",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-10-03T22:14:55.456Z",
-    "resolved_at": null
+    "resolved_at": "2026-12-04T02:15:23.690Z"
   },
   {
     "id": 14,
@@ -229,10 +229,10 @@ last_updated: 2026-11-30T12:35:00.000Z
     "file": "mobile/native/libbox_shim/build.sh",
     "line": null,
     "description": "Native .so/.xcframework build and on-device URLTest not runnable in this env (Android JDK/SDK absent; iOS CI-built); silent Socket.connect fallback ships in 19-03",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-11-27T03:44:45.644Z",
-    "resolved_at": null
+    "resolved_at": "2026-12-04T02:15:24.627Z"
   },
   {
     "id": 15,
@@ -265,10 +265,10 @@ last_updated: 2026-11-30T12:35:00.000Z
     "file": "mobile/lib/features/home/providers.dart",
     "line": null,
     "description": "bottomNavIndexProvider legacy shim kept until 19-07 removes bottom navigation",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-11-27T04:40:05.268Z",
-    "resolved_at": null
+    "resolved_at": "2026-12-04T02:15:25.547Z"
   },
   {
     "id": 18,
@@ -277,10 +277,10 @@ last_updated: 2026-11-30T12:35:00.000Z
     "file": "mobile/lib/features/servers/server_pool_screen.dart",
     "line": null,
     "description": "Shop/profile/logic actions are intentional stubs pending phase 21 (shop route added in 19-08)",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-11-27T05:12:11.520Z",
-    "resolved_at": null
+    "resolved_at": "2026-12-04T02:15:26.485Z"
   },
   {
     "id": 19,
@@ -313,10 +313,10 @@ last_updated: 2026-11-30T12:35:00.000Z
     "file": "mobile/lib/features/shop/shop_screen.dart",
     "line": null,
     "description": "Shop stub Купить shows phase-21 SnackBar only; no purchase (D-15/D-19), real shop ships in phase 21",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-11-27T05:23:34.584Z",
-    "resolved_at": null
+    "resolved_at": "2026-12-04T02:15:27.403Z"
   },
   {
     "id": 22,
@@ -325,10 +325,10 @@ last_updated: 2026-11-30T12:35:00.000Z
     "file": "app/api/mobile/config/route.ts",
     "line": null,
     "description": "Live ARTEMIDA links[] shape re-verification on a paid key remains [ASSUMED] inherited from phase 19; manual-only, not exercised in 20-01",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-11-27T07:23:47.502Z",
-    "resolved_at": null
+    "resolved_at": "2026-12-04T02:15:28.318Z"
   },
   {
     "id": 23,
@@ -613,10 +613,10 @@ last_updated: 2026-11-30T12:35:00.000Z
     "file": "mobile/pubspec.yaml",
     "line": null,
     "description": "23-06: local tag mobile/v2.0.0 created, but branch/tag push is BLOCKED on owner authorization (branch ahead of origin by 6; origin untouched)",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-11-28T22:24:16.724Z",
-    "resolved_at": null
+    "resolved_at": "2026-12-04T02:15:29.259Z"
   },
   {
     "id": 47,
@@ -636,7 +636,7 @@ last_updated: 2026-11-30T12:35:00.000Z
     "phase": "23",
     "file": "mobile/android/app/src/main/kotlin/com/u3set/mobile/VpnService.kt",
     "line": 280,
-    "description": "23-REVIEW WR-06: plan 23-03 added an additive battery-exemption method to the VPN channel outside the phase's iOS-DNS-fallback-only native scope. Tunnel/FSM/kill-switch untouched; not owner-approved. Play policy acceptance and real-device NFR-04 UAT remain BLOCKED; no simulation or sign-off claimed. Documented in 23-03-SUMMARY.md post-review note.",
+    "description": "23-REVIEW WR-06: plan 23-03 added an additive battery-exemption method to the VPN channel outside the phase's \"iOS DNS fallback only\" native scope. Tunnel/FSM/kill-switch untouched; not owner-approved. Play policy acceptance and real-device NFR-04 UAT remain BLOCKED; no simulation or sign-off claimed. Documented in 23-03-SUMMARY.md post-review note.",
     "status": "open",
     "reason": "",
     "recorded_at": "2026-11-30T12:35:00.000Z",

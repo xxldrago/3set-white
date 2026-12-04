@@ -22,9 +22,12 @@ enums:
 unnamed-enums:
   include: []
 silence-enum-warning: true
+
+# Whitelist only what libbox uses; drop system boilerplate entirely.
+exclude-all-by-default: true
 structs:
-  exclude:
-    - '_opaque.*'
-unions:
-  exclude:
-    - '_opaque.*'
+  include:
+    - '_GoString_'
+typedefs:
+  include:
+    - 'GoString'

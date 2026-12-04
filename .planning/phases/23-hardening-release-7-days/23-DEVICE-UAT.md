@@ -127,3 +127,20 @@ Auto-select «Сервер недоступен» — offline evidence (2026-12-
 - The same normalised outbound really carries traffic to that exact server: `sing-box run` (1.14.4, same tags) with a SOCKS inbound on 127.0.0.1 and the normalised `srv-d7c728732310e50` outbound fetched `https://www.gstatic.com/generate_204` with `204 0.75s` (`INFO outbound/vless[srv-d7c728732310e50]: outbound connection to www.gstatic.com:443`).
 - The ping shape (direct + vless + `urltest` group with the fixed `generate_204` URL, DNS local, `route.final=direct`) also works: a harness replicating the shim (`libbox.Setup` + `NewCommandServer` + `NewCommandClient(CommandGroup, CommandStatus)` + `URLTest(memberTag)`) returned `URLTest err: <nil>` and a real sample `delay=388 / 428 ms`.
 So neither the server nor the schema explains «Сервер недоступен» anymore: the remaining suspect is the app's own probe (the 800 ms quick timeout / core warm-up) and, most likely, a regression from the `Isolate.run` change — `libbox` start/URLTest seems to depend on the platform thread it was set up on, and the in-app ping stopped reporting live samples afterwards. The tun0 `ip -s link show` counters are still not captured: the screen stays on «Повторить», so no `connected` run was possible.
+
+## 8. Long-lived worker isolate: live ping + real tun0 traffic (2026-12-05)
+
+Root cause of the dead ping and the `start` crash: `Isolate.run` gave every call a fresh isolate, so `libbox_setup` ran again and URLTest lost its command client; worse, the native protect trampoline was created inside that throw-away isolate, so the Go dial goroutine hit `Cannot invoke native callback outside an isolate` (SIGABRT in `DartWorker`) at `libbox_start_with_tun`.
+
+Fix (this run):
+- `mobile/lib/core/ping/libbox_worker.dart` — one long-lived worker isolate owns `libbox_setup`, `libbox_check_config`, `libbox_start`, `libbox_start_with_tun`, `urltest`, `traffic` and `libbox_stop`, so the Go core never warms up twice and never blocks the platform thread.
+- `mobile/lib/core/ping/libbox_core.dart` — thin async client of that worker (`LibboxPingCore` API unchanged). Socket protection is a `NativeCallable.listener` on the root isolate; it posts the fd, applies `VpnService.protect`, then answers `libbox_protect_complete(fd, ok)` so the dial waits at most `protectTimeout`.
+- `LibboxVpnCore.startWithTun` wraps the async platform protect into that listener handshake.
+
+Device evidence (emulator `emulator-5554`, `debug` APK, `--dart-define=API_BASE_URL=https://dash.3set.online`, signed in as `Xxldragon`):
+- Live ping in auto-select, no `Isolate.run`: «Автовыбор · Лучший: 🌟Москва · VLESS · Reality · 147 мс», later samples «111 мс» and «448 мс» on the same screen — real URLTest samples, not «—».
+- `Подключить` → no crash (`logcat -b crash` empty), `dumpsys connectivity` `ni{VPN CONNECTED` = 1, `id=3001 channel=3set-vpn actions=1`, panel «VPN активен» + «Отключить», `ip route get 8.8.8.8` → `8.8.8.8 dev tun0 table tun0 src 172.18.0.1`.
+- Real traffic through `tun0` (`ip -s link show tun0`), before → after load (`ping -c 5 8.8.8.8` with 0% loss, a TCP connect via `nc` and an in-app ping refresh):
+  - RX: `9067` bytes / `159` packets → `14099` bytes / `246` packets (+5032 B, +87 pkts)
+  - TX: `13238` bytes / `206` packets → `20343` bytes / `332` packets (+7105 B, +126 pkts)
+- Checks: `flutter analyze lib/core/ping lib/core/vpn` no error/warning; `flutter test test/unit/core/ping test/unit/core/vpn` 131 passed.

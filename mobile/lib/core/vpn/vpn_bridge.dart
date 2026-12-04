@@ -81,7 +81,14 @@ class LibboxVpnCore implements VpnCore, VpnProtectCapable {
   @override
   Future<void> startWithTun(int fd, String configJson) async {
     final protect = _protect;
-    if (protect != null) _core.installProtectHandler(protect);
+    if (protect != null) {
+      // The native dialer cannot await a MethodChannel reply, so acknowledge
+      // the fd synchronously and dispatch the real protect to the platform.
+      _core.installProtectHandler((int fd) {
+        unawaited(protect(fd).catchError((Object _) => false));
+        return true;
+      });
+    }
     await _core.startWithTun(fd, configJson);
   }
 

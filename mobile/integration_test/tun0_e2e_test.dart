@@ -32,14 +32,10 @@ const String uatPassword = String.fromEnvironment("UAT_PASSWORD");
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  tearDownAll(() async {
-    if (!LibboxPingCore.instance.isAvailable) return;
-    try {
-      await LibboxPingCore.instance.stop();
-    } on Object {
-      // Best-effort native cleanup; no secret/text surfaced.
-    }
-  });
+  // NB: deliberately NOT calling LibboxPingCore.stop() in tearDownAll.
+  // The `tun0` RX/TX AFTER capture is done by `tool/run_tun0_e2e.sh` via `adb`
+  // while the app is still connected; stopping the tunnel here (or letting
+  // `flutter test` tear the app down) removes `tun0` before AFTER is read.
 
   testWidgets("E2E: real TUN connect + traffic movement + no crash", (tester) async {
     if (uatEmail.isEmpty || uatPassword.isEmpty) {

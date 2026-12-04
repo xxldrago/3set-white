@@ -29,6 +29,7 @@ import "entitlement_monitor.dart"
         entitlementRecheckIntervalProvider,
         entitlementTimerProvider;
 import "error_mapping.dart";
+import "legacy_config.dart";
 import "restart_backoff.dart";
 import "vpn_bridge.dart";
 
@@ -277,7 +278,7 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     // A reselect on reconnect may have changed the server; keep the latest.
     _lastServerId = serverId;
 
-    final Map<String, dynamic> config;
+    Map<String, dynamic> config;
     try {
       config = await ref.read(configRepositoryProvider).fetch(serverId);
     } on ConfigRepositoryException catch (error) {
@@ -302,6 +303,10 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
       return;
     }
     if (generation != _generation) return;
+    // The deployed backend may still emit the pre-1.14 Reality/`encryption`
+    // shape; rewrite it with the same normaliser the ping path uses, before
+    // the opaque config reaches the native bridge.
+    config = normalizeLegacyConfig(config);
 
     final bridge = ref.read(vpnBridgeProvider);
     try {

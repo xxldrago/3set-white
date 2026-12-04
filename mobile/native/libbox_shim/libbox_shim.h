@@ -26,6 +26,19 @@ extern const char *_GoStringPtr(_GoString_ s);
 #include <stdint.h>
 #include <stdlib.h>
 
+// Socket-protection handoff used by the TUN platform. The pointer is supplied
+// by Dart (dart:ffi Pointer.fromFunction) and is called by sing-box's dialer
+// control hook for each outbound socket, before it can be captured by our own
+// full IPv4/IPv6 TUN routes (WR-02). The fd is opaque and never logged.
+typedef int32_t (*protect_handler_fn)(int32_t);
+static protect_handler_fn goProtectHandler = NULL;
+static void registerProtectHandler(void *handler) {
+	goProtectHandler = (protect_handler_fn)handler;
+}
+static int32_t invokeProtectHandler(int32_t fd) {
+	return goProtectHandler == NULL ? 0 : goProtectHandler(fd);
+}
+
 #line 1 "cgo-generated-wrapper"
 
 
@@ -88,12 +101,12 @@ typedef struct { void *data; GoInt len; GoInt cap; } GoSlice;
 extern "C" {
 #endif
 
+extern void libbox_register_protect_handler(void* handler);
 extern char* libbox_setup(char* basePath, char* workingPath, char* tempPath);
 extern char* libbox_check_config(char* configJSON);
 extern char* libbox_start(char* configJSON);
 extern void libbox_stop(void);
 extern char* libbox_start_with_tun(int32_t fd, char* cfg);
-extern void libbox_register_protect_handler(void* handler);
 extern char* libbox_traffic(void);
 extern int urltest(char* tag, int timeoutMs);
 extern char* urltest_take(char* tag);

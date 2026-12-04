@@ -127,6 +127,7 @@ class ServerPoolScreen extends ConsumerWidget {
                   children: <Widget>[
                     MainHeader(
                       keyMeta: pools?.key,
+                      connected: connection.phase == ConnPhase.connected,
                       refreshing: busy,
                       onRefresh: () => unawaited(_refresh(context, ref, tab)),
                       onShop: () => context.go('/shop'),

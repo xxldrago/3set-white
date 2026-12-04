@@ -15,8 +15,9 @@ String? avatarInitial(String greetingName) {
 /// Prototype main-screen header (`.main-head`).
 ///
 /// Renders brand, greeting, status pill, key pill (D-20), date pill and the
-/// refresh/shop/logic/avatar actions (D-15/D-19). The VPN status is idle-only
-/// in phase 19: there is no tunnel and no simulated «VPN активен» state.
+/// refresh/shop/logic/avatar actions (D-15/D-19). The status pill mirrors the
+/// real connection phase: «VPN активен» only while the tunnel is up, never a
+/// simulated or timer-derived state.
 class MainHeader extends StatelessWidget {
   /// Creates the prototype header.
   const MainHeader({
@@ -26,6 +27,7 @@ class MainHeader extends StatelessWidget {
     required this.onShop,
     required this.onLogic,
     required this.onProfile,
+    this.connected = false,
     this.greetingName = "друг",
     super.key,
   });
@@ -47,6 +49,9 @@ class MainHeader extends StatelessWidget {
 
   /// Opens the profile sheet.
   final VoidCallback onProfile;
+
+  /// Whether the tunnel is actually up (`ConnPhase.connected`).
+  final bool connected;
 
   /// Short user name used in the localized greeting.
   final String greetingName;
@@ -218,11 +223,17 @@ class MainHeader extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const Icon(Icons.circle, color: AppTheme.lime, size: 8),
+        Icon(
+          Icons.circle,
+          color: connected ? AppTheme.lime : AppTheme.muted,
+          size: 8,
+        ),
         const SizedBox(width: 6),
         Text(
-          "VPN выключен",
-          style: theme.textTheme.labelMedium?.copyWith(color: AppTheme.text),
+          connected ? "VPN активен" : "VPN выключен",
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: connected ? AppTheme.lime : AppTheme.text,
+          ),
         ),
       ],
     ),

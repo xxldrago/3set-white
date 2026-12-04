@@ -1,5 +1,6 @@
 import "dart:convert";
 
+import "../vpn/legacy_config.dart";
 import "libbox_core.dart";
 import "ping_result.dart";
 
@@ -7,9 +8,6 @@ import "ping_result.dart";
 /// (D-06). The shim redirects `URLTest(memberTag)` to that group, so the probe
 /// actually uses this fixed target instead of a sing-box default.
 const String generate204Url = "https://www.gstatic.com/generate_204";
-
-/// Legacy outbound fields rejected by sing-box 1.14 `CheckConfig`.
-const Set<String> _legacyRejectedOutboundFields = <String>{"encryption"};
 
 /// Minimal libbox surface used by the ping service; injectable in tests.
 abstract class LibboxPingClient {
@@ -101,13 +99,13 @@ class LibboxPingService {
     String tag,
     Map<String, dynamic> outbound,
   ) {
-    final node = Map<String, dynamic>.from(outbound)..["tag"] = tag;
-    // Older backends emitted `encryption: "none"` on VLESS outbounds, which
-    // sing-box 1.14 CheckConfig rejects as an unknown field; leaving it in
-    // makes the ping fail validation and silently fall back to Socket TCP.
-    // The server no longer emits it, so this is defence in depth: it strips the
-    // key from the copied node only, never from the caller's map.
-    _legacyRejectedOutboundFields.forEach(node.remove);
+    // The same shared normaliser rewrites the deployed backend's pre-1.14
+    // `encryption`/Reality fields for this probe, so ping and TUN never
+    // diverge on schema: leaving them in fails CheckConfig and the ping
+    // silently falls back to Socket TCP. The caller's map stays untouched.
+    final node = normalizeLegacyOutbound(
+      Map<String, dynamic>.from(outbound)..["tag"] = tag,
+    );
     final isEndpoint =
         node["type"] == "wg" || node["type"] == "wireguard";
     return <String, dynamic>{

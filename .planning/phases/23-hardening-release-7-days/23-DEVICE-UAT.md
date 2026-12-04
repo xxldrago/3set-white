@@ -96,15 +96,19 @@ iOS host:
 
 Fill one row per test with the real outcome and the evidence command/screenshot; then run `gsd-tools windows fixed <id>` for every row whose evidence is complete.
 
-Emulator dry-run notes (2026-12-04): B3–B5 were executed against a local stub `/config` on `10.0.2.2:4488` — B3 and B5 pass with the commands above, B4 only through `dumpsys`, C2 revoke and C3/C4 notification presence are real, but the stub config was rejected by libbox (`config_invalid`), so B6–B8 and C1/C3/C4's connected-state expectations still need a server config the core accepts; the run also exposed C8 (orphan `tun0` after that failure).
+Emulator dry-run notes (2026-12-04): B3–B5, C2, C3, C4, C5 and C6 were executed against a local stub `/config` on `10.0.2.2:4488`; a `direct` outbound could not dial under the full TUN (`entry: direct` looped, libbox start aborted), so the accepted config points its `socks` outbound at a local SOCKS5 server on `10.0.2.2:1080` — that reaches `connected` without a paid key, so C3/C4/C5/C6 have real evidence. B6–B8 (real exit IP and live counters through a paid server) and C1 still need a real key/server. The same run exposed and then closed C8 (orphan `tun0` after a failed start).
+
+Real-key notes (2026-12-04, `debug` APK against `https://dash.3set.online`): the deployed backend still emits the pre-1.14 schema — a VLESS `encryption` field plus flat `tls.pbk`/`tls.shortId`/`tls.fingerprint`/`tls.serverName`/`tls.security`. `libbox` 1.14.4 rejects every one of them as an unknown field (`decode config: outbounds[1].tls.security: json: unknown field "security"`), so the client now rewrites them in `mobile/lib/core/vpn/legacy_config.dart` before both the ping probe and `bridge.start`. The proper fix is a backend deploy of `lib/server-pool.ts`, which already emits `tls.reality` + `tls.utls` (see `docs/DEPLOY.md`; this machine has no SSH key for `212.192.14.166`, so the deploy is still pending). One more observation: while the tunnel came up the app briefly showed the system ANR dialog («mobile isn't responding»), so the start path may be blocking the platform thread — not yet investigated.
 
 | test | id | result (pass/fail/skip) | evidence | notes |
 |------|----|--------------------------|----------|-------|
 | A3–A4 | 24 |  |  |  |
 | B3 / B7 / B8 / B9 | 24 |  |  |  |
 | A5 / A7 | 27 |  |  |  |
-| C3 / C4 | 27 |  |  |  |
-| C2 / B4 / C5 / C6 | 27 |  |  |  |
+| C3 / C4 | 27 | pass | **real key** (`dash.3set.online`, server `United Kingdom · VLESS · Reality`): config was rejected by 1.14 (`encryption`, flat `tls.pbk/shortId/fingerprint/serverName/security`); the client's new `legacy_config.dart` normaliser rewrote it, then `channel=3set-vpn`, `flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE`, `actions=1`; shade «VPN активен · 3set» + «Отключить»; tap → `tun0` gone, `ni{VPN CONNECTED` 0, notification 0, panel «VPN выключен» + «Подключить», no «VPN остановлен» toast | stub run retained below as the no-key rehearsal; observed ANR («mobile isn't responding») while the tunnel came up, see Notes |
+| C2 / B4 / C5 / C6 | 27 | pass (C2/B4/B5 emulator, C5/C6 stub) | C5: `ip route get 8.8.8.8` → `8.8.8.8 dev tun0 table 1021 src 172.18.0.1`; C6 after C4 → `8.8.8.8 via 10.0.2.2 dev wlan0 table 1016`; C2 → `tun0` gone, `ni{VPN CONNECTED` 0, «Нужно разрешение VPN» | B6/B7/B8 still need a real server exit |
+| C3 / C4 / C5 / C6 | 27 | pass | **real key, stub-free**: C5 `8.8.8.8 dev tun0 table 1028 src 172.18.0.1`; notification `id=3001 channel=3set-vpn flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE actions=1`, shade «VPN активен · 3set» + «Отключить»; C4 tap → `tun0` empty, `ni{VPN CONNECTED` 0, notification 0, C6 `8.8.8.8 via 10.0.2.2 dev wlan0 table 1016`, no `core_stopped`/«VPN остановлен» | `ping 8.8.8.8` from the shell still shows 100% loss (shell uid), so actual egress is not proven |
+| C3 / C4 (no-key rehearsal) | 27 | pass | emulator + stub `/config` (`socks` outbound to a local SOCKS5 on `10.0.2.2:1080`): `channel=3set-vpn`, `flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE`, `actions=1`; tap → `tun_exit=1`, notification 0, panel «VPN выключен» + «Подключить» | superseded by the real-key row above |
 | D1–D6 | 28 |  |  |  |
 | C1 / C2 / C4 | 30 |  |  |  |
 | C8 (failed start releases `tun0`) | 27 | pass | emulator: `tun_exit=1`, `ni{VPN CONNECTED` 0, notification 0 after the `config_invalid` banner (native `Established by com.u3set.mobile on tun0` right before) | fixed in `connection_notifier._abortStart` + `vpn_bridge.stop`; `flutter test test/unit/core/vpn/` 81 passed |

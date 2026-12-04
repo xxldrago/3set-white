@@ -22,12 +22,12 @@ func fullTUNConfig(t *testing.T) string {
 				map[string]any{"type": "udp", "tag": "cf-v4-2", "server": "1.0.0.1", "server_port": 53, "detour": "srv-smoke"},
 			},
 			"strategy": "ipv4_only",
-			"final":   "cf-v4-1",
+			"final":    "cf-v4-1",
 		},
 		"inbounds": []any{
 			map[string]any{
-				"type":         "tun",
-				"tag":          "tun-in",
+				"type": "tun",
+				"tag":  "tun-in",
 				// IPv6 TUN address is kept for the always-on ::/0 kill switch;
 				// only the IPv6 resolver is removed (D-01).
 				"address":      []string{"172.18.0.1/30", "fdfe:dcba:9876::1/126"},
@@ -214,15 +214,23 @@ func TestWithAutoDetectInterfaceKeepsConfigValid(t *testing.T) {
 	}
 }
 
-func TestGenericErrorMessageNeverEchoesConfigFragment(t *testing.T) {
+func TestDetailedErrorMessageNeverEchoesConfigFragment(t *testing.T) {
 	const secretFragment = "vless://SUPERSECRET@config-fragment.example"
 	got := checkConfigErrorText(
 		`{"inbounds":[{"type":"not-a-real-inbound","tag":"` + secretFragment + `"}]}`,
 	)
-	if got != "invalid configuration" {
-		t.Fatalf("expected the fixed generic message, got %q", got)
+	if got == "" {
+		t.Fatal("expected a bounded rejection reason")
+	}
+	if runes := []rune(got); len(runes) > 200 {
+		t.Fatalf("rejection reason is not bounded: %d runes", len(runes))
 	}
 	if strings.Contains(got, secretFragment) || strings.Contains(got, "SUPERSECRET") {
-		t.Fatalf("generic error echoed the config fragment: %q", got)
+		t.Fatalf("rejection reason echoed the config fragment: %q", got)
+	}
+	// The reason must still name the failing field (or fall back to the fixed
+	// generic copy) so a real /config rejection can be diagnosed on device.
+	if !strings.Contains(got, "inbounds") && got != "invalid configuration" {
+		t.Fatalf("rejection reason lost the field path: %q", got)
 	}
 }

@@ -36,6 +36,8 @@ import "C"
 import (
 	"encoding/json"
 	"errors"
+	"regexp"
+	"strings"
 	"sync"
 	"time"
 	"unsafe"
@@ -325,6 +327,25 @@ func cErrorMessage(generic string) *C.char {
 	return C.CString(generic)
 }
 
+// configPayload matches inline JSON fragments a sing-box error may echo.
+var configPayload = regexp.MustCompile(`\{[^{}]*\}`)
+
+// safeConfigError keeps the reason a config was rejected (a field path, an
+// unknown key) but never the config itself: inline payloads are replaced,
+// whitespace is collapsed and the text is capped. This is the only detail
+// allowed to cross the FFI boundary for a rejected configuration.
+func safeConfigError(err error) *C.char {
+	message := configPayload.ReplaceAllString(err.Error(), "<config>")
+	message = strings.Join(strings.Fields(message), " ")
+	if runes := []rune(message); len(runes) > 200 {
+		message = string(runes[:200])
+	}
+	if message == "" {
+		message = "invalid configuration"
+	}
+	return C.CString(message)
+}
+
 // checkConfigErrorText is the Go-side view of libbox_check_config's returned C
 // string. cgo cannot be imported from _test.go files, so unit tests use this
 // seam to assert that only the fixed generic message crosses the FFI boundary.
@@ -378,7 +399,7 @@ func libbox_setup(basePath *C.char, workingPath *C.char, tempPath *C.char) *C.ch
 //export libbox_check_config
 func libbox_check_config(configJSON *C.char) *C.char {
 	if err := libbox.CheckConfig(C.GoString(configJSON)); err != nil {
-		return cErrorMessage("invalid configuration")
+		return safeConfigError(err)
 	}
 	return cEmptyString()
 }
@@ -387,7 +408,7 @@ func libbox_check_config(configJSON *C.char) *C.char {
 func libbox_start(configJSON *C.char) *C.char {
 	config := C.GoString(configJSON)
 	if err := libbox.CheckConfig(config); err != nil {
-		return cErrorMessage("invalid configuration")
+		return safeConfigError(err)
 	}
 	groups := urltestGroups(config)
 
@@ -465,7 +486,7 @@ func libbox_start_with_tun(fd C.int32_t, cfg *C.char) *C.char {
 	// The backend-built config is left untouched; this is a transport detail.
 	config := withAutoDetectInterface(C.GoString(cfg))
 	if err := libbox.CheckConfig(config); err != nil {
-		return cErrorMessage("invalid configuration")
+		return safeConfigError(err)
 	}
 	groups := urltestGroups(config)
 

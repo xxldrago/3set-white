@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 16
-waived_count: 21
+open_count: 15
+waived_count: 22
 fixed_count: 11
 total_count: 48
-last_updated: 2026-12-04T02:19:10.549Z
+last_updated: 2026-12-04T02:28:14.184Z
 ---
 
 # Broken Windows Ledger
@@ -62,7 +62,7 @@ last_updated: 2026-12-04T02:19:10.549Z
 | 45 | 23 | unmet-truth | mobile/ios/Runner/PrivacyInfo.xcprivacy | 3 | Privacy manifest draft awaiting owner verification of the final App Store privacy nutrition label | open |  | 2026-11-28T22:17:21.409Z |  |
 | 46 | 23 | unmet-truth | mobile/pubspec.yaml |  | 23-06: local tag mobile/v2.0.0 created, but branch/tag push is BLOCKED on owner authorization (branch ahead of origin by 6; origin untouched) | fixed |  | 2026-11-28T22:24:16.724Z | 2026-12-04T02:15:29.259Z |
 | 47 | 23 | unmet-truth | .planning/phases/23-hardening-release-7-days/23-TESTERS-CHECKLIST.md |  | 23-06: five tester slots (3 Android / 2 iOS) intentionally unfilled; recruitment, distribution and feedback BLOCKED on owner access; no results fabricated | open |  | 2026-11-28T22:24:16.791Z |  |
-| 48 | 23 | deviation | mobile/android/app/src/main/kotlin/com/u3set/mobile/VpnService.kt | 280 | 23-REVIEW WR-06: plan 23-03 added an additive battery-exemption method to the VPN channel outside the phase's "iOS DNS fallback only" native scope. Tunnel/FSM/kill-switch untouched; not owner-approved. Play policy acceptance and real-device NFR-04 UAT remain BLOCKED; no simulation or sign-off claimed. Documented in 23-03-SUMMARY.md post-review note. | open |  | 2026-11-30T12:35:00.000Z |  |
+| 48 | 23 | deviation | mobile/android/app/src/main/kotlin/com/u3set/mobile/VpnService.kt | 280 | 23-REVIEW WR-06: plan 23-03 added an additive battery-exemption method to the VPN channel outside the phase's "iOS DNS fallback only" native scope. Tunnel/FSM/kill-switch untouched; not owner-approved. Play policy acceptance and real-device NFR-04 UAT remain BLOCKED; no simulation or sign-off claimed. Documented in 23-03-SUMMARY.md post-review note. | waived | Owner confirmed on 2026-12-04 that the additive battery-exemption request on the existing com.u3set.mobile/vpn channel (requestIgnoreBatteryOptimizations, stable granted/requested/unavailable codes, single-shot Dart guard) is intentional and accepted. Tunnel, FSM and the always-on kill switch are unchanged, so the deviation is accepted rather than reverted. Real-device NFR-04 drain UAT stays a separate human gate. | 2026-11-30T12:35:00.000Z | 2026-12-04T02:28:14.184Z |
 
 ````json
 [
@@ -637,10 +637,10 @@ last_updated: 2026-12-04T02:19:10.549Z
     "file": "mobile/android/app/src/main/kotlin/com/u3set/mobile/VpnService.kt",
     "line": 280,
     "description": "23-REVIEW WR-06: plan 23-03 added an additive battery-exemption method to the VPN channel outside the phase's \"iOS DNS fallback only\" native scope. Tunnel/FSM/kill-switch untouched; not owner-approved. Play policy acceptance and real-device NFR-04 UAT remain BLOCKED; no simulation or sign-off claimed. Documented in 23-03-SUMMARY.md post-review note.",
-    "status": "open",
-    "reason": "",
+    "status": "waived",
+    "reason": "Owner confirmed on 2026-12-04 that the additive battery-exemption request on the existing com.u3set.mobile/vpn channel (requestIgnoreBatteryOptimizations, stable granted/requested/unavailable codes, single-shot Dart guard) is intentional and accepted. Tunnel, FSM and the always-on kill switch are unchanged, so the deviation is accepted rather than reverted. Real-device NFR-04 drain UAT stays a separate human gate.",
     "recorded_at": "2026-11-30T12:35:00.000Z",
-    "resolved_at": null
+    "resolved_at": "2026-12-04T02:28:14.184Z"
   }
 ]
 ````

@@ -95,7 +95,7 @@ reason: "Not verified on device: `BatteryOptimizationRow`, the captive amber rai
 ### 17. Inherited phase 19–22 UAT before milestone close
 expected: Close open live-key, native tunnel, payment and visual UAT items in 19/20/21/22-VERIFICATION.md.
 result: skipped
-reason: "пропусти тесты"
+reason: "Not closed: 19-UAT finished 5 of 7 on 2026-12-02 and 20-UAT #7 is a pass, but 20's device items now run through `23-DEVICE-UAT.md`, phases 21/22 UAT were never run, and the payment/visual items stay external."
 
 ## Summary
 

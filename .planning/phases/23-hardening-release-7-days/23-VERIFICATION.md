@@ -36,7 +36,7 @@ human_verification:
     why_human: "db77b9d threads a numeric interval to frozen RU copy; deterministic test covers 9s/60s clamp/zero, but natural copy on a real 429 needs a live session."
   - test: "Battery-optimization OS dialog + NFR-04 <2%/h idle drain (23.4)"
     expected: "Android REQUEST_IGNORE_BATTERY_OPTIMIZATIONS dialog grants once (single-shot); iOS background process behaves; idle drain measured <2%/hour."
-    why_human: "OS dialogs and physical power measurement cannot be automated; WR-06 records the native method as an open, owner-unapproved deviation."
+    why_human: "The owner approved the additive request on 2026-12-04 (WINDOWS 48 waived), so the method is no longer an open deviation; the OS dialog (23-DEVICE-UAT.md step C7) and the physical <2%/h measurement still cannot be automated."
   - test: "Crash SDK legitimacy, DSN, dashboard events and NFR-07 (23.9)"
     expected: "Only if the owner supplies a vetted DSN/package in a new gated plan: connect_success/payment_complete arrive in a dashboard with >99.5% crash-free sessions."
     why_human: "No DSN/Firebase project; stay-no-op gate chosen by owner. No SDK installed, no fabricated event/dashboard claim; NFR-07 is unmeasured."
@@ -58,9 +58,9 @@ human_verification:
   - test: "Recruit 5 testers (3 Android / 2 iOS), collect feedback, declare no-P0 (23.10)"
     expected: "Five real testers run the checklist on devices; owner concludes «no P0 bugs» from real reports."
     why_human: "Checklist has exactly 5 empty BLOCKED slots (24 markers); no names, results, or P0 verdict were invented."
-  - test: "Version tag push / release publication (23.12)"
-    expected: "Owner pushes mobile/v2.0.0 and publishes the release after all blockers close."
-    why_human: "Local tag is verified (target e6b7787, tagged tree 2.0.0+1) but branch is 24/0 ahead of origin and no push is authorized."
+  - test: "Release publication after the tag push (23.12)"
+    expected: "Owner publishes the GitHub release after all blockers close; the tag itself is already in origin."
+    why_human: "Tag `mobile/v2.0.0` was pushed on 2026-12-04 (`refs/tags/mobile/v2.0.0` = e6b7787, ancestor of main; WINDOWS 46 closed), so only release publication is left, deliberately withheld while WINDOWS 41–45/47 stay open."
   - test: "Post-fix UI surfaces: BatteryOptimizationRow, amber warning rail, enlarged privacy target, «Понятно» action (23-UI-REVIEW)"
     expected: "On-device the new profile row, captive-portal amber rail and 48dp privacy target render with correct Russian labels and no raw text; TalkBack/VoiceOver announce them."
     why_human: "No screenshot/browser MCP was available; 23-UI-REVIEW was a static audit and widget tests assert semantics/copy, not rendered pixels or screen-reader output."
@@ -92,11 +92,20 @@ resolvers detour to the paid tag, `buildMobileConfig` still the sole config sour
 structured human-verification/BLOCKED items are unchanged; no new gap was introduced. The only report
 edits are the updated WR-05 behavior description and the new commit references.
 
+**Update 2026-12-04:** three facts superseded this report's snapshot. (1) `mobile/v2.0.0` was pushed to
+origin (`refs/tags/mobile/v2.0.0` = `e6b7787`, ancestor of `main`; `origin/main...HEAD` = `0 0`), closing
+WINDOWS 46 — no GitHub release was published while 41–45/47 stay open. (2) The additive
+battery-exemption method (WINDOWS 48) was approved by the owner and waived, so the "open,
+owner-unapproved" wording on WR-06 and on the battery human item no longer applies; the dialog and the
+physical <2%/h measurement remain unmeasured. (3) 20-UAT #7 (live ARTEMIDA `links[]` on a paid key) is a
+`pass` on 2026-11-30 live-provider data, which is the real payload this phase's DNS detour consumes. The
+2026-12-04 checklist `.planning/phases/23-hardening-release-7-days/23-DEVICE-UAT.md` is the single run that
+closes WINDOWS 24/27/28/30/33.
+
 Phase mode is not `mvp` (ROADMAP `mode: null`) and the ROADMAP `success_criteria` array is empty, so
 must-haves are the deduplicated union of the six PLAN frontmatter truth blocks (33 unique truths). Literal
 ROADMAP task wording that conflicts with locked decisions and the source-only phase scope (23.7 "AAB on
-Play Console", 23.8 "Build on TestFlight", 23.9 "Events in dashboard", 23.10 "No P0 bugs", 23.12 "Tags
-pushed", 23.5/23.6 legal sign-off) is superseded by `23-CONTEXT.md` D-01–D-04, `COVERAGE.md` opt-outs,
+Play Console", 23.8 "Build on TestFlight", 23.9 "Events in dashboard", 23.10 "No P0 bugs", 23.5/23.6 legal sign-off) is superseded by `23-CONTEXT.md` D-01–D-04, `COVERAGE.md` opt-outs,
 `SECURITY.md` accepted risks AR-23-01/02 and the six PLAN scopes. Those external halves are recorded as
 human-verification items below — never as fake passes and never as code gaps.
 
@@ -136,7 +145,7 @@ human-verification items below — never as fake passes and never as code gaps.
 | 28 | No gem install, real store upload or iOS entitlement workaround performed | ✓ VERIFIED | Source-only templates with BLOCKED preflight gates; no install/upload commit; no UIBackgroundModes addition. |
 | 29 | iOS workflow records the packet-tunnel entitlement blocker rather than fabricating a TestFlight build | ✓ VERIFIED | `ios.yml:53-58` hard gate on `IOS_ENTITLEMENT_APPROVED`. |
 | 30 | `pubspec.yaml` + `package.json` set to 2.0.0 with build suffix preserved | ✓ VERIFIED | `pubspec.yaml:5` `2.0.0+1`; `package.json:3` `2.0.0`; lockfile root `2.0.0` (IN-02 `0a2fd3e`); `tsc --noEmit` exit 0. |
-| 31 | Local tag `mobile/v2.0.0` exists and no push was performed | ✓ VERIFIED | `git tag -l` → `mobile/v2.0.0`, target `e6b7787`, tagged pubspec `2.0.0+1`; `HEAD...origin/main` = `24 0`. |
+| 31 | Tag `mobile/v2.0.0` is in origin and no release publication was performed | ✓ VERIFIED (updated 2026-12-04) | `refs/tags/mobile/v2.0.0` = `e6b7787` (ancestor of main), tagged pubspec `2.0.0+1`; `origin/main...HEAD` = `0 0`; WINDOWS 46 closed; no GitHub release while 41–45/47 stay open. |
 | 32 | Checklist has five placeholder tester slots and no fabricated names/accounts/sign-offs | ✓ VERIFIED | `23-TESTERS-CHECKLIST.md`: 5 empty slot rows (3 Android / 2 iOS), 24 BLOCKED markers. |
 | 33 | Real tester recruitment / feedback / store submission remain BLOCKED on owner access | ✓ VERIFIED | Checklist `:55-63` all BLOCKED; no result pre-filled; every human step listed in frontmatter. |
 
@@ -203,7 +212,7 @@ actual symbol is `mapApiError`. Manual trace confirms the link is wired (`config
 | Real `libbox.CheckConfig` IPv4-only vector (23.3) | `SDKROOT=<MacOSX26.5> go test -count=1 ./...` | `ok` (link warnings = baseline noise) | ✓ PASS |
 | Workflow YAML + Fastlane Ruby syntax | YAML load + `ruby -c` | OK / Syntax OK | ✓ PASS |
 | iOS privacy manifest | `plutil -lint PrivacyInfo.xcprivacy` | OK | ✓ PASS |
-| Version sync, local unpushed tag, tester slots | grep + `git tag -l` + `git rev-list` | 2.0.0+1/2.0.0, tag `e6b7787`, 24/0, 5 slots | ✓ PASS |
+| Version sync, pushed tag, tester slots | grep + `git ls-remote --tags` + `git rev-list` | 2.0.0+1/2.0.0, tag `e6b7787` in origin, 0/0, 5 slots | ✓ PASS |
 | GPL notice / no new SDK dependency | file assertion + grep | notice present; no sentry/firebase | ✓ PASS |
 
 Per the spot-check constraint, the full workspace suite was not re-run: the working tree carries unrelated
@@ -230,7 +239,7 @@ No `probe-*.sh` script is declared by any 23-NN PLAN/SUMMARY and none exists und
 | 23.9 | 04 | Crash reporting seam | ✓ SATISFIED (seam/2 events); DSN/NFR-07 BLOCKED | `crash_reporter.dart`, 11/11 tests. |
 | 23.10 | 06 | Internal testing checklist | ✓ SATISFIED (artifact); real testers BLOCKED | 5 empty slots, 24 BLOCKED markers. |
 | 23.11 | 05 | Store metadata drafts | ✓ SATISFIED (drafts); sign-off BLOCKED | 5 drafts + STATUS.md, plist OK. |
-| 23.12 | 06 | Version bump + local tag | ✓ SATISFIED (local); push BLOCKED | Synced 2.0.0, tag `e6b7787`, unpushed. |
+| 23.12 | 06 | Version bump + tag | ✓ SATISFIED (tag pushed); release publication BLOCKED | Synced 2.0.0, tag `e6b7787` in origin since 2026-12-04; publication withheld. |
 | REQ-CONN-06 | 01/03 | Kill switch always-on, no toggle | ✓ SATISFIED | `::/0` + IPv6 TUN + strict_route retained in all files. |
 | NFR-04 | 03 | Battery <2%/hour idle | ↳ BLOCKED (device) | Permission plumbing shipped; physical measurement human-only. |
 | NFR-07 | 04 | Crash-free >99.5% | ↳ BLOCKED (no DSN) | No-op reporter; no dashboard; owner gate. |

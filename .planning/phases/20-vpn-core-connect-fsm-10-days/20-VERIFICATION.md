@@ -8,7 +8,7 @@ overrides_applied: 0
 deferred:
   - truth: "Shop / purchase / subscription / devices / promo UI"
     addressed_in: "Phase 21"
-    evidence: "CONTEXT.md explicitly excludes shop/purchase from phase 20; server_pool_screen.dart keeps pre-existing phase-21 stubs only (WINDOWS.md #18)."
+    evidence: "CONTEXT.md explicitly excludes shop/purchase from phase 20; phase 21 later shipped the real `/shop` and `ProfileSheet`, so only the static «Как это работает» prototype sheet remains (WINDOWS #18 closed 2026-12-04)."
   - truth: "GPL-3.0 legal review / Play-App Store compliance"
     addressed_in: "Phase 23 (external owner)"
     evidence: "20-RESEARCH.md + COVERAGE.md:51 + plan 02 threat T-20-GPL record legal review as an owned external blocker; no new licensing decision in phase 20."
@@ -17,7 +17,7 @@ deferred:
     evidence: "LOCKED D-07 scopes iOS to compile-only until Apple approves packet-tunnel-provider; 20-04-SUMMARY.md marks D6 as human_judgment=true."
   - truth: "Phase 19 deferred device/live-key UAT"
     addressed_in: "/gsd-verify-work 19 before milestone close"
-    evidence: "19-VERIFICATION.md status human_needed with 7 open items; CONTEXT.md §Deferred Ideas line 174 requires a return to phase 19 UAT."
+    evidence: "19-UAT closed 5 of 7 on 2026-12-02 (live paid key, real ping, shim CI, shop wiring, group URLTest); only WiFi↔LTE and read-time TTL stay skipped, and 20-UAT #7 is now a pass on that live-key evidence."
 human_verification:
   - test: "Build the Android libbox shim + VpnService in CI (OpenJDK 17 + Android SDK/NDK), install on a device, tap Подключить and inspect the established tunnel."
     expected: "arm64-v8a/armeabi-v7a .so artifacts build; real Builder.establish() fd is handed to libbox_start_with_tun; tunnel carries traffic through the selected server (CR-01 route fix), not direct; method channel and «VPN активен · 3set» notification work."
@@ -37,12 +37,12 @@ human_verification:
   - test: "With a live Android tunnel, compare the Connected Panel IP with an in-tunnel ipify request and watch the 1 Hz counters."
     expected: "IP matches the real in-tunnel address (or «—» on any failure); ↓/↑ MB update once per second from libbox StatusMessage counters; timer resets on reconnect; no stale values."
     why_human: "Requires a live tunnel and real network; verified here only through injectable HTTP/traffic/ticker seams."
-  - test: "On a device with a paid ARTEMIDA key, call GET /api/mobile/config?serverId=... via the app with a Bearer token."
+  - test: "On a device with a paid ARTEMIDA key, call GET /api/mobile/config?serverId=... with a Bearer token through the app UI."
     expected: "The serverId resolves against the real links[] payload and returns a complete routed config; 401/403/no_active_key paths behave as specified; no secret appears in body or logs."
-    why_human: "The live ARTEMIDA links[] shape is [ASSUMED], inherited from phase 19; no paid key in this environment."
+    why_human: "The shape is no longer assumed: 19-UAT #1 observed it on 2026-11-30 with a live paid key (`GET /api/mobile/config` → ok:true with 2 outbounds, 40 real servers via per-user HWID), so 20-UAT #7 is a pass. Only calling it through the app UI on a handset is still unexercised."
   - test: "Complete the phase 19 deferred UAT before milestone close."
     expected: "The 7 items in 19-VERIFICATION.md (live links[], real ping/fallback, WiFi↔LTE invalidation, Android native build, shop-button decision, group URLTest, read-time TTL) are resolved."
-    why_human: "Device/live-key/UX items explicitly deferred by the prior phase; inherited blocker."
+    why_human: "Five of seven closed on 2026-12-02; WiFi↔LTE needs physical radios and read-time TTL needs an on-device timing run, both currently covered by unit tests only."
 ---
 
 # Phase 20: VPN Core & Connect FSM (10 days) Verification Report
@@ -51,6 +51,8 @@ human_verification:
 **Verified:** 2026-11-27T21:45:00Z
 **Status:** human_needed
 **Re-verification:** No — initial verification (no prior `20-VERIFICATION.md` existed)
+
+**Update 2026-12-04:** 20-UAT #7 (live ARTEMIDA `links[]` on a paid key) is now `pass` on the 2026-11-30 live-provider evidence, so the inherited `[ASSUMED]` shape is observed rather than assumed; WINDOWS #18 is closed because phase 21 shipped the real `/shop` and `ProfileSheet`; and the single-run device checklist `23-DEVICE-UAT.md` (2026-12-04) is what closes WINDOWS 24/27/28/30/33, replacing the phase-20 device items that stayed open. The battery-exemption entry 48 belongs to phase 23 and was approved by the owner the same day.
 
 All 40 reviewed files exist, are substantive, and are wired. Every automated check was re-run independently and passed. All 8 code-review findings (2 CRITICAL) are fixed in the actual code, not just in commit messages. All 20 locked CONTEXT decisions are honored. No gaps and no blockers were found. The remaining items are explicitly-scoped external/on-device verification (Android native build, iOS entitlement, live IP/key, GPL legal, phase-19 UAT) recorded under Human Verification; these are the reason for `human_needed` rather than `passed`.
 
@@ -87,7 +89,7 @@ Items not met in phase 20 but explicitly scheduled elsewhere (informational only
 | 1 | Shop/purchase/subscription/UI | Phase 21 | CONTEXT.md §Phase Boundary; only pre-existing stubs remain |
 | 2 | GPL-3.0 legal / store compliance | Phase 23 (external) | COVERAGE.md:51; T-20-GPL accepted |
 | 3 | Real iOS tunnel + fd KVC UAT | Entitlement follow-up | LOCKED D-07 compile-only; T-20-13 accepted risk |
-| 4 | Phase 19 device/live-key UAT | `/gsd-verify-work 19` | 19-VERIFICATION.md 7 open items; CONTEXT.md:174 |
+| 4 | Phase 19 device/live-key UAT | Closed 2026-12-02 | 19-UAT closed 5 of 7 (live paid key, real ping, shim CI, shop wiring, group URLTest); only WiFi↔LTE and read-time TTL stay skipped, and 20-UAT #7 is a pass |
 
 ### Required Artifacts
 
@@ -215,7 +217,7 @@ No disabled/skipped tests, no circular fixture generation, no insufficient asser
 | — | Math.random / fake IP / sleep / load / simulation | — | None (matches only "NOT used" comments) |
 | — | empty impls / hardcoded fake data | — | None; `ip = ""` are honest «—» fallbacks, test-verified |
 | `mobile/ios/PacketTunnel/PacketTunnelProvider.swift:90` | documented compile-only `packetFlow` seam | ℹ️ Info | Intentional per D-07; fd KVC is `[ASSUMED]`/T-20-13, not a placeholder |
-| `server_pool_screen.dart` | pre-existing shop/profile stubs | ℹ️ Info | Phase-21 scope, recorded in WINDOWS.md #18 |
+| `server_pool_screen.dart` | static «Как это работает» sheet | ℹ️ Info | Prototype content, not a stub: shop and profile actions open the real `/shop` and `ProfileSheet` since phase 21 (WINDOWS #18 closed 2026-12-04) |
 
 No debt-marker blocker, no new stub, no simulation.
 
@@ -229,8 +231,8 @@ No debt-marker blocker, no new stub, no simulation.
 4. **Real WiFi↔LTE reconnect** — debounce, VPN-only filter, reselection, one toast, no loop.
 5. **iOS entitlement + tunnel UAT** — after Apple approval, build/sign, verify IPv6/OnDemand kill switch and fd KVC viability.
 6. **Live IP-through-tunnel + 1 Hz counters** — panel IP matches in-tunnel ipify; MB updates; timer resets.
-7. **Live ARTEMIDA links[] shape** — paid-key UAT of serverId lookup (inherited `[ASSUMED]`).
-8. **Phase 19 deferred UAT** — 7 items from 19-VERIFICATION.md before milestone close.
+7. **Live ARTEMIDA links[] shape** — closed by 19-UAT #1 on 2026-11-30 (live paid key: 2 outbounds, 40 real servers); 20-UAT #7 is a pass, only the same call through the app UI stays unexercised.
+8. **Phase 19 deferred UAT** — 19-UAT closed 5 of 7 on 2026-12-02; WiFi↔LTE and read-time TTL remain skipped and are source-covered by unit tests.
 
 ### Gaps Summary
 

@@ -3,12 +3,12 @@ status: complete
 phase: 20-vpn-core-connect-fsm-10-days
 source: [20-VERIFICATION.md]
 started: 2026-11-27T06:30:00Z
-updated: 2026-11-27T06:45:00Z
+updated: 2026-12-04T02:40:00Z
 ---
 
 ## Current Test
 
-[testing complete — all tests deferred by user]
+[testing complete — 1 pass (7), 7 skipped: tunnel/kill-switch/traffic items now run through 23-DEVICE-UAT.md, WiFi↔LTE toggle and phase-19 deferrals still unverified]
 
 ## Tests
 
@@ -30,7 +30,7 @@ reason: "Route/kill-switch shape and revoke are in `23-DEVICE-UAT.md` steps B4, 
 ### 4. Real WiFi↔LTE reconnect
 expected: 500 ms debounce; VPN-only self-changes ignored; ping cache + last-good cleared while selection/current_tab persist; best server reselected by RTT; /config refetched; exactly one «Сеть изменена — переподключение» toast.
 result: skipped
-reason: "Deferred by user — will be tested later"
+reason: "Still not verified: needs a physical WiFi↔LTE toggle, which no simulator or emulator can do. Source coverage: `connectivity_test`, `connectivity_startup_test` and the D-15 debounce unit tests; 19-UAT #3 is skipped for the same missing hardware step."
 
 ### 5. iOS entitlement + tunnel UAT
 expected: After Apple approves packet-tunnel-provider, build/sign the extension; NEPacketTunnelProvider starts with IPv4+IPv6 settings; installAlwaysOnRules() blocks non-VPN traffic; fd handoff viability confirmed.
@@ -44,21 +44,21 @@ reason: "Covered by `23-DEVICE-UAT.md` steps B1/B6 (real exit IP vs pre-connect 
 
 ### 7. Live ARTEMIDA links[] on a paid key
 expected: `GET /api/mobile/config?serverId=...` resolves against the real links[] and returns a complete routed config; 401/403/no_active_key behave as specified; no secret in body or logs.
-result: skipped
-reason: "Deferred by user — will be tested later"
+result: pass
+reason: "Verified 2026-11-30 by 19-UAT #1 on a live paid provider key (no simulation): the real `links[]` resolved `GET /api/mobile/config` with `ok:true` and 2 outbounds, and `/api/mobile/servers` returned 40 real servers through the per-user HWID path. The 401/403/`no_active_key` branches are covered by the route unit tests (`mobile-config-route`, `mobile-servers-route`), not by that live run."
 
 ### 8. Phase 19 deferred UAT
 expected: The 7 items in `19-VERIFICATION.md` (live links[], real ping/fallback, WiFi↔LTE invalidation, Android native build, shop-button decision, group URLTest, read-time TTL) are resolved before milestone close.
 result: skipped
-reason: "Deferred by user — will be tested later"
+reason: "Mostly resolved: 19-UAT closed 5 of 7 on 2026-12-02 (live links[], real ping, shim CI, shop-button wiring, group URLTest), and its two remaining items are source-covered by unit tests — WiFi↔LTE toggle needs physical radios, read-time TTL needs an on-device timing run. The Android/iOS tunnel items now run through 23-DEVICE-UAT.md."
 
 ## Summary
 
 total: 8
-passed: 0
+passed: 1
 issues: 0
 pending: 0
-skipped: 8
+skipped: 7
 blocked: 0
 
 ## Deferred Follow-Ups
@@ -66,28 +66,28 @@ blocked: 0
 Pointer: the tunnel, notification, kill-switch and traffic tests (1, 2, 3, 5, 6) are executed by the single-run checklist `.planning/phases/23-hardening-release-7-days/23-DEVICE-UAT.md`, which also closes WINDOWS 24/27/28/30/33.
 
 - test: 1
-  idea: "Deferred by user — will be tested later"
+  idea: "Run via 23-DEVICE-UAT.md (A1–A7, B2–B5, C5) on a physical device"
   deferred_at: 2026-11-27
 - test: 2
-  idea: "Deferred by user — will be tested later"
+  idea: "Run via 23-DEVICE-UAT.md steps C3/C4"
   deferred_at: 2026-11-27
 - test: 3
-  idea: "Deferred by user — will be tested later"
+  idea: "Kill-switch/route shape via 23-DEVICE-UAT.md B4, C2, C5, C6; the unexpected-stop backoff stays unit-only"
   deferred_at: 2026-11-27
 - test: 4
-  idea: "Deferred by user — will be tested later"
+  idea: "Still needs a physical WiFi↔LTE toggle; source-covered by connectivity + D-15 debounce unit tests"
   deferred_at: 2026-11-27
 - test: 5
-  idea: "Deferred by user — will be tested later"
+  idea: "iOS half of 23-DEVICE-UAT.md section 4; still gated on Apple's entitlement"
   deferred_at: 2026-11-27
 - test: 6
-  idea: "Deferred by user — will be tested later"
+  idea: "Via 23-DEVICE-UAT.md B1/B6/B7/B8/B10 (real IP and 1 Hz counters)"
   deferred_at: 2026-11-27
 - test: 7
-  idea: "Deferred by user — will be tested later"
+  idea: "Closed by 19-UAT #1 on a live paid provider key (2026-11-30)"
   deferred_at: 2026-11-27
 - test: 8
-  idea: "Deferred by user — will be tested later"
+  idea: "19-UAT closed 5/7 on 2026-12-02; WiFi↔LTE and read-time TTL stay skipped, tunnel items now in 23-DEVICE-UAT.md"
   deferred_at: 2026-11-27
 
 ## Gaps

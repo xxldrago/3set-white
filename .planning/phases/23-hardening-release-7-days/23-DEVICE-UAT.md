@@ -144,3 +144,5 @@ Device evidence (emulator `emulator-5554`, `debug` APK, `--dart-define=API_BASE_
   - RX: `9067` bytes / `159` packets → `14099` bytes / `246` packets (+5032 B, +87 pkts)
   - TX: `13238` bytes / `206` packets → `20343` bytes / `332` packets (+7105 B, +126 pkts)
 - Checks: `flutter analyze lib/core/ping lib/core/vpn` no error/warning; `flutter test test/unit/core/ping test/unit/core/vpn` 131 passed.
+
+Final-build re-check (2026-12-05, `867c121`, diagnostics removed, fresh login): auto-select list shows live samples «Германия 2 | Gemini · VLESS · Reality 1 мс» (URLTest over the already-running service), `Подключить` → `ni{VPN CONNECTED` 1, `id=3001 channel=3set-vpn actions=1`, «VPN активен» + «Отключить», `logcat -b crash` empty. `ip -s link show tun0` before → after load (`ping -c 5 -W 2 8.8.8.8` 0% loss, `nc -z dash.3set.online 443` exit 0, in-app refresh): RX `8415` B / `149` pkts → `13455` B / `236` pkts; TX `12659` B / `195` pkts → `19651` B / `320` pkts.

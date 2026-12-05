@@ -8,6 +8,29 @@ import "package:mocktail/mocktail.dart";
 
 class MockLibboxPingClient extends Mock implements LibboxPingClient {}
 
+/// Test double reporting a live tunnel; records every native call.
+class TunnelActiveClient implements LibboxPingClient, LibboxTunnelAware {
+  final List<String> calls = <String>[];
+
+  @override
+  bool get tunnelActive => true;
+
+  @override
+  Future<void> init() async => calls.add("init");
+
+  @override
+  Future<void> start(String configJson) async => calls.add("start");
+
+  @override
+  Future<LibboxUrltestResult> urltest(
+    String tag, {
+    Duration timeout = const Duration(seconds: 2),
+  }) async {
+    calls.add("urltest");
+    return const LibboxUrltestResult(online: true, rttMs: 1);
+  }
+}
+
 void main() {
   registerFallbackValue("");
   registerFallbackValue(const Duration(seconds: 1));
@@ -30,6 +53,18 @@ void main() {
     });
     return LibboxPingService(client: client, nowMs: () => 3000);
   }
+
+  test(
+    "a live tunnel reports no sample and never starts a no-TUN service",
+    () async {
+      final client = TunnelActiveClient();
+      final service = LibboxPingService(client: client, nowMs: () => 9);
+
+      expect(service.tunnelActive, isTrue);
+      expect(await service.ping("s1", outbound), isNull);
+      expect(client.calls, isEmpty);
+    },
+  );
 
   test("URLTestDelay maps to approx=false with the injected clock", () async {
     final client = MockLibboxPingClient();

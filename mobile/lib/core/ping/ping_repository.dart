@@ -240,6 +240,13 @@ class PingRepository {
     if (generation != _generation) {
       return _offline();
     }
+    if (result == null && libbox.tunnelActive) {
+      // A live tunnel owns the only libbox service, and a TCP connect through
+      // it is completed locally by the gVisor netstack (1–6 ms). The silent
+      // fallback would report that fake RTT, so write nothing and keep the last
+      // honest sample until it expires instead.
+      return _offline();
+    }
     if (result == null) {
       // Silent boundary: no indication in the UI, no logging of config.
       result = await socket.ping(

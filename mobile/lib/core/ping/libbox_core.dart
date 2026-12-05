@@ -99,6 +99,15 @@ TrafficSnapshot decodeTrafficSnapshot(String raw) {
   );
 }
 
+/// Optional capability of a client that knows the process-global tunnel state.
+///
+/// Kept separate from [LibboxPingClient] so existing test doubles stay valid;
+/// a client without it is treated as "no tunnel".
+abstract interface class LibboxTunnelAware {
+  /// Whether a live TUN session owns the process-global libbox service.
+  bool get tunnelActive;
+}
+
 /// Minimal native seam for [LibboxPingCore.traffic], injectable in unit tests.
 /// Production never sets it; the real binding reads `libbox_traffic()`.
 abstract class LibboxTrafficBridge {
@@ -159,6 +168,7 @@ class LibboxPingCore {
   LibboxWorker? _worker;
   Future<void>? _initFuture;
   bool _started = false;
+  bool _tunnelActive = false;
   bool Function(int)? _platformProtect;
   Future<void> _tail = Future<void>.value();
 
@@ -171,6 +181,13 @@ class LibboxPingCore {
 
   /// Whether a sing-box service is currently running.
   bool get isStarted => _started;
+
+  /// Whether the running service owns the OS TUN interface.
+  ///
+  /// While set, a no-TUN ping config cannot start (the shim refuses it) and a
+  /// TCP connect through the tun is completed locally by the gVisor netstack,
+  /// so only a real round trip *through* the tunnel can measure an RTT.
+  bool get isTunnelActive => _tunnelActive;
 
   /// Installs the native → platform socket-protection callback (WR-02).
   ///
@@ -230,6 +247,7 @@ class LibboxPingCore {
       throw _asCoreError(error, tunnel: false);
     }
     _started = true;
+    _tunnelActive = false;
   }
 
   /// Validates and starts the TUN sing-box service with the native-owned [fd].
@@ -244,16 +262,22 @@ class LibboxPingCore {
       throw _asCoreError(error, tunnel: true);
     }
     _started = true;
+    _tunnelActive = true;
   }
 
   /// Stops the sing-box service and releases the worker's native handles.
   Future<void> stop() async {
     final worker = _worker;
-    if (worker == null) return;
+    if (worker == null) {
+      _started = false;
+      _tunnelActive = false;
+      return;
+    }
     try {
       await worker.stop();
     } finally {
       _started = false;
+      _tunnelActive = false;
     }
   }
 
@@ -348,6 +372,7 @@ class LibboxPingCore {
     _initFuture = null;
     trafficBridgeForTesting = null;
     _started = false;
+    _tunnelActive = false;
   }
 
   Exception _asCoreError(LibboxWorkerException error, {required bool tunnel}) {

@@ -13,6 +13,29 @@ class MockLibboxPingClient extends Mock implements LibboxPingClient {}
 
 class MockSocket extends Mock implements Socket {}
 
+/// Test double reporting a live tunnel; records every native call.
+class TunnelActiveLibbox implements LibboxPingClient, LibboxTunnelAware {
+  final List<String> calls = <String>[];
+
+  @override
+  bool get tunnelActive => true;
+
+  @override
+  Future<void> init() async => calls.add("init");
+
+  @override
+  Future<void> start(String configJson) async => calls.add("start");
+
+  @override
+  Future<LibboxUrltestResult> urltest(
+    String tag, {
+    Duration timeout = const Duration(seconds: 2),
+  }) async {
+    calls.add("urltest");
+    return const LibboxUrltestResult(online: true, rttMs: 1);
+  }
+}
+
 class FakeCache implements PingCacheWriter, PingCacheLookup {
   final Map<String, PingCacheEntry> _rows = <String, PingCacheEntry>{};
 
@@ -126,6 +149,33 @@ void main() {
       verify(
         () => client.urltest("srv-s1", timeout: any(named: "timeout")),
       ).called(1);
+    });
+
+    test("a live tunnel never uses the local TCP fallback", () async {
+      var socketCalls = 0;
+      final cache = FakeCache();
+      final repository = repositoryWith(
+        LibboxPingService(client: TunnelActiveLibbox(), nowMs: () => 1000),
+        connector: (
+          String host,
+          int port, {
+          Duration timeout = const Duration(milliseconds: 800),
+        }) async {
+          socketCalls++;
+          return MockSocket();
+        },
+        cacheWriter: cache,
+        cacheLookup: cache,
+      );
+
+      final result = await repository.pingServer(target("s3"));
+
+      // A gVisor tun completes the TCP handshake locally (1–6 ms), so the
+      // fallback must not run and no fabricated row may be written.
+      expect(result.online, isFalse);
+      expect(result.rttMs, isNull);
+      expect(socketCalls, 0);
+      expect(cache.writes, 0);
     });
 
     test("falls back silently to the approx TCP probe", () async {

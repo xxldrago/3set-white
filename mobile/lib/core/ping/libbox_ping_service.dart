@@ -25,12 +25,15 @@ abstract class LibboxPingClient {
 }
 
 /// Adapts the 19-02 singleton to [LibboxPingClient].
-class LibboxCoreClient implements LibboxPingClient {
+class LibboxCoreClient implements LibboxPingClient, LibboxTunnelAware {
   /// Creates an adapter over the process-wide [LibboxPingCore] singleton.
   LibboxCoreClient([LibboxPingCore? core])
       : _core = core ?? LibboxPingCore.instance;
 
   final LibboxPingCore _core;
+
+  @override
+  bool get tunnelActive => _core.isTunnelActive;
 
   @override
   Future<void> init() => _core.init();
@@ -61,12 +64,28 @@ class LibboxPingService {
   final LibboxPingClient _client;
   final PingClock _nowMs;
 
-  /// Probes outbound `srv-<id>`; `null` means silent fallback is required.
+  /// Whether a live tunnel owns the process-global libbox service.
+  ///
+  /// A client that cannot report the state is treated as "no tunnel".
+  bool get tunnelActive {
+    final client = _client;
+    if (client is! LibboxTunnelAware) return false;
+    return (client as LibboxTunnelAware).tunnelActive;
+  }
+
+  /// Probes outbound `srv-<id>`; `null` means no honest libbox sample.
   Future<PingResult?> ping(
     String id,
     Map<String, dynamic> outbound, {
     Duration timeout = const Duration(milliseconds: 800),
   }) async {
+    if (tunnelActive) {
+      // A live tunnel owns the only libbox service: the no-TUN start is
+      // refused, and a TCP connect through the tun is completed locally by
+      // the gVisor netstack (1–6 ms). No per-server RTT can be measured
+      // here, so report none instead of a fabricated sample.
+      return null;
+    }
     final tag = "srv-$id";
     final configJson = jsonEncode(_buildConfig(tag, outbound));
     try {

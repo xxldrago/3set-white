@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:convert";
 
+import "package:connectivity_plus/connectivity_plus.dart" show ConnectivityResult;
 import "package:dio/dio.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
@@ -145,6 +146,9 @@ final pingCacheProvider =
 /// `watchFresh` only filters when Drift re-emits after a write; without a
 /// re-check an unchanged stream could present an expired sample as fresh
 /// indefinitely. Every consumer (best-server, card sample, list) uses this.
+/// While a tunnel is up no server can be re-pinged honestly, so an expired
+/// sample is dropped, never renewed: the cards then show «—» and the
+/// auto-select row shows no best instead of a fabricated number.
 List<PingCacheData> freshPingRows(
   List<PingCacheData> rows, {
   PingClock? clock,
@@ -462,6 +466,19 @@ class ConnectController extends Notifier<ConnectOutcome?> {
 
     final repository = ref.read(pingRepositoryProvider);
     final dao = ref.read(pingDaoProvider);
+    if (repository.libbox.tunnelActive) {
+      // A live tunnel owns the only libbox service: per-server pings cannot be
+      // measured without a fake 0–6 ms TCP sample (the gVisor netstack answers
+      // the connect locally). Nothing is re-measured or cleared; the last real
+      // samples stay until their 60 s TTL, then every card shows «—».
+      final outcome = ConnectOutcome(
+        ok: false,
+        error: "no_active_key_ping",
+        notice: "Пинг недоступен при активном VPN",
+      );
+      state = outcome;
+      return outcome;
+    }
     cancelInflight();
     await dao.clearPingCacheAndLastGood();
     final targets = pools
@@ -497,10 +514,17 @@ final networkPingInvalidationProvider = Provider<bool>((ref) {
   final dao = ref.read(pingDaoProvider);
   final repository = ref.read(pingRepositoryProvider);
   Timer? debounce;
+  List<ConnectivityResult>? previous;
 
   final subscription = service.connectivityStream.distinct().listen((
-    _,
+    results,
   ) {
+    final last = previous;
+    previous = results;
+    // Our own tunnel reporting itself (vpn added/removed) is not a network
+    // change: re-pinging then would clear the honest samples and, with a live
+    // tun, fall back to a local gVisor handshake (1–6 ms).
+    if (last != null && sameRealNetwork(last, results)) return;
     debounce?.cancel();
     debounce = Timer(ConnectivityConfig.debounceDuration, () async {
       repository.cancelInflight();
@@ -526,3 +550,23 @@ final networkPingInvalidationProvider = Provider<bool>((ref) {
   });
   return true;
 });
+
+/// True when the only delta is our own tunnel interface (or its sentinel).
+///
+/// `vpn` appears/disappears when the tunnel comes up or goes down, which is
+/// not a network change and must not invalidate honest ping samples.
+bool sameRealNetwork(
+  List<ConnectivityResult> previous,
+  List<ConnectivityResult> current,
+) {
+  Set<ConnectivityResult> real(List<ConnectivityResult> results) => results
+      .where(
+        (result) =>
+            result != ConnectivityResult.vpn &&
+            result != ConnectivityResult.none,
+      )
+      .toSet();
+  final a = real(previous);
+  final b = real(current);
+  return a.length == b.length && a.every(b.contains);
+}

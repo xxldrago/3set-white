@@ -227,6 +227,36 @@ void main() {
   );
 
   test(
+    "the tunnel's own vpn interface is never a network change",
+    () async {
+      container = buildContainer(withKey: false);
+      container.listen(serverPoolProvider, (_, __) {});
+      container.read(networkPingInvalidationProvider);
+      // The first real event seeds the baseline.
+      changes.add(<ConnectivityResult>[ConnectivityResult.wifi]);
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      await seedState();
+      final generation = repository.generation;
+
+      // Our own tunnel reporting itself in both directions is not a change.
+      changes.add(<ConnectivityResult>[
+        ConnectivityResult.wifi,
+        ConnectivityResult.vpn,
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      changes.add(<ConnectivityResult>[ConnectivityResult.wifi]);
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+
+      expect(repository.generation, generation);
+      expect(
+        (await dao.lastGoodFor("simple")).isEmpty,
+        isFalse,
+        reason: "the tunnel must not clear honest ping samples",
+      );
+    },
+  );
+
+  test(
     "a none/net transition cancels in-flight work via the generation token",
     () async {
       container = buildContainer(withKey: false);

@@ -594,6 +594,14 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     final generation = ++_generation;
     final tab = ref.read(currentTabProvider);
 
+    // A live tunnel owns the only libbox service: a no-TUN URLTest cannot
+    // start and a TCP connect through the tun is answered locally by the
+    // gVisor netstack (1–6 ms). Stop the old tunnel first so the reselection
+    // measures the real new network, then run the SAME FSM.
+    _transition(ConnPhase.disconnecting, reason: "network_change_restart");
+    if (!await _awaitStop(generation)) return;
+    if (generation != _generation) return;
+
     _transition(ConnPhase.pinging, reason: "network_changed");
     // Selection and current_tab are deliberately preserved by the DAO (D-11).
     await ref.read(pingDaoProvider).clearPingCacheAndLastGood();

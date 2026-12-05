@@ -4,6 +4,8 @@ import "dart:io";
 
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "../../app/constants.dart" show apiBaseUrl;
+import "../api/endpoints.dart";
 import "../ping/libbox_core.dart" show LibboxPingCore, TrafficSnapshot;
 import "connection_notifier.dart" show connectionNotifierProvider;
 import "connection_state.dart" show ConnPhase;
@@ -15,6 +17,15 @@ const String tunnelIpEndpoint = "https://api.ipify.org";
 
 /// Locked 1–2 s budget for the IP request; the tunnel may not be up yet.
 const Duration tunnelIpTimeout = Duration(seconds: 2);
+
+/// Thin echo the client times through the live tunnel (Phase 23).
+///
+/// It answers only 204 with no body and `no-store`, so the measured round
+/// trip belongs to the tunnel and never to a cache or a local reply.
+final Uri tunnelRttUri = Uri.parse("$apiBaseUrl${Endpoints.rttEcho}");
+
+/// Round-trip budget for one echo; a hung tunnel yields no number.
+const Duration tunnelRttTimeout = Duration(seconds: 3);
 
 /// Interval of the single live-stats timer (D-17).
 const Duration connectedStatsInterval = Duration(seconds: 1);
@@ -83,6 +94,32 @@ Future<String> fetchTunnelIp({
   }
 }
 
+/// Times ONE echo request through the live tunnel (Phase 23).
+///
+/// The stopwatch covers the whole request — DNS, TLS and the response through
+/// the tun — so the value is the tunnel's real round trip, not a backend-local
+/// or gVisor-local probe. `null` on any error, a non-204 answer, or a
+/// sub-millisecond result: a real round trip through a tunnel cannot be 0 ms,
+/// that would be a local reply (the 1–6 ms lie). Nothing is fabricated: a
+/// failed attempt leaves the panel on «—» until a later attempt succeeds.
+Future<int?> measureTunnelRtt({
+  TunnelHttpGet get = dartIoGet,
+  Duration timeout = tunnelRttTimeout,
+  Uri? uri,
+}) async {
+  final stopwatch = Stopwatch()..start();
+  try {
+    final response = await get(uri ?? tunnelRttUri, timeout: timeout);
+    stopwatch.stop();
+    if (response.statusCode != 204) return null;
+    final elapsed = stopwatch.elapsedMilliseconds;
+    return elapsed > 0 ? elapsed : null;
+  } on Object {
+    // Fail closed and silent: no raw HTTP text in logs, state or UI.
+    return null;
+  }
+}
+
 /// Formats integer bytes as MB with a fixed, truncation-free two-decimal rule.
 ///
 /// Negative and missing counters are honest zeros; no fabricated bytes and no
@@ -114,6 +151,7 @@ class ConnectedStats {
     this.up = 0,
     this.available = false,
     this.elapsedSeconds,
+    this.rtt,
   });
 
   /// Honest empty snapshot for an idle/error/disconnected session.
@@ -134,6 +172,12 @@ class ConnectedStats {
   /// Whole seconds since `connectedAt`; `null` outside a live session.
   final int? elapsedSeconds;
 
+  /// Real round trip through the live tunnel, or `null` before/without one.
+  final int? rtt;
+
+  /// `{rtt} мс`, or an honest «—» until the first tunnel measurement.
+  String get rttLabel => rtt == null ? "—" : "$rtt мс";
+
   /// «—» for a missing IP, never a fabricated address (D-16).
   String get ipLabel => ip.isEmpty ? "—" : ip;
 
@@ -149,6 +193,9 @@ class ConnectedStats {
   /// Combined traffic cell; unavailable counters render honest zeros.
   String get trafficLabel => "↓ $downLabel   ↑ $upLabel";
 }
+
+/// One tunnel RTT measurement; `null` when no honest number was obtained.
+typedef TunnelRttMeasurer = Future<int?> Function();
 
 /// Injectable IP fetcher; production calls [fetchTunnelIp].
 typedef TunnelIpFetcher = Future<String> Function();
@@ -167,6 +214,10 @@ final Provider<TunnelIpFetcher> tunnelIpFetcherProvider =
 final Provider<TrafficReader> trafficReaderProvider = Provider<TrafficReader>(
   (ref) => LibboxPingCore.instance.traffic,
 );
+
+/// Seam for the one tunnel RTT echo (overridden in tests).
+final Provider<TunnelRttMeasurer> tunnelRttMeasurerProvider =
+    Provider<TunnelRttMeasurer>((ref) => measureTunnelRtt);
 
 /// Seam for the 1 Hz timer (overridden in tests with a controlled timer).
 final Provider<StatsTicker> statsTickerProvider = Provider<StatsTicker>(
@@ -192,6 +243,8 @@ class ConnectedStatsNotifier extends Notifier<ConnectedStats> {
   int _down = 0;
   int _up = 0;
   bool _available = false;
+  int? _rtt;
+  bool _rttInFlight = false;
 
   @override
   ConnectedStats build() {
@@ -209,6 +262,8 @@ class ConnectedStatsNotifier extends Notifier<ConnectedStats> {
       _down = 0;
       _up = 0;
       _available = false;
+      _rtt = null;
+      _rttInFlight = false;
       return ConnectedStats.empty;
     }
 
@@ -217,6 +272,8 @@ class ConnectedStatsNotifier extends Notifier<ConnectedStats> {
       _stopTimer();
       _session = connectedAt;
       _ip = "";
+      _rtt = null;
+      _rttInFlight = false;
     }
 
     _timer ??= ref.read(statsTickerProvider)(
@@ -228,6 +285,7 @@ class ConnectedStatsNotifier extends Notifier<ConnectedStats> {
     scheduleMicrotask(() {
       unawaited(_refreshIp(connectedAt));
       unawaited(_refreshTraffic(connectedAt));
+      unawaited(_refreshRtt(connectedAt));
     });
 
     return _snapshot(connectedAt);
@@ -247,6 +305,7 @@ class ConnectedStatsNotifier extends Notifier<ConnectedStats> {
         up: _up,
         available: _available,
         elapsedSeconds: _elapsed(session),
+        rtt: _rtt,
       );
 
   /// One tick: advance the timer immediately, then read counters async.
@@ -255,6 +314,10 @@ class ConnectedStatsNotifier extends Notifier<ConnectedStats> {
     if (session == null) return;
     state = _snapshot(session);
     unawaited(_refreshTraffic(session));
+    // «—» until the first honest echo succeeds; a failed attempt retries on
+    // every following 1 Hz tick (one request at a time) instead of giving up,
+    // so a slow or briefly broken path still ends on a real number.
+    unawaited(_refreshRtt(session));
   }
 
   Future<void> _refreshIp(DateTime session) async {
@@ -268,6 +331,24 @@ class ConnectedStatsNotifier extends Notifier<ConnectedStats> {
     }
     if (_session != session) return; // stale session: never show a stale IP
     _ip = ip;
+    state = _snapshot(session);
+  }
+
+  Future<void> _refreshRtt(DateTime session) async {
+    // One attempt at a time, and never again once the session has a number:
+    // a failed attempt keeps retrying until the first honest measurement.
+    if (_rtt != null || _rttInFlight) return;
+    _rttInFlight = true;
+    int? measured;
+    try {
+      measured = await ref.read(tunnelRttMeasurerProvider)();
+    } on Object {
+      measured = null;
+    }
+    _rttInFlight = false;
+    if (_session != session) return; // stale session: never show its RTT
+    if (measured == null) return; // honest «—» stays until a real number
+    _rtt = measured;
     state = _snapshot(session);
   }
 

@@ -17,6 +17,10 @@ class Endpoints {
   // Future endpoints (Phase 19+)
   static const String servers = '/api/mobile/servers';
 
+  /// Thin tunnel RTT echo (Phase 23): the client times this request through
+  /// the live tun. It is deliberately public and carries no identity.
+  static const String rttEcho = '/api/mobile/rtt/echo';
+
   /// Backend-built full TUN config (D-01): client sends only `serverId` and
   /// never assembles a config or talks to ARTEMIDA directly.
   static const String config = '/api/mobile/config';

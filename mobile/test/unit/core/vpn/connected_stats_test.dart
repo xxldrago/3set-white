@@ -3,6 +3,7 @@ import "dart:async";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 
+import "package:mobile/core/api/endpoints.dart";
 import "package:mobile/core/ping/libbox_core.dart"
     show TrafficSnapshot, decodeTrafficSnapshot;
 import "package:mobile/core/vpn/connected_stats.dart";
@@ -116,6 +117,56 @@ void main() {
     });
   });
 
+  group("measureTunnelRtt — one echo through the live tunnel", () {
+    test("a 204 echo gives a real measured round trip", () async {
+      Uri? seenUri;
+      Duration? seenTimeout;
+      final rtt = await measureTunnelRtt(
+        get: (uri, {required timeout}) async {
+          seenUri = uri;
+          seenTimeout = timeout;
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          return const TunnelHttpResponse(statusCode: 204, body: "");
+        },
+      );
+      expect(seenUri, tunnelRttUri);
+      expect(seenUri!.path, Endpoints.rttEcho);
+      expect(seenTimeout, tunnelRttTimeout);
+      expect(rtt, isNotNull);
+      expect(rtt!, greaterThan(0));
+    });
+
+    test("non-204, local 0 ms and thrown errors yield no number", () async {
+      Future<TunnelHttpResponse> answer(
+        Uri uri, {
+        required Duration timeout,
+      }) async =>
+          const TunnelHttpResponse(statusCode: 200, body: "cached html");
+      expect(await measureTunnelRtt(get: answer), isNull);
+
+      // A 0 ms answer means the request never left the tun: no fake RTT.
+      expect(
+        await measureTunnelRtt(
+          get: (uri, {required timeout}) async =>
+              const TunnelHttpResponse(statusCode: 204, body: ""),
+        ),
+        isNull,
+      );
+
+      expect(
+        await measureTunnelRtt(
+          get: (uri, {required timeout}) => throw TimeoutException(
+            "raw socket error 203.0.113.99",
+            const Duration(seconds: 3),
+          ),
+        ),
+        isNull,
+      );
+      expect(ConnectedStats.empty.rttLabel, "—");
+      expect(ConnectedStats(rtt: 37).rttLabel, "37 мс");
+    });
+  });
+
   group("lossless counters and fixed formatting", () {
     test("byte→MB uses two decimals and rounds instead of truncating", () {
       expect(formatMb(0), "0.00");
@@ -158,10 +209,14 @@ void main() {
       required List<String> fetchedIps,
       required int Function() trafficReads,
       required Future<TrafficSnapshot> Function() traffic,
+      Future<int?> Function()? rtt,
     }) =>
         ProviderContainer(
           overrides: [
             connectionNotifierProvider.overrideWith(() => fsm),
+            tunnelRttMeasurerProvider.overrideWithValue(
+              rtt ?? () async => 28,
+            ),
             tunnelIpFetcherProvider.overrideWithValue(() async {
               final ip = fetchedIps.removeAt(0);
               return ip;
@@ -298,6 +353,76 @@ void main() {
       expect(stats.trafficLabel, "↓ 1.50   ↑ 0.25");
     });
 
+    test("one tunnel RTT is kept for the session, never re-measured",
+        () async {
+      final fsm = FakeConnectionNotifier(_connected(DateTime.now()));
+      final timers = <ControlledTimer>[];
+      final fetchedIps = <String>["198.51.100.4"];
+      var measurements = 0;
+      final container = makeContainer(
+        fsm: fsm,
+        timers: timers,
+        fetchedIps: fetchedIps,
+        trafficReads: () => 0,
+        traffic: () async => const TrafficSnapshot.zero(),
+        rtt: () async {
+          measurements++;
+          return 37;
+        },
+      );
+      addTearDown(container.dispose);
+
+      container.read(connectedStatsProvider);
+      await flush();
+      expect(container.read(connectedStatsProvider).rttLabel, "37 мс");
+      expect(measurements, 1);
+
+      timers.single.fire();
+      await flush();
+      timers.single.fire();
+      await flush();
+      expect(measurements, 1); // the session keeps its one real number
+    });
+
+    test("a failing echo keeps «—» and retries until the first number",
+        () async {
+      final fsm = FakeConnectionNotifier(_connected(DateTime.now()));
+      final timers = <ControlledTimer>[];
+      var measurements = 0;
+      // The first 20 attempts fail; the 21st finally crosses the tunnel.
+      final container = makeContainer(
+        fsm: fsm,
+        timers: timers,
+        fetchedIps: <String>["198.51.100.4"],
+        trafficReads: () => 0,
+        traffic: () async => const TrafficSnapshot.zero(),
+        rtt: () async {
+          measurements++;
+          return measurements >= 21 ? 64 : null;
+        },
+      );
+      addTearDown(container.dispose);
+
+      container.read(connectedStatsProvider);
+      await flush();
+      expect(container.read(connectedStatsProvider).rttLabel, "—");
+
+      for (var i = 0; i < 20; i++) {
+        timers.single.fire();
+        await flush();
+      }
+      expect(measurements, 21);
+      expect(container.read(connectedStatsProvider).rttLabel, "64 мс");
+
+      // A real number is measured once; later ticks never re-probe.
+      for (var i = 0; i < 5; i++) {
+        timers.single.fire();
+        await flush();
+      }
+      expect(measurements, 21);
+      expect(container.read(connectedStatsProvider).rttLabel, "64 мс");
+    });
+
     test("raw libbox errors never reach UI values", () async {
       final fsm = FakeConnectionNotifier(_connected(DateTime.now()));
       final timers = <ControlledTimer>[];
@@ -309,6 +434,9 @@ void main() {
           ),
           trafficReaderProvider.overrideWithValue(
             () => throw StateError("raw libbox config dump"),
+          ),
+          tunnelRttMeasurerProvider.overrideWithValue(
+            () async => throw StateError("raw HTTP secret body"),
           ),
           statsTickerProvider.overrideWithValue((interval, onTick) {
             final timer = ControlledTimer(interval, onTick);
@@ -329,6 +457,7 @@ void main() {
       expect(stats.trafficLabel, "↓ 0.00   ↑ 0.00");
       expect(stats.trafficLabel, isNot(contains("raw")));
       expect(stats.ipLabel, isNot(contains("secret")));
+      expect(stats.rttLabel, "—");
     });
   });
 }

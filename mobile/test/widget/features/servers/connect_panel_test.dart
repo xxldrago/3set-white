@@ -110,6 +110,7 @@ void main() {
       up: 262144, // 0.25 MB
       available: true,
       elapsedSeconds: 65, // 00:01:05
+      rtt: 37, // one echo measured through the tunnel
     );
     await tester.pumpWidget(
       _panel(
@@ -124,6 +125,8 @@ void main() {
     expect(find.text("Отключить"), findsOneWidget);
     expect(find.text("203.0.113.7"), findsOneWidget);
     expect(find.text("—"), findsNothing);
+    expect(find.text("37 мс"), findsOneWidget);
+    expect(find.text("через туннель"), findsOneWidget);
     expect(find.text("00:01:05"), findsOneWidget);
     expect(find.text("↓ 1.50   ↑ 0.25"), findsOneWidget);
   });
@@ -141,6 +144,9 @@ void main() {
 
     expect(find.text("↓ 0.00   ↑ 0.00"), findsOneWidget);
     expect(find.text("00:00:00"), findsOneWidget);
+    // No echo yet: the tunnel ping stays an honest «—».
+    expect(find.text("через туннель"), findsOneWidget);
+    expect(find.text("37 мс"), findsNothing);
   });
 
   testWidgets("error phase shows the stable RU notice and «Повторить»", (

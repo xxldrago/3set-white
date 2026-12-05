@@ -211,6 +211,7 @@ void main() {
             (interval, onTick) => Timer(Duration.zero, () {})..cancel(),
           ),
           tunnelIpFetcherProvider.overrideWithValue(() async => ""),
+          tunnelRttMeasurerProvider.overrideWithValue(() async => null),
           trafficReaderProvider.overrideWithValue(
             () async => const TrafficSnapshot.zero(),
           ),

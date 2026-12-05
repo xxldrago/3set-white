@@ -9,8 +9,10 @@ import "../server.dart";
 /// Live Connected Panel (D-13/D-16/D-17).
 ///
 /// All six cells come from real sources: flag+city and protocol from the
-/// selected server, IP from a real request through the tunnel, ping from the
-/// phase-19 sample, session timer and ↓/↑ MB from the 1 Hz stats provider.
+/// selected server, IP from a real request through the tunnel, ping from ONE
+/// echo request the client times through the live tun («через туннель», «—»
+/// until the first measurement), session timer and ↓/↑ MB from the 1 Hz stats
+/// provider. Before connecting, the ping is the phase-19 pre-tunnel sample.
 /// There is no simulation, no `load` bar, no bottom nav and no shop purchase.
 class ConnectPanel extends StatelessWidget {
   /// Creates the live connect panel.
@@ -155,13 +157,20 @@ class ConnectPanel extends StatelessWidget {
           children: <Widget>[
             Expanded(child: _cell("IP", stats.ipLabel, theme)),
             Expanded(
-              child: _cell(
-                "Пинг",
-                sample != null && sample!.online && sample!.rtt != null
-                    ? "${sample!.rtt} мс"
-                    : "—",
-                theme,
-              ),
+              child: phase == ConnPhase.connected
+                  ? _cell(
+                      "Пинг",
+                      stats.rttLabel,
+                      theme,
+                      hint: "через туннель",
+                    )
+                  : _cell(
+                      "Пинг",
+                      sample != null && sample!.online && sample!.rtt != null
+                          ? "${sample!.rtt} мс"
+                          : "—",
+                      theme,
+                    ),
             ),
           ],
         ),
@@ -226,21 +235,35 @@ class ConnectPanel extends StatelessWidget {
     ],
   );
 
-  Widget _cell(String label, String value, ThemeData theme) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: <Widget>[
-      Text(
-        label,
-        style: theme.textTheme.labelSmall?.copyWith(color: AppTheme.dim),
-      ),
-      const SizedBox(height: 2),
-      Text(
-        value,
-        style: theme.textTheme.titleMedium?.copyWith(
-          fontFamily: AppTheme.fontMono,
-        ),
-        overflow: TextOverflow.ellipsis,
-      ),
-    ],
-  );
+  Widget _cell(
+    String label,
+    String value,
+    ThemeData theme, {
+    String? hint,
+  }) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(color: AppTheme.dim),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontFamily: AppTheme.fontMono,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (hint != null)
+            Text(
+              hint,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: AppTheme.dim,
+                fontSize: 9,
+              ),
+            ),
+        ],
+      );
 }

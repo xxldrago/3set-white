@@ -98,16 +98,32 @@ class ServerPoolScreen extends ConsumerWidget {
       _announceOutcome(context, next);
     });
 
-    final effectiveId = outcome?.ok == true && outcome?.serverId != null
-        ? outcome?.serverId
-        : selectedId;
-    final servers = pools?.serversFor(tab) ?? <Server>[];
+    // While a tunnel is up its real server wins over the phase-19 selection:
+    // a manual pick or an expired best sample must never hide which server
+    // the phone is actually tunnelling through.
+    final connectedId = connection.phase == ConnPhase.connected
+        ? connection.serverId
+        : null;
+    final effectiveId = connectedId ??
+        (outcome?.ok == true && outcome?.serverId != null
+            ? outcome?.serverId
+            : selectedId);
+    // The tunnel server can belong to the other pool tab, so the panel and
+    // the auto-select row resolve it from both pools.
     Server? selected;
-    for (final server in servers) {
+    for (final server in <Server>[...?pools?.simple, ...?pools?.whitelist]) {
       if (server.id == effectiveId) {
         selected = server;
         break;
       }
+    }
+    var selectedSample = selected == null
+        ? null
+        : _sampleFor(ref, tab, selected.id);
+    // A pre-connect sample is not the live tunnel RTT: while connected the
+    // panel shows an honest «—» instead of an old number.
+    if (connectedId != null) {
+      selectedSample = null;
     }
 
     final user = ref.watch(currentUserProvider);
@@ -171,6 +187,7 @@ class ServerPoolScreen extends ConsumerWidget {
                         lastGood,
                         effectiveId,
                         best,
+                        connectedId == null ? null : selected,
                       ),
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
@@ -182,9 +199,7 @@ class ServerPoolScreen extends ConsumerWidget {
             ),
             ConnectPanel(
               selected: selected,
-              sample: selected == null
-                  ? null
-                  : _sampleFor(ref, tab, selected.id),
+              sample: selectedSample,
               hasKey: hasKey,
               phase: connection.phase,
               stats: stats,
@@ -218,6 +233,7 @@ class ServerPoolScreen extends ConsumerWidget {
     List<LastGoodData> lastGood,
     String? selectedId,
     Server? best,
+    Server? connected,
   ) {
     final servers = pools.hasActiveKey ? pools.serversFor(tab) : <Server>[];
     final rows = freshPingRows(
@@ -244,6 +260,7 @@ class ServerPoolScreen extends ConsumerWidget {
           AutoSelectCard(
             best: best,
             sample: best == null ? null : byId[best.id],
+            connected: connected,
             selected: selectedId == null || selectedId == "auto",
             onTap: () => unawaited(_select(ref, tab, "auto")),
           ),

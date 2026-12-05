@@ -8,14 +8,18 @@ import "server_card.dart";
 
 /// Prototype «Автовыбор» card (`.auto`).
 ///
-/// Always the first row. When a best online server is known it shows
-/// «Лучший: {city} · {proto}» with the real ping; otherwise only the wait
-/// dash. Selecting this card arms automatic selection (no tunnel, D-18).
+/// Always the first row. While a tunnel is up it names the real tunnel
+/// server («Подключён: {city} · {proto}») and keeps an honest «—» badge:
+/// a pre-tunnel sample is not the live session RTT. Otherwise, when a best
+/// online server is known, it shows «Лучший: {city} · {proto}» with the
+/// real ping; before the first probe only the wait dash. Selecting this
+/// card arms automatic selection (no tunnel, D-18).
 class AutoSelectCard extends StatelessWidget {
   /// Creates the auto-select card.
   const AutoSelectCard({
     required this.best,
     required this.sample,
+    required this.connected,
     required this.selected,
     required this.onTap,
     super.key,
@@ -26,6 +30,12 @@ class AutoSelectCard extends StatelessWidget {
 
   /// Fresh ping sample of the best server, or `null`.
   final PingCacheData? sample;
+
+  /// Server of the live tunnel for this tab, or `null` while idle.
+  ///
+  /// While connected it wins over [best]: the phone is tunnelling through
+  /// this server even after every cached sample expired.
+  final Server? connected;
 
   /// Whether automatic selection is armed.
   final bool selected;
@@ -71,11 +81,13 @@ class AutoSelectCard extends StatelessWidget {
                     Text("Автовыбор", style: theme.textTheme.titleLarge),
                     const SizedBox(height: 3),
                     Text(
-                      best == null
-                          ? "Выберу самый быстрый сервер"
-                          : "Лучший: ${best!.city} · ${best!.proto}",
+                      _subtitle(),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: best == null ? AppTheme.muted : AppTheme.lime2,
+                        color: connected != null
+                            ? AppTheme.teal
+                            : best == null
+                            ? AppTheme.muted
+                            : AppTheme.lime2,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -83,11 +95,27 @@ class AutoSelectCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              PingBadge(sample: sample, compact: true),
+              // No fabricated post-connect number: the pre-connect sample is
+              // a different measurement, so a live tunnel shows «—».
+              PingBadge(
+                sample: connected == null ? sample : null,
+                compact: true,
+              ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  String _subtitle() {
+    final connected = this.connected;
+    if (connected != null) {
+      final name = connected.city.isEmpty ? connected.name : connected.city;
+      return "Подключён: $name · ${connected.proto}";
+    }
+    return best == null
+        ? "Выберу самый быстрый сервер"
+        : "Лучший: ${best!.city} · ${best!.proto}";
   }
 }

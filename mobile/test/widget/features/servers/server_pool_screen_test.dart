@@ -16,6 +16,7 @@ import "package:mobile/core/ping/libbox_core.dart";
 import "package:mobile/core/ping/libbox_ping_service.dart";
 import "package:mobile/core/ping/ping_repository.dart";
 import "package:mobile/core/ping/socket_ping_service.dart";
+import "package:mobile/core/vpn/connected_stats.dart";
 import "package:mobile/core/vpn/connection_notifier.dart";
 import "package:mobile/core/vpn/connection_state.dart" as vpn_state;
 import "package:mobile/features/auth/providers.dart" show currentUserProvider;
@@ -23,6 +24,7 @@ import "package:mobile/features/auth/widgets/error_toast.dart";
 import "package:mobile/features/servers/providers.dart";
 import "package:mobile/features/servers/server.dart";
 import "package:mobile/features/servers/server_pool_screen.dart";
+import "package:mobile/features/servers/widgets/auto_select_card.dart";
 import "package:mobile/features/servers/widgets/server_card.dart";
 import "package:mocktail/mocktail.dart";
 
@@ -80,6 +82,16 @@ class FakeConnectionNotifier extends ConnectionNotifier {
   Future<void> disconnect({bool notifyKillSwitch = true}) async {
     calls.add("disconnect");
   }
+}
+
+/// Connected FSM stand-in: names the tunnel server with no native tunnel.
+class ConnectedConnectionNotifier extends ConnectionNotifier {
+  @override
+  vpn_state.ConnectionState build() => vpn_state.ConnectionState(
+    phase: vpn_state.ConnPhase.connected,
+    serverId: "slow",
+    connectedAt: DateTime(2026, 1, 1),
+  );
 }
 
 Map<String, dynamic> _server(
@@ -164,6 +176,7 @@ void main() {
     Map<String, dynamic>? payload,
     int status = 200,
     bool fail = false,
+    bool connected = false,
   }) {
     if (fail) {
       when(() => dio.get(Endpoints.servers)).thenThrow(
@@ -186,7 +199,22 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         dioClientProvider.overrideWithValue(client),
         pingRepositoryProvider.overrideWithValue(repository),
-        connectionNotifierProvider.overrideWith(FakeConnectionNotifier.new),
+        connectionNotifierProvider.overrideWith(
+          connected
+              ? ConnectedConnectionNotifier.new
+              : FakeConnectionNotifier.new,
+        ),
+        if (connected) ...<dynamic>[
+          // A live session starts a real 1 Hz ticker and an HTTP IP request;
+          // the widget test stubs both so no timer outlives the test.
+          statsTickerProvider.overrideWithValue(
+            (interval, onTick) => Timer(Duration.zero, () {})..cancel(),
+          ),
+          tunnelIpFetcherProvider.overrideWithValue(() async => ""),
+          trafficReaderProvider.overrideWithValue(
+            () async => const TrafficSnapshot.zero(),
+          ),
+        ],
         networkLabelProvider.overrideWith((_) => Stream<String>.value("Wi-Fi")),
         currentUserProvider.overrideWith((_) => null),
       ],
@@ -415,6 +443,35 @@ void main() {
     expect(find.text("Подключение отменено"), findsNothing);
     expect(find.text("Отключить"), findsNothing);
   });
+
+  testWidgets(
+    "a live tunnel names its server in auto-select with an honest dash",
+    (tester) async {
+      // A fresh pre-connect sample must not be shown as the live RTT.
+      await seedPing("slow", rtt: 42);
+      await tester.pumpWidget(buildScreen(makeContainer(connected: true)));
+      await tester.pumpAndSettle();
+
+      final card = find.byType(AutoSelectCard);
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.text("Подключён: Казань · VLESS"),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.text("42")),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: card, matching: find.text("—")),
+        findsOneWidget,
+      );
+      expect(find.text("Лучший: Казань · VLESS"), findsNothing);
+    },
+  );
 
   testWidgets("all offline suggests another tab and retry", (tester) async {
     await seedPing("fast", rtt: 0, online: false);

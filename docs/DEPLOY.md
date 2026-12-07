@@ -223,6 +223,84 @@ runs `nginx -t` + reload, and reports the result. Retry on failure is 15 min;
 the existing 12h certbot renewal loop covers these certs too. Without the
 secret the worker API answers 503 and domains stay `pending` — safe default.
 
+## 8c. App-link association check (hourly cron)
+
+`scripts/check-app-links.mjs` checks the two files Apple and Google fetch
+themselves: `/.well-known/assetlinks.json` and
+`/.well-known/apple-app-site-association`. It fails on a non-200 status, a
+redirect, any content type other than `application/json`, invalid JSON, a
+wrong identity (`com.u3set.mobile`, `<TEAMID>.com.3set.mobile`) or a path
+scope wider than `/reset/confirm`.
+
+`scripts/deploy.sh` runs it right after `up -d`, so a deploy that breaks the
+files fails visibly. The hourly job below covers the rest of the time: a proxy
+or nginx change made between deploys (redirect, rewritten content type, stale
+file) would otherwise break verification silently.
+
+Manual run. The strict form fails while the Play fingerprint / Team ID are
+still placeholders (`REPLACE_WITH…`, `TEAMID`):
+
+```bash
+cd /opt/3set-white
+npm run check:app-links                                  # https://dash.3set.online
+node scripts/check-app-links.mjs http://127.0.0.1:3001   # the web container itself
+```
+
+### Cron (hourly at :07)
+
+Each run appends a timestamped result block to `/var/log/app-links-check.log`
+and writes a syslog line (`logger -t app-links-check`) when the check exits
+non-zero. `APP_LINKS_ALLOW_PLACEHOLDERS=1` keeps the still-pending identifiers
+as warnings only — the same mode the deploy step uses — so a real proxy
+regression stands out; remove that variable to make placeholders fatal.
+
+Install (idempotent, keeps the existing crontab):
+
+```bash
+crontab -l > /tmp/ct
+grep -q check-app-links.mjs /tmp/ct || cat >> /tmp/ct <<'CRON'
+# 3set-white: verify /.well-known app-link files hourly between deploys
+7 * * * * cd /opt/3set-white && { echo "--- $(date -Is)"; APP_LINKS_ALLOW_PLACEHOLDERS=1 /usr/bin/node scripts/check-app-links.mjs || logger -t app-links-check "app-link association check failed"; } >> /var/log/app-links-check.log 2>&1
+CRON
+crontab /tmp/ct && rm -f /tmp/ct
+```
+
+### Log rotation
+
+The log is bounded by a logrotate drop-in. `su root root` is required: on this
+host logrotate refuses `/var/log` paths without it (parent directory
+permissions).
+
+```bash
+install -m 644 /dev/stdin /etc/logrotate.d/app-links-check <<'ROTATE'
+/var/log/app-links-check.log {
+    su root root
+    weekly
+    rotate 4
+    compress
+    missingok
+    notifempty
+    copytruncate
+}
+ROTATE
+logrotate -d /etc/logrotate.d/app-links-check   # dry run, parses the config
+```
+
+### Verifying the schedule
+
+```bash
+tail -5 /var/log/app-links-check.log                  # latest OK / WARN / FAIL lines
+grep app-links-check /var/log/syslog                  # failures only
+journalctl -u cron --since "-5min" | grep check-app-links   # cron really ran it
+```
+
+To confirm the job fires without waiting for :07, add a temporary `* * * * *`
+copy of the line writing to `/tmp/cron-probe.log`, wait a minute, check the
+file and the `CRON` line in the journal, then remove that entry and keep the
+hourly one. A failing run looks like `APP_LINKS_FAIL: <url>: content-type …`
+with exit code 1 — that is the signal that verification is broken, not noise to
+ignore.
+
 ## 9. Monitoring checklist (D-78)
 
 - **Health:** `curl -f https://dash.3set.online/api/health` → `200`

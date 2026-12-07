@@ -112,8 +112,12 @@ function plausibleHost(host: string): boolean {
   if (!host || host.length > 253 || /\s/.test(host)) return false;
   if (!/^[A-Za-z0-9.\-:_[\]%]+$/.test(host)) return false;
   if (host.startsWith("[") && host.endsWith("]")) return true;
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return true;
-  if (host.toLowerCase() === "localhost") return true;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+    // Reject non-routable placeholders (e.g. ARTEMIDA "subscription expired").
+    if (host === "0.0.0.0" || host.startsWith("127.")) return false;
+    return true;
+  }
+  if (host.toLowerCase() === "localhost") return false;
   // Reject bare placeholders such as `vless://placeholder` (no dot, no IP).
   return host.includes(".");
 }

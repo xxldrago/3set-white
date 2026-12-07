@@ -1,10 +1,14 @@
 {
   "applinks": {
-    "apps": [],
     "details": [
       {
-        "appID": "TEAMID.com.3set.mobile",
-        "paths": ["*"]
+        "appIDs": ["TEAMID.com.3set.mobile"],
+        "components": [
+          {
+            "/": "/reset/confirm*",
+            "comment": "Only the password-reset mail opens the app; referral, payment and support URLs on these hosts stay in the browser."
+          }
+        ]
       }
     ]
   }

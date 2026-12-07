@@ -26,9 +26,11 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<!-- Required for app_links plugin on Flutter 3.27+ -->
+	<!-- app_links (driving the Dart DeepLinkHandler) owns universal links and
+	     the custom scheme below. Flutter's built-in handler, on by default since
+	     3.27, otherwise consumes the URL first and the reset token is dropped. -->
 	<key>FlutterDeepLinkingEnabled</key>
-	<true/>
+	<false/>
 	<!-- Allow querying Telegram app for deep links -->
 	<key>LSApplicationQueriesSchemes</key>
 	<array>

@@ -11,12 +11,27 @@
 # printed. Run `scripts/backup.sh` BEFORE deploying (see docs/DEPLOY.md).
 set -euo pipefail
 
+# Absolute path to this script, taken before the cd: the deploy re-executes
+# itself after `git pull` when the pull rewrote this very file.
+SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+
 cd "$(dirname "$0")/.."
 
 COMPOSE="docker compose -f docker-compose.prod.yml -f docker-compose.ports.yml"
 
 echo "==> git pull"
+SELF_BEFORE="$(git hash-object "$SELF" 2>/dev/null || true)"
 git pull --ff-only
+
+# bash reads a script lazily, so a pull that rewrites this file leaves the
+# running copy finishing on the old body and new steps (the app-link check) get
+# skipped silently — that happened on 2026-12-07. Re-exec on the new version.
+if [ -z "${DEPLOY_SELF_RESTARTED:-}" ] && [ -n "$SELF_BEFORE" ] \
+  && [ "$SELF_BEFORE" != "$(git hash-object "$SELF" 2>/dev/null || true)" ]; then
+  echo "==> deploy.sh changed by git pull; restarting on the new version"
+  export DEPLOY_SELF_RESTARTED=1
+  exec bash "$SELF" "$@"
+fi
 
 echo "==> build images"
 $COMPOSE build

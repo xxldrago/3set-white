@@ -337,6 +337,13 @@ footer{background:var(--bg2);color:var(--mut);padding:60px 0 30px;border-top:1px
 .f-bot{border-top:1px solid var(--line);padding-top:24px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--dim)}
 .f-bot a{transition:color .2s}
 .f-bot a:hover{color:var(--lime)}
+/* trust strip */
+.trust-strip{padding:42px 0;border-top:1px solid var(--line);background:var(--bg2);position:relative;z-index:1}
+.trust-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px}
+.trust-card{display:block;color:inherit;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel);transition:transform .25s var(--ease),border-color .25s,box-shadow .25s}
+.trust-card:hover{border-color:rgba(183,255,69,.35);transform:translateY(-3px);box-shadow:var(--shadow)}
+.trust-card strong{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--fg);display:block}
+.trust-card p{margin:6px 0 0;color:var(--mut);font-size:.85rem;line-height:1.5}
 
 /* chat */
 #chatBtn{position:fixed;right:22px;bottom:22px;z-index:80;width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--lime2),var(--green));color:#101a05;display:flex;align-items:center;justify-content:center;box-shadow:0 16px 40px -10px rgba(183,255,69,.6);transition:transform .3s var(--ease)}
@@ -888,6 +895,19 @@ footer{background:var(--bg2);color:var(--mut);padding:60px 0 30px;border-top:1px
         <a class="btn btn-ghost" href="https://t.me/threeSet_bot" target="_blank" rel="noopener">Telegram-бот @threeSet_bot</a>
       </div>
       <div class="cta-guar"><span>✓ 7 ДНЕЙ ГАРАНТИИ</span><span>✓ БЕЗ ЛОГОВ</span><span>✓ МИР / СБП / CRYPTO</span><span>✓ ПОДДЕРЖКА 24/7</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST STRIP -->
+<section aria-label="Доверие и проверка" class="trust-strip">
+  <div class="wrap">
+    <div class="trust-grid">
+      <a class="trust-card" href="/blog/"><strong>7 ДНЕЙ ГАРАНТИЯ</strong><p>Вернём деньги, если не подошло</p></a>
+      <a class="trust-card" href="/methodology/"><strong>МЕТОДОЛОГИЯ</strong><p>Как мы проверяем протоколы и факты</p></a>
+      <a class="trust-card" href="/editorial-policy/"><strong>РЕДАКЦИОННАЯ ПОЛИТИКА</strong><p>Кто готовит и проверяет материалы</p></a>
+      <a class="trust-card" href="/about/"><strong>О СЕРВИСЕ</strong><p>Контакты и ответственность</p></a>
+      <a class="trust-card" href="/responsible-use/"><strong>ОГРАНИЧЕНИЯ</strong><p>Что можно и что нельзя</p></a>
     </div>
   </div>
 </section>

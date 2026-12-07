@@ -510,6 +510,8 @@ class ConnectController extends Notifier<ConnectOutcome?> {
     );
   }
 
+  bool _silentPingInFlight = false;
+
   /// Manual refresh: clear TTL/last-good, run one full ping and report it.
   Future<ConnectOutcome> refresh(PoolTab tab) async {
     final pools = await ref.read(serverPoolProvider.future);
@@ -564,6 +566,43 @@ class ConnectController extends Notifier<ConnectOutcome?> {
     final outcome = ConnectOutcome(ok: true, notice: "Пинг обновлён");
     state = outcome;
     return outcome;
+  }
+
+  /// Silent background ping: no UI busy state, no toast, no cache clear.
+  /// Used for first-load warmup so ping values appear without user action.
+  Future<void> silentRefreshIfStale() async {
+    if (_silentPingInFlight) return;
+    final pools = await ref.read(serverPoolProvider.future);
+    if (!pools.hasActiveKey) return;
+    final servers = <Server>[...pools.simple, ...pools.whitelist];
+    if (servers.isEmpty) return;
+    final repository = ref.read(pingRepositoryProvider);
+    if (repository.libbox.tunnelActive) return;
+    final dao = ref.read(pingDaoProvider);
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final fresh = await _freshOutcomes(dao, servers, nowMs);
+    if (fresh.isNotEmpty) return; // already have fresh samples
+
+    _silentPingInFlight = true;
+    try {
+      final targets = servers.map((s) => s.pingTarget).toList(growable: false);
+      final remembers = <Future<void>>[];
+      await repository.fullPing(
+        targets,
+        timeout: pingFullTimeout,
+        onResult: (outcome) {
+          if (outcome.result.online) {
+            final server = _serverFor(servers, outcome.target.id);
+            final rememberTab = server?.tab ?? PoolTab.simple;
+            remembers.add(_rememberGood(dao, rememberTab, outcome.target.id));
+          }
+        },
+      );
+      await Future.wait(remembers);
+      // No state/toast update: UI reads ping rows from Drift stream providers.
+    } finally {
+      _silentPingInFlight = false;
+    }
   }
 }
 

@@ -31,6 +31,9 @@ import "widgets/server_card.dart";
 /// Guards the refresh/connect buttons while a probe is in flight.
 final poolBusyProvider = StateProvider<bool>((ref) => false);
 
+/// One-shot guard for silent background ping on first server load.
+final _autoPingDoneProvider = StateProvider<bool>((ref) => false);
+
 /// Read-only network chip label from the real `connectivity_plus` stream.
 ///
 /// There is no manual network toggle and no simulated status (D-11/D-19).
@@ -102,6 +105,22 @@ class ServerPoolScreen extends ConsumerWidget {
         return;
       }
       _announceOutcome(context, next);
+    });
+
+    // Silent first-load ping: populate RTTs in background without busy/toast.
+    ref.listen<AsyncValue<ServerPools>>(serverPoolProvider, (prev, next) {
+      final data = next.asData?.value;
+      if (data == null || !data.hasActiveKey) return;
+      if (ref.read(_autoPingDoneProvider)) return;
+      final all = <Server>[...data.simple, ...data.whitelist];
+      if (all.isEmpty) return;
+      final rows = _allFreshRows(ref, all);
+      if (rows.isNotEmpty) {
+        ref.read(_autoPingDoneProvider.notifier).state = true;
+        return;
+      }
+      ref.read(_autoPingDoneProvider.notifier).state = true;
+      unawaited(ref.read(connectControllerProvider.notifier).silentRefreshIfStale());
     });
 
 

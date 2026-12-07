@@ -253,7 +253,10 @@ and writes a syslog line (`logger -t app-links-check`) when the check exits
 non-zero. A failing run also DMs the administrators through the Bot API, using
 `BOT_TOKEN` and `ADMIN_TELEGRAM_IDS` from `.env` (`TELEGRAM_API_ROOT` is
 honoured, so a blocked egress still works through the worker; secrets are never
-printed). `ADMIN_TELEGRAM_IDS` must list the telegram id of the `admin_users`
+printed). Only a timeout, a dropped connection or a proxy 5xx is retried;
+`ECONNREFUSED`, `ENOTFOUND` and a blocked port fail on the very first attempt
+and are logged as that errno, so a dead endpoint cannot hold the job for two
+timeouts. `ADMIN_TELEGRAM_IDS` must list the telegram id of the `admin_users`
 row whose role is `administrator` (the same allow-list also seeds the first
 admin row), comma-separated for several recipients; a run that reaches a chat
 logs `APP_LINKS_NOTIFIED chat <id>`, so the delivery is verifiable from the

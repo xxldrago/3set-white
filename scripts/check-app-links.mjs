@@ -47,6 +47,36 @@ async function fetchFile(url, timeoutMs) {
   return { res, raw: await res.text() };
 }
 
+// Node reports every network failure as `TypeError: fetch failed` and keeps the
+// errno on `cause`, sometimes one level deeper inside an AggregateError, so the
+// log has to walk that chain or it only ever prints "fetch failed".
+function errorCode(err) {
+  const seen = new Set();
+  const visit = (e) => {
+    if (!e || typeof e !== 'object' || seen.has(e)) return null;
+    seen.add(e);
+    if (typeof e.code === 'string' && e.code) return e.code;
+    for (const next of [e.cause, ...(Array.isArray(e.errors) ? e.errors : [])]) {
+      const found = visit(next);
+      if (found) return found;
+    }
+    return null;
+  };
+  return visit(err);
+}
+
+// Only these failures can heal within a deploy: a dropped connection while the
+// container restarts, a slow DNS answer, a timeout. Everything else — a refused
+// port, an unknown host, a blocked port — is definitive and is reported on the
+// first attempt instead of retrying until the deadline (a dead endpoint used to
+// take 2 × 60s).
+const TRANSIENT_NETWORK_ERRORS = new Set([
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'EPIPE',
+  'EAI_AGAIN',
+]);
+
 // Expected identities: Android package from the Play listing, iOS bundle id from
 // the Xcode project, and the only path that may open the app. A stale file that
 // still carries the old package or a "*" scope must fail here.
@@ -141,15 +171,17 @@ function inspect(path, res, raw) {
 
 async function check(path) {
   const url = `${base}${path}`;
-  const deadline = Date.now() + timeoutMs;
+  const startedAt = Date.now();
+  const deadline = startedAt + timeoutMs;
   let outcome = { errors: ['not checked'], warnings: [], type: '' };
+  let retried = false;
   for (;;) {
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
     // Never let one attempt outlive the overall budget, so a proxy that accepts
     // the connection and never answers cannot stretch this run.
     const attemptTimeout = Math.min(REQUEST_TIMEOUT_MS, Math.max(1000, remaining));
-    let retryable = true;
+    let retryable = false;
     try {
       const { res, raw } = await fetchFile(url, attemptTimeout);
       outcome = { ...inspect(path, res, raw), status: res.status };
@@ -158,16 +190,21 @@ async function check(path) {
       // and connection errors, but fail fast on a wrong content type or body.
       retryable = outcome.errors.some((e) => /^status 5\d\d/.test(e));
     } catch (err) {
-      outcome = {
-        warnings: [],
-        errors: [`request failed: ${err?.cause?.code ?? err?.message ?? err}`],
-      };
+      const code = errorCode(err);
+      // Fall back to the cause for failures undici describes in words only
+      // ("bad port"), never to a bare "fetch failed".
+      const reason = code ?? err?.cause?.message ?? err?.message ?? String(err);
+      outcome = { warnings: [], errors: [`request failed: ${reason}`] };
+      retryable = err?.name === 'TimeoutError' || (code !== null && TRANSIENT_NETWORK_ERRORS.has(code));
     }
     const left = deadline - Date.now();
     if (!retryable || left <= 0) break;
+    retried = true;
     await wait(Math.min(2000, left));
   }
-  outcome.errors.push(`still failing after ${timeoutMs}ms`);
+  // Only meaningful when a retry actually happened; a dead address is reported
+  // by its errno alone instead of a misleading "still failing".
+  if (retried) outcome.errors.push(`still failing after ${Date.now() - startedAt}ms`);
   return { url, ...outcome };
 }
 

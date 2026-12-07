@@ -273,3 +273,15 @@ jobs:
 
       - name: Build macOS app
         run: flutter build macos --debug
+
+      # macos/embed_libbox_shim.sh only WARNS and skips the shim when Go is
+      # absent and no artifact exists (the app then pings over TCP), so this
+      # gate is what makes a silent skip fail the job.
+      - name: Verify libboxshim.dylib is embedded and signed
+        run: |
+          APP="build/macos/Build/Products/Debug/mobile.app"
+          SHIM="$APP/Contents/Frameworks/libboxshim.dylib"
+          test -f "$SHIM" || { echo "::error::libboxshim.dylib is missing from the macOS bundle — the ping would fall back to TCP."; exit 1; }
+          codesign --verify --strict "$SHIM"
+          codesign --verify --strict "$APP"
+          echo "Embedded libbox shim: $(lipo -archs "$SHIM")"

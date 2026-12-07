@@ -259,6 +259,15 @@ jobs:
           channel: stable
           cache: true
 
+      # libboxshim.dylib is a gitignored artifact: the Runner build phase
+      # (macos/embed_libbox_shim.sh) builds it from these Go sources and embeds
+      # it into the .app, so the macOS ping uses the real libbox URLTest.
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: mobile/native/libbox_shim/go.mod
+          cache-dependency-path: mobile/native/libbox_shim/go.sum
+
       - name: Install dependencies
         run: flutter pub get
 

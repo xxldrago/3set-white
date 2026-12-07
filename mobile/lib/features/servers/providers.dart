@@ -52,6 +52,9 @@ Future<void> _cachePools(PingCacheDao dao, ServerPools pools) async {
       "whitelist",
       jsonEncode(_metadataOnly(pools.whitelist)),
     );
+    if (pools.key != null) {
+      await dao.cacheServerList("key_meta", jsonEncode(pools.key!.toJson()));
+    }
   } on Object catch (_) {
     return;
   }

@@ -169,8 +169,10 @@ class MethodChannelVpnBridge implements VpnBridge {
     VpnChannel? channel,
     VpnCore? core,
     VpnBridgeLog? log,
+    bool? tunnelSupported,
   })  : _channel = channel ?? MethodVpnChannel(),
         _core = core ?? LibboxVpnCore(),
+        _tunnelSupported = tunnelSupported ?? !Platform.isMacOS,
         _log = log ?? _structuredLog {
     _channel.setCallHandler(_onNativeEvent);
     // WR-02: the production core is the only one that can install the native
@@ -182,6 +184,12 @@ class MethodChannelVpnBridge implements VpnBridge {
 
   final VpnChannel _channel;
   final VpnCore _core;
+
+  /// Whether this platform can open a tunnel at all. False on macOS: there is
+  /// no native VPN channel and no `packet-tunnel-provider` NetworkExtension
+  /// entitlement (it needs Apple's approval), so connecting is impossible.
+  final bool _tunnelSupported;
+
   final VpnBridgeLog _log;
   final StreamController<VpnBridgeEvent> _events =
       StreamController<VpnBridgeEvent>.broadcast();
@@ -205,6 +213,7 @@ class MethodChannelVpnBridge implements VpnBridge {
 
   @override
   Future<void> prepare() async {
+    _requireTunnelSupport();
     final granted = await _invoke("prepare");
     if (granted != true) {
       throw const VpnBridgeException("permission_denied");
@@ -214,6 +223,7 @@ class MethodChannelVpnBridge implements VpnBridge {
 
   @override
   Future<void> start(String configJson) async {
+    _requireTunnelSupport();
     try {
       final response = await _channel.invoke("start");
       if (response is! Map<Object?, Object?> || response["fd"] is! int) {
@@ -324,6 +334,14 @@ class MethodChannelVpnBridge implements VpnBridge {
       return await _channel.invoke(method, arguments);
     } on PlatformException catch (error) {
       throw VpnBridgeException(_safeCode(error.code));
+    }
+  }
+
+  /// macOS reports a dedicated code so the FSM shows the NetworkExtension
+  /// notice instead of the generic «не удалось подготовить подключение».
+  void _requireTunnelSupport() {
+    if (!_tunnelSupported) {
+      throw const VpnBridgeException("vpn_unsupported");
     }
   }
 

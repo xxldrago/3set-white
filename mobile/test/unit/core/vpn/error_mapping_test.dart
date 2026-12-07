@@ -11,6 +11,8 @@ void main() {
     expect(errorToastFor(ErrorCode.unreachable).message, "Сервер недоступен");
     expect(errorToastFor(ErrorCode.configInvalid).message,
         "Не удалось подготовить подключение");
+    expect(errorToastFor(ErrorCode.vpnUnsupported).message,
+        "VPN на macOS требует NetworkExtension — Apple его не одобрила");
     expect(errorToastFor(ErrorCode.coreStopped).message,
         "VPN остановлен, попробуйте снова");
     expect(errorToastFor(ErrorCode.cancelled).message,

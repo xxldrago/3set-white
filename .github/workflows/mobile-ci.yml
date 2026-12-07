@@ -233,3 +233,34 @@ jobs:
 
       - name: Build iOS app without signing
         run: flutter build ios --debug --no-codesign
+
+  # Compiles the macOS app (Swift, entitlements, CocoaPods, Flutter plugins) so
+  # an Xcode/macOS break is caught like the Android and iOS ones. No certificate,
+  # provisioning profile or store credential is used and nothing is uploaded.
+  #
+  # COMPILE gate only: the build carries no `packet-tunnel-provider`
+  # NetworkExtension entitlement (it needs Apple's approval, Phase 20 D-07), so
+  # connecting is unavailable at runtime (the client says `vpn_unsupported`).
+  macos-debug-build:
+    name: "flutter build macos --debug"
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build macOS app
+        run: flutter build macos --debug

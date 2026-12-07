@@ -23,6 +23,9 @@ enum ErrorCode {
   unreachable("unreachable"),
   /// Backend config was missing or malformed.
   configInvalid("config_invalid"),
+  /// The platform cannot open a tunnel at all: macOS needs an Apple-approved
+  /// NetworkExtension entitlement, which this build does not have.
+  vpnUnsupported("vpn_unsupported"),
   /// Native core stopped unexpectedly (backoff input for plan 06).
   coreStopped("core_stopped"),
   /// User cancelled a connecting attempt.
@@ -92,6 +95,9 @@ ErrorToast errorToastFor(ErrorCode code) => switch (code) {
   ErrorCode.unreachable => const ErrorToast("Сервер недоступен"),
   ErrorCode.configInvalid => const ErrorToast(
     "Не удалось подготовить подключение",
+  ),
+  ErrorCode.vpnUnsupported => const ErrorToast(
+    "VPN на macOS требует NetworkExtension — Apple его не одобрила",
   ),
   ErrorCode.coreStopped => const ErrorToast(
     "VPN остановлен, попробуйте снова",

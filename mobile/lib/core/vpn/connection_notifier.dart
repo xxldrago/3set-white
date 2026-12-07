@@ -315,7 +315,10 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     } on VpnBridgeException catch (error) {
       _handleStartFailure(
         error.code,
-        "permission_denied",
+        // macOS has no tunnel implementation; do not claim denied consent.
+        error.code == "vpn_unsupported"
+            ? "tunnel_unsupported"
+            : "permission_denied",
         generation,
         onFailure,
       );
@@ -569,10 +572,12 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     int retryAfterSec = 0,
   }) {
     if (generation != _generation) return;
+    // A platform without a tunnel implementation cannot recover by retrying.
     const terminal = <String>{
       "no_active_key",
       "auth_failed",
       "permission_denied",
+      "vpn_unsupported",
     };
     if (onFailure != null && !terminal.contains(code)) {
       // A bounded backoff owns the retry; no toast is emitted here.
@@ -774,6 +779,7 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
       "unreachable",
       "config_invalid",
       "core_stopped",
+      "vpn_unsupported",
     };
     return allowed.contains(code) ? code : "config_invalid";
   }

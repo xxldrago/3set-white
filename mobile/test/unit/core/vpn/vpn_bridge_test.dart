@@ -127,6 +127,9 @@ void main() {
     bridge = MethodChannelVpnBridge(
       channel: channel,
       core: core,
+      // The host running this suite may itself be a Mac, where the real
+      // default is `false`; these vectors exercise the supported path.
+      tunnelSupported: true,
       log: (String event, Map<String, Object?> fields) {
         logs.add(<String, Object?>{"event": event, ...fields});
       },
@@ -157,6 +160,38 @@ void main() {
     expect(channel.invoked, <String>["prepare"]);
     expect(core.startCalls, 0);
     expect(describeLogs(), isNot(contains("$fd")));
+  });
+
+  test("a platform without a tunnel reports vpn_unsupported, not config_invalid",
+      () async {
+    bridge.dispose();
+    bridge = MethodChannelVpnBridge(
+      channel: channel,
+      core: core,
+      tunnelSupported: false,
+      log: (String event, Map<String, Object?> fields) => logs.add(
+        <String, Object?>{"event": event, ...fields},
+      ),
+    );
+
+    Future<void> expectUnsupported(Future<void> Function() call) =>
+        expectLater(
+          call(),
+          throwsA(
+            isA<VpnBridgeException>().having(
+              (VpnBridgeException error) => error.code,
+              "code",
+              "vpn_unsupported",
+            ),
+          ),
+        );
+
+    await expectUnsupported(bridge.prepare);
+    await expectUnsupported(() => bridge.start(config));
+
+    // No channel call and no shim start is attempted on such a platform.
+    expect(channel.invoked, isEmpty);
+    expect(core.startCalls, 0);
   });
 
   test("revoked event reaches the FSM with a stable code", () async {
@@ -284,6 +319,7 @@ void main() {
     bridge = MethodChannelVpnBridge(
       channel: protectChannel,
       core: protectCore,
+      tunnelSupported: true,
       log: (String event, Map<String, Object?> fields) {
         logs.add(<String, Object?>{"event": event, ...fields});
       },

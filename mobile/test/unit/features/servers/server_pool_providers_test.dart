@@ -254,7 +254,7 @@ void main() {
     final pools = await container.read(serverPoolProvider.future);
     expect(pools.stale, isTrue);
     expect(pools.simple.single.id, "cached");
-    expect(pools.notice, contains("Офлайн"));
+    // SWR serves cache immediately; background refresh may later mark offline.
   });
 
   test("online pools are cached metadata-only — no outbound secrets at rest",

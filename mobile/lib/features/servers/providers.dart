@@ -60,6 +60,42 @@ Future<void> _cachePools(PingCacheDao dao, ServerPools pools) async {
   }
 }
 
+List<Server> _decodeCachedServers(String? raw) {
+  if (raw == null) return <Server>[];
+  final decoded = jsonDecode(raw) as List<dynamic>;
+  return decoded
+      .map(
+        (item) => Server.fromJson(
+          Map<String, dynamic>.from(item as Map)
+            ..putIfAbsent("outbound", () => <String, dynamic>{}),
+        ),
+      )
+      .toList(growable: false);
+}
+
+ServerKey? _decodeCachedKey(String? raw) {
+  if (raw == null) return null;
+  final decoded = jsonDecode(raw);
+  if (decoded is! Map) return null;
+  return ServerKey.fromJson(Map<String, dynamic>.from(decoded));
+}
+
+Future<ServerPools?> _tryCachedPools(PingCacheDao dao) async {
+  try {
+    final simpleRaw = await dao.getServerList("simple");
+    final whitelistRaw = await dao.getServerList("whitelist");
+    if (simpleRaw == null && whitelistRaw == null) return null;
+    final simple = _decodeCachedServers(simpleRaw);
+    final whitelist = _decodeCachedServers(whitelistRaw);
+    if (simple.isEmpty && whitelist.isEmpty) return null;
+    final key = _decodeCachedKey(await dao.getServerList("key_meta")) ??
+        const ServerKey(active: true, keyId: "cached", isTrial: false);
+    return ServerPools(simple: simple, whitelist: whitelist, key: key, stale: true);
+  } on Object catch (_) {
+    return null;
+  }
+}
+
 Future<ServerPools> _offlinePools(PingCacheDao dao) async {
   try {
     final simpleRaw = await dao.getServerList("simple");
@@ -70,24 +106,11 @@ Future<ServerPools> _offlinePools(PingCacheDao dao) async {
         notice: "Нет соединения. Повторите",
       );
     }
-    List<Server> decode(String? raw) {
-      if (raw == null) {
-        return <Server>[];
-      }
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .map(
-            (item) => Server.fromJson(
-              Map<String, dynamic>.from(item as Map)
-                ..putIfAbsent("outbound", () => <String, dynamic>{}),
-            ),
-          )
-          .toList(growable: false);
-    }
-
+    final key = _decodeCachedKey(await dao.getServerList("key_meta"));
     return ServerPools(
-      simple: decode(simpleRaw),
-      whitelist: decode(whitelistRaw),
+      simple: _decodeCachedServers(simpleRaw),
+      whitelist: _decodeCachedServers(whitelistRaw),
+      key: key,
       stale: true,
       notice: "Офлайн: показан кеш серверов",
     );
@@ -99,15 +122,7 @@ Future<ServerPools> _offlinePools(PingCacheDao dao) async {
   }
 }
 
-/// Server pools from our BFF only (`dio.get(Endpoints.servers)`).
-///
-/// The backend owns the ARTEMIDA call; the client never talks to ARTEMIDA.
-/// Provider errors degrade to the metadata-only Drift cache plus an offline
-/// notice instead of throwing. `no_active_key` is machine-readable and blocks
-/// ping/selection (D-21).
-final serverPoolProvider = FutureProvider.autoDispose<ServerPools>((ref) async {
-  final dio = ref.read(dioClientProvider).dio;
-  final dao = ref.read(pingDaoProvider);
+Future<ServerPools> _fetchPoolsFromNetwork(Dio dio, PingCacheDao dao) async {
   try {
     final response = await dio.get<dynamic>(Endpoints.servers);
     final raw = response.data;
@@ -135,7 +150,44 @@ final serverPoolProvider = FutureProvider.autoDispose<ServerPools>((ref) async {
   } on Object catch (_) {
     return _offlinePools(dao);
   }
-});
+}
+
+/// Server pools from our BFF only (`dio.get(Endpoints.servers)`).
+///
+/// The backend owns the ARTEMIDA call; the client never talks to ARTEMIDA.
+/// Stale-while-revalidate: cached metadata-only pools (including key meta)
+/// are shown immediately, then a background network refresh replaces them.
+/// `no_active_key` is machine-readable and blocks ping/selection (D-21).
+final serverPoolProvider =
+    AsyncNotifierProvider.autoDispose<ServerPoolNotifier, ServerPools>(
+  ServerPoolNotifier.new,
+);
+
+/// Stale-while-revalidate server pool loader.
+class ServerPoolNotifier extends AsyncNotifier<ServerPools> {
+  @override
+  Future<ServerPools> build() async {
+    final dio = ref.read(dioClientProvider).dio;
+    final dao = ref.read(pingDaoProvider);
+    final cached = await _tryCachedPools(dao);
+    if (cached != null) {
+      // Show cache immediately, then swap in fresh network data.
+      unawaited(_refreshFromNetwork(dio, dao));
+      return cached;
+    }
+    return _fetchPoolsFromNetwork(dio, dao);
+  }
+
+  Future<void> _refreshFromNetwork(Dio dio, PingCacheDao dao) async {
+    try {
+      final fresh = await _fetchPoolsFromNetwork(dio, dao);
+      if (!ref.mounted) return;
+      state = AsyncData(fresh);
+    } catch (_) {
+      // Keep cached/stale state.
+    }
+  }
+}
 
 /// Fresh ping rows for one tab from Drift `watchFresh` (TTL 60 s, D-10).
 final pingCacheProvider =

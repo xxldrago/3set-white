@@ -160,6 +160,7 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    - macos/**
   plugins:
     - custom_lint
   errors:

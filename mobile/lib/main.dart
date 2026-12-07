@@ -12,7 +12,7 @@ import "core/vpn/connection_notifier.dart"
     show connectionReconnectListenerProvider;
 import 'features/auth/providers.dart';
 import 'features/auth/widgets/error_toast.dart' show ErrorToastService;
-import 'features/servers/providers.dart' show networkPingInvalidationProvider;
+import 'features/servers/providers.dart' show networkPingInvalidationProvider, serverPoolProvider;
 
 /// Main entry point for the 3set VPN mobile app.
 /// Sets up ProviderScope, MaterialApp.router with GoRouter and Material 3 theme.
@@ -52,6 +52,19 @@ class App extends ConsumerWidget {
     // navigation-only tap to /shop. No FCM, token route or payment effect
     // exists here (D-08).
     ref.watch(expiryNotificationListenerProvider);
+
+    // Warm server list after auth so the servers screen opens with data ready.
+    ref.listen(authNotifierProvider, (prev, next) {
+      final nextState = next.asData?.value;
+      final prevState = prev?.asData?.value;
+      final isAuthed =
+          nextState?.toString().startsWith('AuthState.authenticated') ?? false;
+      final wasAuthed =
+          prevState?.toString().startsWith('AuthState.authenticated') ?? false;
+      if (!wasAuthed && isAuthed) {
+        ref.read(serverPoolProvider);
+      }
+    });
 
     final router = ref.watch(routerProvider);
 

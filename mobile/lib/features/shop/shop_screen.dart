@@ -11,7 +11,7 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_riverpod/legacy.dart";
-import "package:flutter_secure_storage/flutter_secure_storage.dart";
+import "package:mobile/core/storage/secure_storage.dart";
 
 import "package:mobile/core/auth/auth_notifier.dart";
 import "package:mobile/core/payment/payment_flow.dart";
@@ -48,7 +48,7 @@ final paymentFlowStarterProvider = Provider<PaymentFlowStarter>((ref) {
     final dio = ref.read(dioClientProvider).dio;
     final flow = PaymentFlow(
       dio: dio,
-      store: SecurePendingOrderStore(const FlutterSecureStorage()),
+      store: SecurePendingOrderStore(SecureStorage.instance.storage),
       launcher: InAppWebViewLauncher(context),
     );
     return flow.start(request);

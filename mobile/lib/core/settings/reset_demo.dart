@@ -27,14 +27,11 @@ Future<void> resetDemo(
   final secureStorage = ref.read(secureStorageProvider);
   final database = ref.read(appDatabaseProvider);
 
-  // TokenStore.clearAll deletes access_token, refresh_token and user_id from
-  // the standard namespace. SecureStorage.clearAll then clears the whole
-  // standard namespace. The biometric namespace is separate (Pitfall 5): the
-  // access token can also live there and must be removed or a biometric read
-  // could still find it. Neither call touches the server.
+  // TokenStore.clearAll removes the JWT keys and SecureStorage.clearAll wipes
+  // the whole (single) namespace, including the pending order id. Neither call
+  // touches the server.
   await tokenStore.clearAll();
   await secureStorage.clearAll();
-  await secureStorage.biometricStorage.deleteAll();
 
   await _deleteAllTables(database);
 

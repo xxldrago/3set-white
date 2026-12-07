@@ -13,8 +13,11 @@ final tokenStoreProvider = Provider<TokenStore>((ref) {
 });
 
 /// Manages JWT token pair (access + refresh) and user ID in secure storage.
-/// Access token reads require biometric authentication.
-/// Refresh token reads do NOT require biometric (for background refresh).
+///
+/// Reads never trigger a biometric prompt: the access token is needed on every
+/// background request and an Android Keystore that requires authentication per
+/// read crashes/hangs those calls. The app is gated by `BiometricGate` on
+/// resume instead.
 class TokenStore {
   static const String _accessKey = 'access_token';
   static const String _refreshKey = 'refresh_token';
@@ -29,17 +32,17 @@ class TokenStore {
     await Future.wait<void>([
       _storage.storage.write(key: _accessKey, value: tokens.accessToken),
       _storage.storage.write(key: _refreshKey, value: tokens.refreshToken),
-      _storage.storage.write(key: _userIdKey, value: tokens.userId?.toString() ?? ''),
+      _storage.storage.write(
+        key: _userIdKey,
+        value: tokens.userId?.toString() ?? '',
+      ),
     ]);
   }
 
-  /// Reads the access token WITH biometric authentication.
-  /// Triggers Face ID / Touch ID / Android biometric prompt.
-  Future<String?> getAccessToken() async {
-    return _storage.biometricStorage.read(key: _accessKey);
-  }
+  /// Reads the stored access token.
+  Future<String?> getAccessToken() => getAccessTokenNoBiometric();
 
-  /// Reads the access token WITHOUT biometric (for internal use).
+  /// Reads the stored access token (kept for the pre-biometric-gate call sites).
   Future<String?> getAccessTokenNoBiometric() async {
     return _storage.storage.read(key: _accessKey);
   }
@@ -60,7 +63,10 @@ class TokenStore {
   Future<bool> hasTokens() async {
     final access = await _storage.storage.read(key: _accessKey);
     final refresh = await _storage.storage.read(key: _refreshKey);
-    return access != null && access.isNotEmpty && refresh != null && refresh.isNotEmpty;
+    return access != null &&
+        access.isNotEmpty &&
+        refresh != null &&
+        refresh.isNotEmpty;
   }
 
   /// Clears all tokens and user ID from secure storage.

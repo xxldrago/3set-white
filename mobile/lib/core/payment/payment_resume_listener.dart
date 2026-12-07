@@ -7,7 +7,7 @@
 import "dart:async";
 
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:flutter_secure_storage/flutter_secure_storage.dart";
+import "package:mobile/core/storage/secure_storage.dart";
 
 import "package:mobile/core/auth/auth_notifier.dart" show dioClientProvider;
 import "package:mobile/core/payment/payment_flow.dart";
@@ -18,7 +18,7 @@ import "package:mobile/features/subscription/providers.dart"
 
 /// Secure store seam for the non-secret pending order id (T-21-09).
 final pendingOrderStoreProvider = Provider<PendingOrderStore>((ref) {
-  return SecurePendingOrderStore(const FlutterSecureStorage());
+  return SecurePendingOrderStore(SecureStorage.instance.storage);
 });
 
 /// A resume never opens a WebView, but PaymentFlow requires a launcher seam.

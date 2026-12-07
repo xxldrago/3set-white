@@ -36,7 +36,7 @@ class InMemorySecureStorage extends Mock implements FlutterSecureStorage {
       "access_token",
       "refresh_token",
       "user_id",
-      "biometric_only",
+      "pending_payment_order_id",
     ]) {
       when(() => write(key: key, value: any(named: "value")))
           .thenAnswer((invocation) async {
@@ -61,16 +61,12 @@ class InMemorySecureStorage extends Mock implements FlutterSecureStorage {
 }
 
 class FakeSecureStorage implements SecureStorage {
-  FakeSecureStorage(this._standard, this._biometric);
+  FakeSecureStorage(this._standard);
 
   final InMemorySecureStorage _standard;
-  final InMemorySecureStorage _biometric;
 
   @override
   FlutterSecureStorage get storage => _standard;
-
-  @override
-  FlutterSecureStorage get biometricStorage => _biometric;
 
   @override
   Future<void> clearAll() => _standard.deleteAll();
@@ -92,7 +88,6 @@ void main() {
   late AppDatabase db;
   late PingCacheDao dao;
   late InMemorySecureStorage standard;
-  late InMemorySecureStorage biometric;
   late FakeSecureStorage secureStorage;
   late TokenStore tokenStore;
   late CountingAuthNotifier authNotifier;
@@ -104,8 +99,7 @@ void main() {
     db = AppDatabase(NativeDatabase.memory());
     dao = PingCacheDao(db);
     standard = InMemorySecureStorage();
-    biometric = InMemorySecureStorage();
-    secureStorage = FakeSecureStorage(standard, biometric);
+    secureStorage = FakeSecureStorage(standard);
     tokenStore = TokenStore(secureStorage);
     authNotifier = CountingAuthNotifier();
     dioClient = MockDioClient();
@@ -136,11 +130,6 @@ void main() {
         userId: 1,
       ),
     );
-    // A biometric-scoped copy of the access token is the stale secret that a
-    // plain SecureStorage.clearAll() would leave behind (Pitfall 5).
-    await biometric.write(key: "access_token", value: "biometric-secret");
-    await biometric.write(key: "biometric_only", value: "biometric-secret");
-
     await dao.write(
       PingCacheEntry(
         serverId: "s1",
@@ -158,7 +147,7 @@ void main() {
     await AutoConnectStore(db).setAutoConnect(true);
   }
 
-  test("clears tokens, both storage namespaces and every Drift table", () async {
+  test("clears tokens, secure storage and every Drift table", () async {
     await seedEveryLocalSurface();
     // Keep auth alive so invalidate() triggers a real rebuild.
     container.listen(authNotifierProvider, (_, __) {});
@@ -169,7 +158,6 @@ void main() {
 
     expect(await tokenStore.hasTokens(), isFalse);
     expect(standard.values, isEmpty);
-    expect(biometric.values, isEmpty);
     expect(await (db.select(db.pingCache)).get(), isEmpty);
     expect(await (db.select(db.lastGood)).get(), isEmpty);
     expect(await (db.select(db.selection)).get(), isEmpty);
@@ -196,7 +184,7 @@ void main() {
     verifyNever(() => dioClient.dio);
   });
 
-  test("hasTokens stays false after reset even with a stored biometric copy",
+  test("hasTokens stays false after reset",
       () async {
     await seedEveryLocalSurface();
     final ref = container.read(testRefProvider);

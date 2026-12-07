@@ -13,16 +13,13 @@ void main() {
   group('TokenStore', () {
     late MockSecureStorage mockSecureStorage;
     late MockFlutterSecureStorage mockStorage;
-    late MockFlutterSecureStorage mockBiometricStorage;
     late TokenStore tokenStore;
 
     setUp(() {
       mockSecureStorage = MockSecureStorage();
       mockStorage = MockFlutterSecureStorage();
-      mockBiometricStorage = MockFlutterSecureStorage();
 
       when(() => mockSecureStorage.storage).thenReturn(mockStorage);
-      when(() => mockSecureStorage.biometricStorage).thenReturn(mockBiometricStorage);
 
       tokenStore = TokenStore(mockSecureStorage);
     });
@@ -72,18 +69,18 @@ void main() {
     });
 
     group('getAccessToken', () {
-      test('calls biometric storage read for access token', () async {
-        when(() => mockBiometricStorage.read(key: 'access_token'))
+      test('reads the access token without a biometric prompt', () async {
+        when(() => mockStorage.read(key: 'access_token'))
             .thenAnswer((_) async => 'access_123');
 
         final result = await tokenStore.getAccessToken();
 
         expect(result, 'access_123');
-        verify(() => mockBiometricStorage.read(key: 'access_token')).called(1);
+        verify(() => mockStorage.read(key: 'access_token')).called(1);
       });
 
       test('returns null when no access token stored', () async {
-        when(() => mockBiometricStorage.read(key: 'access_token'))
+        when(() => mockStorage.read(key: 'access_token'))
             .thenAnswer((_) async => null);
 
         final result = await tokenStore.getAccessToken();

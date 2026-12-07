@@ -3,7 +3,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// Singleton wrapper for [FlutterSecureStorage] with platform-specific configuration.
 ///
 /// Uses hardware-backed encryption on both Android (Keystore) and iOS (Keychain).
-/// Provides separate options for biometric-protected reads vs standard reads.
+///
+/// One instance for the whole app is deliberate. Every [FlutterSecureStorage]
+/// shares the same Android KeyStore alias unless [AndroidOptions.storageNamespace]
+/// isolates it, so a second instance with a different cipher algorithm makes the
+/// plugin "migrate" the alias (and fall back to wiping all data) on every
+/// operation. Biometric gating is done at the app level by `BiometricGate`
+/// (`local_auth`), never by a second secure-storage instance.
 class SecureStorage {
   SecureStorage._();
 
@@ -12,14 +18,17 @@ class SecureStorage {
   /// The singleton instance.
   static SecureStorage get instance => _instance;
 
-  /// Standard storage options (no biometric required).
-  /// Used for refresh token and userId.
+  /// Single storage used for every secret: JWT pair, user id, pending order id.
+  ///
+  /// Keep the default RSA key wrapping: the AES-GCM key cipher in
+  /// flutter_secure_storage is the *biometric* one (AndroidKeyStore key with
+  /// user authentication), so using it for ordinary reads makes the plugin
+  /// demand a biometric prompt and wipe data when none is enrolled.
   late final FlutterSecureStorage _storage = const FlutterSecureStorage(
     aOptions: AndroidOptions(
       enforceBiometrics: false,
-      keyCipherAlgorithm: KeyCipherAlgorithm.AES_GCM_NoPadding,
-      storageCipherAlgorithm: StorageCipherAlgorithm.AES_GCM_NoPadding,
       preferencesKeyPrefix: '3set_vpn',
+      storageNamespace: '3set_vpn',
     ),
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
@@ -27,26 +36,9 @@ class SecureStorage {
     ),
   );
 
-  /// Biometric-protected storage options.
-  /// Used for access token reads — triggers Face ID / Touch ID / Android biometric prompt.
-  late final FlutterSecureStorage _biometricStorage = const FlutterSecureStorage(
-    aOptions: AndroidOptions.biometric(
-      enforceBiometrics: false,
-      requireBiometricsPerOperation: true,
-      preferencesKeyPrefix: '3set_vpn',
-    ),
-    iOptions: IOSOptions(
-      accessibility: KeychainAccessibility.first_unlock_this_device,
-      synchronizable: false,
-      accessControlFlags: [AccessControlFlag.userPresence],
-    ),
-  );
-
-  /// Standard storage for writes and non-biometric reads.
+  /// The one storage instance. Writes and reads never require biometrics;
+  /// the session is gated by `BiometricGate` on app resume instead.
   FlutterSecureStorage get storage => _storage;
-
-  /// Biometric-protected storage for access token reads.
-  FlutterSecureStorage get biometricStorage => _biometricStorage;
 
   /// Clears all stored data.
   Future<void> clearAll() async {

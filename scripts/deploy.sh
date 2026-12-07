@@ -26,6 +26,12 @@ echo "==> start services (migrations run in the web entrypoint)"
 # `prisma migrate deploy && node server.js` on every start.
 $COMPOSE up -d
 
+echo "==> verify app-link association files"
+# 200 + application/json and no redirect: Apple and Google fetch these URLs
+# directly, so a broken proxy must fail the deploy. Pending TEAMID/REPLACE_WITH
+# ids only warn here (the strict run is `npm run check:app-links`).
+APP_LINKS_ALLOW_PLACEHOLDERS=1 node scripts/check-app-links.mjs
+
 echo "==> verify containers"
 $COMPOSE ps
 

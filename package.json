@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run tests/unit",
+    "check:app-links": "node scripts/check-app-links.mjs",
     "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {

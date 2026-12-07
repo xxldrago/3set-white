@@ -250,11 +250,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                   const SizedBox(height: 24),
 
-                  // Forgot password (stub)
+                  // Forgot password
                   TextButton(
-                    onPressed: _isLoading ? null : () {
-                      showInfoToast(context, 'Функция в разработке');
-                    },
+                    onPressed: _isLoading
+                        ? null
+                        : () => context.go('/forgot-password'),
                     child: const Text('Забыли пароль?'),
                   ),
                 ],

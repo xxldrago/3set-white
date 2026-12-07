@@ -3,8 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mobile/core/auth/auth_state.dart';
 import 'package:mobile/features/auth/providers.dart';
+import 'package:mobile/features/auth/screens/forgot_password_screen.dart';
 import 'package:mobile/features/auth/screens/login_screen.dart';
 import 'package:mobile/features/auth/screens/register_screen.dart';
+import 'package:mobile/features/auth/screens/reset_password_screen.dart';
 import 'package:mobile/features/auth/screens/telegram_wait_screen.dart';
 import 'package:mobile/core/payment/payment_flow.dart';
 import 'package:mobile/features/servers/server_pool_screen.dart';
@@ -17,11 +19,23 @@ part 'router.g.dart';
 /// - /auth: Login screen
 /// - /register: Registration screen
 /// - /telegram-wait: Telegram authentication wait screen
+/// - /forgot-password: email entry for a password-reset link
+/// - /reset-password: new password from the mailed token
 /// - /: Main app screen (full prototype server pools, D-15)
 /// - /shop: real server-driven Shop Screen (no bottom navigation)
 /// - /payment/webview: in-app hosted payment page; the URL is validated https
 ///   against the configured provider-host allowlist (T-21-06) and is never
 ///   treated as payment confirmation (status comes from the DB).
+
+/// Signed-out routes: a reset happens before login, so these must not be
+/// redirected to `/auth`.
+const Set<String> authRoutes = <String>{
+  '/auth',
+  '/register',
+  '/telegram-wait',
+  '/forgot-password',
+  '/reset-password',
+};
 
 /// Riverpod provider for the GoRouter instance
 @riverpod
@@ -56,9 +70,7 @@ GoRouter _createRouter(Ref ref) {
         ),
         orElse: () => false,
       );
-      final isAuthRoute = state.matchedLocation == '/auth' ||
-          state.matchedLocation == '/register' ||
-          state.matchedLocation == '/telegram-wait';
+      final isAuthRoute = authRoutes.contains(state.matchedLocation);
 
       // If authenticated and trying to access auth routes, redirect to home
       if (isAuthenticated && isAuthRoute) {
@@ -82,6 +94,24 @@ GoRouter _createRouter(Ref ref) {
         path: '/register',
         name: 'register',
         builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        name: 'forgotPassword',
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        name: 'resetPassword',
+        builder: (context, state) {
+          // The mail link carries ?token=<hex>; without universal links the
+          // user may paste it, so the field also accepts bare tokens.
+          final extra = state.extra;
+          final token = extra is String && extra.isNotEmpty
+              ? extra
+              : state.uri.queryParameters['token'];
+          return ResetPasswordScreen(initialToken: token);
+        },
       ),
       GoRoute(
         path: '/telegram-wait',

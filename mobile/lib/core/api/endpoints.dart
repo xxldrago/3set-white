@@ -8,6 +8,11 @@ class Endpoints {
   static const String telegramNonce = '/api/mobile/auth/telegram/nonce';
   static const String telegramPoll = '/api/mobile/auth/telegram/poll';
 
+  // Password reset (public, signed-out): request a mailed link, then redeem
+  // its one-time token with a new password.
+  static const String passwordResetRequest = '/api/auth/email/password/request';
+  static const String passwordResetConfirm = '/api/auth/email/password/confirm';
+
   // Subscription & Shop endpoints (Phase 21). All prices, promo percentages
   // and payment URLs come from our BFF; the client never calls ARTEMIDA.
   static const String subscription = '/api/mobile/subscription';

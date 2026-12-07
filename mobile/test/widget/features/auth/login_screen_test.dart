@@ -110,6 +110,10 @@ void main() {
                 builder: (context, state) => const Scaffold(body: Text('Telegram Wait')),
               ),
               GoRoute(
+                path: '/forgot-password',
+                builder: (context, state) => const Scaffold(body: Text('Reset')),
+              ),
+              GoRoute(
                 path: '/',
                 builder: (context, state) => const Scaffold(body: Text('Home')),
               ),
@@ -196,6 +200,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Пароль должен быть минимум 8 символов'), findsOneWidget);
+    });
+
+    testWidgets('navigates to the forgot-password screen', (WidgetTester tester) async {
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Забыли пароль?'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Забыли пароль?'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Reset'), findsOneWidget);
     });
 
     testWidgets('navigates to register screen when tapping register link', (WidgetTester tester) async {

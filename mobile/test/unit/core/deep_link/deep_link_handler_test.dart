@@ -117,6 +117,85 @@ void main() {
       });
     });
 
+    group('password reset links', () {
+      const token =
+          'e09a1a34e7497eefaa89b7cd016610c39f4fdcb4b21ad9373863be621c44612f';
+      late List<String> delivered;
+      late DeepLinkHandler resetHandler;
+
+      setUp(() {
+        delivered = <String>[];
+        resetHandler = DeepLinkHandler.internal(
+          dioClient: mockDioClient,
+          tokenStore: mockTokenStore,
+          authNotifier: mockAuthNotifier,
+          appLinks: mockAppLinks,
+          onPasswordResetToken: delivered.add,
+        );
+      });
+
+      tearDown(() => resetHandler.dispose());
+
+      test('extracts the token from the mailed https link', () {
+        final link = Uri.parse(
+          'https://dash.3set.online/reset/confirm?token=$token',
+        );
+        expect(resetHandler.extractPasswordResetToken(link), token);
+      });
+
+      test('accepts the bare domain and normalizes the token case', () {
+        final link = Uri.parse(
+          'https://3set.online/reset/confirm?token=${token.toUpperCase()}',
+        );
+        expect(resetHandler.extractPasswordResetToken(link), token);
+      });
+
+      test('ignores non-https, foreign hosts and other paths', () {
+        expect(
+          resetHandler.extractPasswordResetToken(
+            Uri.parse('http://dash.3set.online/reset/confirm?token=$token'),
+          ),
+          null,
+        );
+        expect(
+          resetHandler.extractPasswordResetToken(
+            Uri.parse('https://example.com/reset/confirm?token=$token'),
+          ),
+          null,
+        );
+        expect(
+          resetHandler.extractPasswordResetToken(
+            Uri.parse('https://dash.3set.online/signup?token=$token'),
+          ),
+          null,
+        );
+      });
+
+      test('rejects a missing or malformed token', () {
+        expect(
+          resetHandler.extractPasswordResetToken(
+            Uri.parse('https://dash.3set.online/reset/confirm'),
+          ),
+          null,
+        );
+        expect(
+          resetHandler.extractPasswordResetToken(
+            Uri.parse('https://dash.3set.online/reset/confirm?token=abc'),
+          ),
+          null,
+        );
+      });
+
+      test('delivers the token without starting Telegram polling', () {
+        resetHandler.handleDeepLink(
+          Uri.parse('https://dash.3set.online/reset/confirm?token=$token'),
+        );
+
+        expect(delivered, <String>[token]);
+        expect(resetHandler.isPolling, false);
+      });
+    });
+
     group('startListening', () {
       test('cold start deep link triggers polling', () async {
         final coldStartUri = Uri.parse('https://t.me/set3vpn_bot?start=nonce_cold123');

@@ -37,6 +37,13 @@ const Set<String> authRoutes = <String>{
   '/reset-password',
 };
 
+/// Auth routes that stay reachable with a valid session: the reset link is
+/// opened from the mail and must not bounce a signed-in user home.
+const Set<String> signedInAuthRoutes = <String>{
+  '/forgot-password',
+  '/reset-password',
+};
+
 /// Riverpod provider for the GoRouter instance
 @riverpod
 GoRouter router(Ref ref) {
@@ -72,9 +79,10 @@ GoRouter _createRouter(Ref ref) {
       );
       final isAuthRoute = authRoutes.contains(state.matchedLocation);
 
-      // If authenticated and trying to access auth routes, redirect to home
+      // If authenticated and trying to access auth routes, redirect to home —
+      // except the reset screens, which a valid session must not swallow.
       if (isAuthenticated && isAuthRoute) {
-        return '/';
+        if (!signedInAuthRoutes.contains(state.matchedLocation)) return '/';
       }
 
       // If not authenticated and trying to access protected routes, redirect to auth

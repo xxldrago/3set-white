@@ -39,6 +39,18 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant ResetPasswordScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A second link tapped while this screen is already open replaces the
+    // token instead of silently keeping the previous one.
+    final next = widget.initialToken;
+    if (next != null && next.isNotEmpty && next != oldWidget.initialToken) {
+      _tokenController.text = next;
+      _tokenError = null;
+    }
+  }
+
+  @override
   void dispose() {
     _tokenController.dispose();
     _passwordController.dispose();

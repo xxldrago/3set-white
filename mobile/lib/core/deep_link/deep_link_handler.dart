@@ -5,9 +5,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
+import 'package:mobile/app/router.dart' show routerProvider;
 import 'package:mobile/core/api/dio_client.dart';
 import 'package:mobile/core/api/endpoints.dart';
 import 'package:mobile/core/auth/auth_notifier.dart';
+import 'package:mobile/core/auth/password_reset.dart' show normalizeResetToken;
 import 'package:mobile/core/storage/token_store.dart';
 import 'package:mobile/models/auth_models.dart';
 import 'package:mobile/utils/logger.dart';
@@ -22,6 +24,13 @@ final deepLinkHandlerProvider = Provider<DeepLinkHandler>((ref) {
     dioClient: dioClient,
     tokenStore: tokenStore,
     authNotifier: authNotifier,
+    // The mailed reset link opens the app directly (App Link). The router is
+    // read lazily so constructing the handler never forces it ahead of App.
+    onPasswordResetToken: (token) {
+      ref.read(routerProvider).go(
+            '/reset-password?token=${Uri.encodeQueryComponent(token)}',
+          );
+    },
   );
   // Start listening for deep links when provider is read
   handler.startListening();
@@ -34,17 +43,21 @@ final deepLinkHandlerProvider = Provider<DeepLinkHandler>((ref) {
 /// Deep link formats supported:
 /// - `t.me/set3vpn_bot?start=nonce_{nonce}` (Telegram bot deep link)
 /// - `three-set-vpn://auth?nonce={nonce}` (custom scheme)
+/// - `https://dash.3set.online/reset/confirm?token={hex}` (password reset mail)
 ///
 /// On receiving a nonce, starts polling `/api/mobile/auth/telegram/poll?nonce=...`
-/// every 3 seconds (max 60 attempts = 3 minutes).
+/// every 3 seconds (max 60 attempts = 3 minutes). A reset link is handed to
+/// `onPasswordResetToken` instead, which opens the new-password screen.
 class DeepLinkHandler {
   DeepLinkHandler({
     required DioClient dioClient,
     required TokenStore tokenStore,
     required AuthNotifier authNotifier,
+    void Function(String token)? onPasswordResetToken,
   })  : _dioClient = dioClient,
         _tokenStore = tokenStore,
         _authNotifier = authNotifier,
+        _onPasswordResetToken = onPasswordResetToken,
         _appLinks = AppLinks(),
         _log = createLogger('DeepLinkHandler');
 
@@ -55,9 +68,11 @@ class DeepLinkHandler {
     required TokenStore tokenStore,
     required AuthNotifier authNotifier,
     AppLinks? appLinks,
+    void Function(String token)? onPasswordResetToken,
   })  : _dioClient = dioClient,
         _tokenStore = tokenStore,
         _authNotifier = authNotifier,
+        _onPasswordResetToken = onPasswordResetToken,
         _appLinks = appLinks ?? AppLinks(),
         _log = createLogger('DeepLinkHandler');
 
@@ -65,7 +80,15 @@ class DeepLinkHandler {
   final TokenStore _tokenStore;
   final AuthNotifier _authNotifier;
   final AppLinks _appLinks;
+  final void Function(String token)? _onPasswordResetToken;
   final Logger _log;
+
+  /// Hosts whose `/reset/confirm` page is claimed by the Android App Link
+  /// intent-filter and the iOS associated domain.
+  static const Set<String> _passwordResetHosts = <String>{
+    'dash.3set.online',
+    '3set.online',
+  };
 
   Timer? _pollingTimer;
   int _pollAttempts = 0;
@@ -93,8 +116,21 @@ class DeepLinkHandler {
     );
   }
 
-  /// Parses deep link and extracts nonce if present.
+  /// Parses deep link and dispatches it to the matching flow.
   void _handleDeepLink(Uri uri) {
+    final resetToken = extractPasswordResetToken(uri);
+    if (resetToken != null) {
+      // Never log the token itself: it is a one-time password credential.
+      _log.i('Password reset link received');
+      final onToken = _onPasswordResetToken;
+      if (onToken == null) {
+        _log.w('Password reset link received without a navigation handler');
+      } else {
+        onToken(resetToken);
+      }
+      return;
+    }
+
     final nonce = extractNonce(uri);
     if (nonce != null) {
       _log.i('Deep link received with nonce: $nonce');
@@ -111,6 +147,22 @@ class DeepLinkHandler {
   /// Test seam for cold-start / runtime deep links.
   @visibleForTesting
   void handleDeepLink(Uri uri) => _handleDeepLink(uri);
+
+  /// Extracts the reset token from a mailed `.../reset/confirm?token=` link.
+  ///
+  /// Only https links on [_passwordResetHosts] are accepted, and the token must
+  /// pass [normalizeResetToken] (64 hex chars) — a link with a malformed or
+  /// missing token returns `null` and falls through to the other handlers.
+  @visibleForTesting
+  String? extractPasswordResetToken(Uri uri) {
+    if (uri.scheme != 'https') return null;
+    if (!_passwordResetHosts.contains(uri.host.toLowerCase())) return null;
+    if (uri.path != '/reset/confirm') return null;
+
+    final raw = uri.queryParameters['token'];
+    if (raw == null) return null;
+    return normalizeResetToken(raw);
+  }
 
   /// Extracts the canonical `nonce_`-prefixed wire token from supported deep
   /// link formats.

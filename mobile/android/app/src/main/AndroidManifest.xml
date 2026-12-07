@@ -49,15 +49,26 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- App Links for Telegram authentication (autoVerify for dash.3set.online) -->
+            <!-- app_links owns deep links; Flutter's built-in handler (on by
+                 default since 3.27) intercepts runtime VIEW intents before the
+                 plugin sees them, so the reset link only worked on cold start. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <!-- App Link for the password-reset mail. Only /reset/confirm is
+                 claimed: referral/signup and payment URLs on the same host must
+                 keep opening in the browser. Telegram auth arrives through the
+                 t.me link and the custom scheme below, not this domain. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https"
-                      android:host="dash.3set.online" />
+                      android:host="dash.3set.online"
+                      android:pathPrefix="/reset/confirm" />
                 <data android:scheme="https"
-                      android:host="3set.online" />
+                      android:host="3set.online"
+                      android:pathPrefix="/reset/confirm" />
             </intent-filter>
             <!-- Custom scheme for Telegram deep link fallback -->
             <intent-filter>

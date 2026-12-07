@@ -252,4 +252,32 @@ void main() {
       expect(find.byType(ForgotPasswordScreen), findsOneWidget);
     });
   });
+
+  group('reset token from a deep link', () {
+    testWidgets('replaces the prefilled token when a new link arrives',
+        (tester) async {
+      final service = FakePasswordResetService();
+      final first = List<String>.filled(64, 'a').join();
+      final second = List<String>.filled(64, 'b').join();
+
+      Widget build(String token) => ProviderScope(
+            overrides: [
+              passwordResetServiceProvider.overrideWithValue(service),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.dark,
+              home: ResetPasswordScreen(initialToken: token),
+            ),
+          );
+
+      await tester.pumpWidget(build(first));
+      expect(find.text(first), findsOneWidget);
+
+      await tester.pumpWidget(build(second));
+      await tester.pump();
+
+      expect(find.text(second), findsOneWidget);
+      expect(find.text(first), findsNothing);
+    });
+  });
 }

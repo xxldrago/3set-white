@@ -9,7 +9,7 @@ import "package:go_router/go_router.dart";
 import "../../app/theme.dart";
 import "../../core/connectivity/connectivity_service.dart";
 import "../../core/db/app_database.dart";
-import "../../core/vpn/connected_stats.dart" show connectedStatsProvider;
+import "../../core/vpn/connected_stats.dart" show ConnectedStats, connectedStatsProvider;
 import "../../core/vpn/connection_notifier.dart" show connectionNotifierProvider;
 import "../../core/vpn/connection_state.dart" show ConnPhase;
 import "../../core/vpn/error_mapping.dart" show errorCodeFrom, errorToastFor;
@@ -82,7 +82,10 @@ class ServerPoolScreen extends ConsumerWidget {
     final selectedId = ref.watch(selectionProvider(tab));
     final outcome = ref.watch(connectControllerProvider);
     final connection = ref.watch(connectionNotifierProvider);
-    final stats = ref.watch(connectedStatsProvider);
+    // Avoid 1 Hz whole-screen rebuilds when not connected.
+    final stats = connection.phase == ConnPhase.connected
+        ? ref.watch(connectedStatsProvider)
+        : ConnectedStats.empty;
     final pools = poolsAsync.value;
     final hasKey = pools?.hasActiveKey ?? false;
     final best = ref.watch(bestServerProvider(tab));

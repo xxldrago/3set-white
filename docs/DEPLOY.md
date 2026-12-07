@@ -262,6 +262,27 @@ The first line prints `APP_LINKS_BASES: https://3set.online https://dash.3set.on
 so the covered hosts are visible in the cron log; an explicit argument or
 `APP_LINKS_BASE_URL` overrides discovery for a single-origin check.
 
+### Editing the vhost needs a container recreate
+
+`docker-compose.prod.yml` bind-mounts the vhost as a **single file**
+(`./nginx/dash.3set.online.conf:/etc/nginx/conf.d/default.conf`), and Docker
+pins that file's inode when the container is created. A pull or an edit rewrites
+the path, so `nginx -s reload` — and `deploy.sh`'s `up -d`, which only recreates
+services whose definition changed — keeps serving the **old** content while
+`nginx -t` on the host validates the **new** file. That is how the 3set.online
+`.well-known` block looked deployed but still answered 404. After touching that
+file:
+
+```bash
+docker compose -f docker-compose.prod.yml -f docker-compose.ports.yml \
+  up -d --force-recreate nginx
+# proof the container sees the edit, then the real URLs:
+docker compose -f docker-compose.prod.yml -f docker-compose.ports.yml \
+  exec -T nginx grep -c 'App-link associations' /etc/nginx/conf.d/default.conf
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' \
+  https://3set.online/.well-known/apple-app-site-association
+```
+
 ### Cron (hourly at :07)
 
 Each run appends a timestamped result block to `/var/log/app-links-check.log`

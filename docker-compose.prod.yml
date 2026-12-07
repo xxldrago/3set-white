@@ -96,6 +96,7 @@ services:
       # on the host, included from default.conf). Read-only inside nginx.
       - ./nginx/partner-domains:/etc/nginx/partner-domains:ro
       - ./landing:/var/www/landing:ro
+      - ./landing-white:/var/www/landing-white:ro
       - certs:/etc/letsencrypt:ro
       - certbot_www:/var/www/certbot:ro
     networks:

@@ -21,10 +21,10 @@ import "providers.dart";
 import "server.dart";
 
 import "widgets/auto_select_card.dart";
+import "widgets/connect_button.dart";
 import "widgets/connect_panel.dart";
 import "widgets/main_header.dart";
 import "widgets/no_key_banner.dart";
-import "widgets/pool_tab_bar.dart";
 import "widgets/pool_toolbar.dart";
 import "widgets/server_card.dart";
 
@@ -75,7 +75,10 @@ class ServerPoolScreen extends ConsumerWidget {
     final poolsAsync = ref.watch(serverPoolProvider);
     final busy = ref.watch(poolBusyProvider);
     final network = ref.watch(networkLabelProvider).value ?? "Онлайн";
-    final lastGood = ref.watch(lastGoodProvider(tab)).value ?? <LastGoodData>[];
+    final lastGood = <LastGoodData>[
+      ...ref.watch(lastGoodProvider(PoolTab.simple)).value ?? <LastGoodData>[],
+      ...ref.watch(lastGoodProvider(PoolTab.whitelist)).value ?? <LastGoodData>[],
+    ];
     final selectedId = ref.watch(selectionProvider(tab));
     final outcome = ref.watch(connectControllerProvider);
     final connection = ref.watch(connectionNotifierProvider);
@@ -108,10 +111,9 @@ class ServerPoolScreen extends ConsumerWidget {
         (outcome?.ok == true && outcome?.serverId != null
             ? outcome?.serverId
             : selectedId);
-    // The tunnel server can belong to the other pool tab, so the panel and
-    // the auto-select row resolve it from both pools.
+    final allServers = <Server>[...?pools?.simple, ...?pools?.whitelist];
     Server? selected;
-    for (final server in <Server>[...?pools?.simple, ...?pools?.whitelist]) {
+    for (final server in allServers) {
       if (server.id == effectiveId) {
         selected = server;
         break;
@@ -119,7 +121,7 @@ class ServerPoolScreen extends ConsumerWidget {
     }
     var selectedSample = selected == null
         ? null
-        : _sampleFor(ref, tab, selected.id);
+        : _sampleFor(ref, selected.id, allServers);
     // A pre-connect sample is not the live tunnel RTT: while connected the
     // panel shows an honest «—» instead of an old number.
     if (connectedId != null) {
@@ -168,15 +170,19 @@ class ServerPoolScreen extends ConsumerWidget {
                         actionLabel: "Купить",
                         onAction: () => context.go('/shop'),
                       ),
-                    PoolTabBar(
-                      selected: tab,
-                      onChanged: (next) => unawaited(_switchTab(ref, next)),
-                    ),
                     PoolToolbar(
-                      tab: tab,
                       networkLabel: network,
                       refreshing: busy,
                       onRefresh: () => unawaited(_refresh(context, ref, tab)),
+                    ),
+                    ConnectButton(
+                      phase: connection.phase,
+                      hasKey: hasKey,
+                      onPressed: (!hasKey)
+                          ? () => context.go('/shop')
+                          : (connection.phase == ConnPhase.disconnecting
+                              ? null
+                              : () => unawaited(_connect(context, ref, tab))),
                     ),
                     poolsAsync.when(
                       data: (data) => _list(
@@ -189,8 +195,20 @@ class ServerPoolScreen extends ConsumerWidget {
                         best,
                         connectedId == null ? null : selected,
                       ),
-                      loading: () =>
-                          const Center(child: CircularProgressIndicator()),
+                      loading: () => const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 48),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            CircularProgressIndicator(),
+                            SizedBox(height: 14),
+                            Text(
+                              "Загружаем серверы…",
+                              style: TextStyle(color: AppTheme.muted),
+                            ),
+                          ],
+                        ),
+                      ),
                       error: (_, _) => _retry(context, ref),
                     ),
                   ],
@@ -213,16 +231,30 @@ class ServerPoolScreen extends ConsumerWidget {
     );
   }
 
-  PingCacheData? _sampleFor(WidgetRef ref, PoolTab tab, String id) {
-    final rows = freshPingRows(
-      ref.watch(pingCacheProvider(tab)).value ?? <PingCacheData>[],
-    );
+  PingCacheData? _sampleFor(
+    WidgetRef ref,
+    String id,
+    List<Server> servers,
+  ) {
+    final rows = _allFreshRows(ref, servers);
     for (final row in rows) {
       if (row.serverId == id) {
         return row;
       }
     }
     return null;
+  }
+
+  List<PingCacheData> _allFreshRows(WidgetRef ref, List<Server> servers) {
+    // Merge per-tab caches so a merged server list still finds each sample.
+    final tabs = <PoolTab>{for (final s in servers) s.tab};
+    final rows = <PingCacheData>[];
+    for (final t in tabs.isEmpty ? PoolTab.values : tabs) {
+      rows.addAll(
+        freshPingRows(ref.watch(pingCacheProvider(t)).value ?? <PingCacheData>[]),
+      );
+    }
+    return rows;
   }
 
   Widget _list(
@@ -235,13 +267,29 @@ class ServerPoolScreen extends ConsumerWidget {
     Server? best,
     Server? connected,
   ) {
-    final servers = pools.hasActiveKey ? pools.serversFor(tab) : <Server>[];
-    final rows = freshPingRows(
-      ref.watch(pingCacheProvider(tab)).value ?? <PingCacheData>[],
-    );
+    final servers = pools.hasActiveKey
+        ? <Server>[...pools.simple, ...pools.whitelist]
+        : <Server>[];
+    final rows = _allFreshRows(ref, servers);
     final byId = <String, PingCacheData>{
       for (final row in rows) row.serverId: row,
     };
+    // Sort by ping ascending: online with RTT first, then unknown, then offline.
+    servers.sort((a, b) {
+      final sa = byId[a.id];
+      final sb = byId[b.id];
+      int rank(PingCacheData? s) {
+        if (s == null) return 2; // unknown/no sample
+        if (s.online && s.rtt != null) return 0;
+        if (s.online) return 1;
+        return 3; // offline
+      }
+      final ra = rank(sa);
+      final rb = rank(sb);
+      if (ra != rb) return ra.compareTo(rb);
+      if (ra == 0) return sa!.rtt!.compareTo(sb!.rtt!);
+      return a.name.compareTo(b.name);
+    });
     final lastGoodId = lastGood.isEmpty ? null : lastGood.first.serverId;
     final allOffline =
         servers.isNotEmpty &&
@@ -288,25 +336,24 @@ class ServerPoolScreen extends ConsumerWidget {
             Icon(Icons.cloud_off_outlined, size: 48, color: AppTheme.dim),
             const SizedBox(height: 12),
             Text(
-              "Нет доступных серверов. Попробуй другой таб",
+              "Серверы пока не загрузились",
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: AppTheme.muted,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              "Потяните обновление или попробуйте ещё раз",
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppTheme.dim,
               ),
             ),
             const SizedBox(height: 12),
             OutlinedButton(
               onPressed: () => ref.invalidate(serverPoolProvider),
               child: const Text("Повторить"),
-            ),
-            TextButton(
-              onPressed: () => unawaited(
-                _switchTab(
-                  ref,
-                  tab == PoolTab.simple ? PoolTab.whitelist : PoolTab.simple,
-                ),
-              ),
-              child: const Text("Попробуй другой таб"),
             ),
           ],
         ),
@@ -332,10 +379,6 @@ class ServerPoolScreen extends ConsumerWidget {
 
   Future<void> _select(WidgetRef ref, PoolTab tab, String id) async {
     await ref.read(selectionProvider(tab).notifier).select(id);
-  }
-
-  Future<void> _switchTab(WidgetRef ref, PoolTab tab) async {
-    await ref.read(currentTabProvider.notifier).setTab(tab);
   }
 
   Future<void> _refresh(

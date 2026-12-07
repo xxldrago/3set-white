@@ -216,23 +216,38 @@ class MainHeader extends StatelessWidget {
   Widget _statusPill(ThemeData theme) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
-      color: AppTheme.surface2,
+      color: connected
+          ? AppTheme.lime.withValues(alpha: 0.05)
+          : AppTheme.surface2,
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: AppTheme.line),
+      border: Border.all(
+        color: connected ? AppTheme.line2 : AppTheme.line,
+      ),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Icon(
-          Icons.circle,
-          color: connected ? AppTheme.lime : AppTheme.muted,
-          size: 8,
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: connected ? AppTheme.lime : AppTheme.muted,
+            boxShadow: connected
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: AppTheme.lime.withValues(alpha: 0.8),
+                      blurRadius: 10,
+                    ),
+                  ]
+                : null,
+          ),
         ),
         const SizedBox(width: 6),
         Text(
           connected ? "VPN активен" : "VPN выключен",
           style: theme.textTheme.labelMedium?.copyWith(
-            color: connected ? AppTheme.lime : AppTheme.text,
+            color: connected ? AppTheme.lime2 : AppTheme.text,
           ),
         ),
       ],

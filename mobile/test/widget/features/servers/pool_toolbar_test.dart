@@ -21,7 +21,6 @@ import "package:mobile/core/ping/ping_repository.dart" show PingCacheEntry;
 import "package:mobile/features/profile/profile_sheet.dart" show NetworkStatusRow;
 import "package:mobile/features/servers/providers.dart"
     show networkPingInvalidationProvider;
-import "package:mobile/features/servers/server.dart" show PoolTab;
 import "package:mobile/features/servers/server_pool_screen.dart"
     show networkLabelProvider;
 import "package:mobile/features/servers/widgets/pool_toolbar.dart";
@@ -136,7 +135,6 @@ void main() {
           theme: AppTheme.dark,
           home: Scaffold(
             body: PoolToolbar(
-              tab: PoolTab.simple,
               networkLabel: "LTE",
               refreshing: false,
               onRefresh: () {},

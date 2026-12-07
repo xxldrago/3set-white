@@ -251,21 +251,14 @@ void main() {
     ),
   );
 
-  Finder selectedTab(String label, bool selected) => find.byWidgetPredicate(
-    (widget) =>
-        widget is Semantics &&
-        widget.properties.label == label &&
-        widget.properties.selected == selected,
-  );
-
   testWidgets("renders the full prototype main screen", (tester) async {
     await tester.pumpWidget(buildScreen(makeContainer()));
     await tester.pumpAndSettle();
 
     expect(find.byType(ServerPoolScreen), findsOneWidget);
     expect(find.text("3set"), findsNothing);
-    expect(find.text("Простой VPN"), findsOneWidget);
-    expect(find.text("Обход белых списков"), findsOneWidget);
+    expect(find.text("Простой VPN"), findsNothing);
+    expect(find.text("Обход белых списков"), findsNothing);
     expect(find.text("Автовыбор"), findsNWidgets(2));
     expect(find.text("Выберу самый быстрый сервер"), findsOneWidget);
     expect(find.text("Подключить"), findsOneWidget);
@@ -273,38 +266,19 @@ void main() {
     expect(find.text("ключ · 30 дн."), findsOneWidget);
   });
 
-  testWidgets("both tabs expose aria-selected and switch without teardown", (
+  testWidgets("shows all servers from both pools in one list", (
     tester,
   ) async {
     await tester.pumpWidget(buildScreen(makeContainer()));
     await tester.pumpAndSettle();
 
-    expect(selectedTab("Простой VPN", true), findsOneWidget);
-    expect(selectedTab("Обход белых списков", false), findsOneWidget);
-    expect(
-      find.text(
-        "Полный туннель · весь трафик через сервер · "
-        "WireGuard / Hysteria2 / SS",
-      ),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.text("Обход белых списков"));
-    await tester.pumpAndSettle();
-
-    expect(selectedTab("Простой VPN", false), findsOneWidget);
-    expect(selectedTab("Обход белых списков", true), findsOneWidget);
-    expect(
-      find.text(
-        "Reality с SNI разрешённых доменов · "
-        "работает при белых списках оператора",
-      ),
-      findsOneWidget,
-    );
+    expect(find.text("Москва"), findsOneWidget);
+    expect(find.text("Казань"), findsOneWidget);
     expect(find.text("Санкт-Петербург"), findsOneWidget);
+    expect(find.byType(ServerCard), findsNWidgets(3));
   });
 
-  testWidgets("shows proto, whitelist-only SNI and the last-good chip", (
+  testWidgets("shows proto and last-good chip but never shows SNI", (
     tester,
   ) async {
     await dao.pushLastGood(
@@ -315,15 +289,9 @@ void main() {
     await tester.pumpWidget(buildScreen(makeContainer()));
     await tester.pumpAndSettle();
 
-    expect(find.text("VLESS"), findsNWidgets(2));
+    expect(find.text("VLESS"), findsNWidgets(3));
     expect(find.text("последний"), findsOneWidget);
     expect(find.textContaining("SNI:"), findsNothing);
-
-    await tester.tap(find.text("Обход белых списков"));
-    await tester.pumpAndSettle();
-
-    expect(find.text("SNI: wl.example.com"), findsOneWidget);
-    expect(find.text("последний"), findsNothing);
   });
 
   testWidgets("pingClass maps real RTTs to the prototype palette", (
@@ -394,7 +362,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("Ключ неактивен — серверы недоступны"), findsOneWidget);
-    expect(find.text("Нет активного ключа"), findsOneWidget);
     expect(find.text("Ключ истёк"), findsOneWidget);
     expect(find.text("Купить"), findsNWidgets(2));
     expect(find.text("Подключить"), findsNothing);
@@ -474,18 +441,16 @@ void main() {
     },
   );
 
-  testWidgets("all offline suggests another tab and retry", (tester) async {
+  testWidgets("all offline shows retry with no tab suggestion", (tester) async {
     await seedPing("fast", rtt: 0, online: false);
     await seedPing("slow", rtt: 0, online: false);
+    await seedPing("wl", rtt: 0, online: false, tab: PoolTab.whitelist);
     await tester.pumpWidget(buildScreen(makeContainer()));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text("Нет доступных серверов. Попробуй другой таб"),
-      findsOneWidget,
-    );
+    expect(find.text("Серверы пока не загрузились"), findsOneWidget);
     expect(find.text("Повторить"), findsOneWidget);
-    expect(find.text("Попробуй другой таб"), findsOneWidget);
+    expect(find.textContaining("другой таб"), findsNothing);
   });
 
   testWidgets("provider failure degrades to a retryable offline banner", (

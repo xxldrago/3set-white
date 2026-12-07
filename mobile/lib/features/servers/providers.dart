@@ -15,7 +15,6 @@ import "package:mobile/core/ping/libbox_ping_service.dart";
 import "package:mobile/core/ping/ping_repository.dart";
 import "package:mobile/core/ping/ping_result.dart";
 import "package:mobile/core/ping/socket_ping_service.dart";
-import "package:mobile/features/home/providers.dart";
 
 import "server.dart";
 
@@ -157,7 +156,7 @@ List<PingCacheData> freshPingRows(
   return rows.where((row) => row.ts >= cutoff).toList(growable: false);
 }
 
-/// Best online server for a tab: online-first, RTT ascending, stable on ties.
+/// Best online server across all pools: online-first, RTT ascending, stable on ties.
 ///
 /// `load` is deliberately absent (D-04/REQ-POOL-04 deferred). A missing key or
 /// a blocked pool yields `null`, so callers cannot select a server.
@@ -166,12 +165,14 @@ final bestServerProvider = Provider.family<Server?, PoolTab>((ref, tab) {
   if (pools == null || !pools.hasActiveKey) {
     return null;
   }
+  final servers = <Server>[...pools.simple, ...pools.whitelist];
   final byId = <String, Server>{
-    for (final server in pools.serversFor(tab)) server.id: server,
+    for (final server in servers) server.id: server,
   };
-  final rows = freshPingRows(
-    ref.watch(pingCacheProvider(tab)).value ?? <PingCacheData>[],
-  );
+  final rows = <PingCacheData>[
+    ...freshPingRows(ref.watch(pingCacheProvider(PoolTab.simple)).value ?? <PingCacheData>[]),
+    ...freshPingRows(ref.watch(pingCacheProvider(PoolTab.whitelist)).value ?? <PingCacheData>[]),
+  ];
   final order = <String, int>{
     for (var index = 0; index < rows.length; index++) rows[index].serverId: index,
   };
@@ -180,7 +181,7 @@ final bestServerProvider = Provider.family<Server?, PoolTab>((ref, tab) {
       final byRtt = left.rtt!.compareTo(right.rtt!);
       return byRtt != 0
           ? byRtt
-          : order[left.serverId]!.compareTo(order[right.serverId]!);
+          : (order[left.serverId] ?? 0).compareTo(order[right.serverId] ?? 0);
     });
   for (final row in online) {
     final server = byId[row.serverId];
@@ -330,13 +331,13 @@ class ConnectController extends Notifier<ConnectOutcome?> {
       return outcome;
     }
 
-    final servers = pools.serversFor(tab);
+    final servers = <Server>[...pools.simple, ...pools.whitelist];
     if (servers.isEmpty) {
       final outcome = ConnectOutcome(
         ok: false,
         error: "no_servers",
-        notice: "Нет доступных серверов. Попробуй другой таб",
-        suggestOtherTab: true,
+        notice: "Нет доступных серверов",
+        suggestOtherTab: false,
       );
       state = outcome;
       return outcome;
@@ -357,7 +358,7 @@ class ConnectController extends Notifier<ConnectOutcome?> {
           timeout: const Duration(milliseconds: 1500),
         );
         if (rankBest(outcomes).isNotEmpty) {
-          await _rememberGood(dao, tab, server.id);
+          await _rememberGood(dao, server.tab, server.id);
           final outcome = ConnectOutcome(ok: true, serverId: server.id);
           state = outcome;
           return outcome;
@@ -371,14 +372,14 @@ class ConnectController extends Notifier<ConnectOutcome?> {
       final outcome = ConnectOutcome(
         ok: false,
         error: "all_offline",
-        notice: "Нет доступных серверов. Попробуй другой таб",
-        suggestOtherTab: true,
+        notice: "Нет доступных серверов",
+        suggestOtherTab: false,
       );
       state = outcome;
       return outcome;
     }
 
-    await _rememberGood(dao, tab, best.id);
+    await _rememberGood(dao, best.tab, best.id);
     final outcome = ConnectOutcome(
       ok: true,
       serverId: best.id,
@@ -404,7 +405,10 @@ class ConnectController extends Notifier<ConnectOutcome?> {
     }
 
     final byId = <String, Server>{for (final server in servers) server.id: server};
-    final lastGood = await dao.lastGoodFor(tab.wireName);
+    final lastGood = <LastGoodData>[
+      ...await dao.lastGoodFor(PoolTab.simple.wireName),
+      ...await dao.lastGoodFor(PoolTab.whitelist.wireName),
+    ]..sort((a, b) => b.ts.compareTo(a.ts));
     final quickTargets = <PingTarget>[];
     for (final row in lastGood.take(3)) {
       final server = byId[row.serverId];
@@ -481,8 +485,8 @@ class ConnectController extends Notifier<ConnectOutcome?> {
     }
     cancelInflight();
     await dao.clearPingCacheAndLastGood();
-    final targets = pools
-        .serversFor(tab)
+    final servers = <Server>[...pools.simple, ...pools.whitelist];
+    final targets = servers
         .map((server) => server.pingTarget)
         .toList(growable: false);
     final remembers = <Future<void>>[];
@@ -491,12 +495,17 @@ class ConnectController extends Notifier<ConnectOutcome?> {
       timeout: pingFullTimeout,
       onResult: (outcome) {
         if (outcome.result.online) {
-          remembers.add(_rememberGood(dao, tab, outcome.target.id));
+          // Remember per the server's own tab so last-good stays consistent.
+          final serverTab = servers
+              .where((s) => s.id == outcome.target.id)
+              .map((s) => s.tab)
+              .firstOrNull;
+          remembers.add(_rememberGood(dao, serverTab ?? tab, outcome.target.id));
         }
       },
     );
     await Future.wait(remembers);
-    ref.invalidate(pingCacheProvider(tab));
+    ref.invalidate(pingCacheProvider);
     final outcome = ConnectOutcome(ok: true, notice: "Пинг обновлён");
     state = outcome;
     return outcome;
@@ -534,9 +543,7 @@ final networkPingInvalidationProvider = Provider<bool>((ref) {
       if (pools == null || !pools.hasActiveKey) {
         return;
       }
-      final tab = ref.read(currentTabProvider);
-      final targets = pools
-          .serversFor(tab)
+      final targets = <Server>[...pools.simple, ...pools.whitelist]
           .map((server) => server.pingTarget)
           .toList(growable: false);
       await repository.fullPing(targets, timeout: pingFullTimeout);

@@ -56,22 +56,43 @@ class AutoSelectCard extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: selected ? AppTheme.surface3 : AppTheme.surface,
+            gradient: selected
+                ? const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: <Color>[Color(0x1FB7FF45), Color(0x0F3EE6B0)],
+                  )
+                : const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: <Color>[AppTheme.surface2, AppTheme.surface],
+                  ),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected ? AppTheme.line2 : AppTheme.line,
+              color: selected ? AppTheme.lime3 : AppTheme.line2,
             ),
+            boxShadow: selected
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: AppTheme.lime.withValues(alpha: 0.10),
+                      blurRadius: 22,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
           ),
           child: Row(
             children: <Widget>[
               Container(
-                width: 34,
-                height: 34,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: AppTheme.lime.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
+                  gradient: const LinearGradient(
+                    colors: <Color>[AppTheme.gradStart, AppTheme.gradEnd],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.bolt, color: AppTheme.lime, size: 20),
+                child: const Icon(Icons.bolt, color: AppTheme.bg, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(

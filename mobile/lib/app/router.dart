@@ -70,23 +70,37 @@ GoRouter _createRouter(Ref ref) {
       // the derived provider therefore returned the previous (loading) value
       // and left a restored session stuck on /auth (UAT #3, gap G-18-3).
       final authState = ref.read(authNotifierProvider);
-      final isAuthenticated = authState.maybeWhen(
-        data: (state) => state.maybeWhen(
-          authenticated: (_, __) => true,
-          orElse: () => false,
-        ),
+      final resolved = authState.maybeWhen(
+        data: (s) => s,
+        orElse: () => const AuthState.loading(),
+      );
+      final isAuthenticated = resolved.maybeWhen(
+        authenticated: (_, __) => true,
+        orElse: () => false,
+      );
+      // Tokens exist but restore was deferred (network/error). Keep the user in
+      // the app instead of bouncing to /auth on resume/purchase return.
+      final hasDeferredSession = resolved.maybeWhen(
+        offline: () => true,
+        error: (_) => true,
+        orElse: () => false,
+      );
+      final isUnauthenticated = resolved.maybeWhen(
+        unauthenticated: () => true,
         orElse: () => false,
       );
       final isAuthRoute = authRoutes.contains(state.matchedLocation);
 
-      // If authenticated and trying to access auth routes, redirect to home —
-      // except the reset screens, which a valid session must not swallow.
-      if (isAuthenticated && isAuthRoute) {
+      // If authenticated (or session restore deferred) and on auth routes,
+      // redirect to home — except the reset screens, which a valid session
+      // must not swallow.
+      if ((isAuthenticated || hasDeferredSession) && isAuthRoute) {
         if (!signedInAuthRoutes.contains(state.matchedLocation)) return '/';
       }
 
-      // If not authenticated and trying to access protected routes, redirect to auth
-      if (!isAuthenticated && !isAuthRoute) {
+      // Only redirect to auth when we KNOW the session is gone.
+      // Loading/offline/error must not log the user out on transient failures.
+      if (isUnauthenticated && !isAuthRoute) {
         return '/auth';
       }
 

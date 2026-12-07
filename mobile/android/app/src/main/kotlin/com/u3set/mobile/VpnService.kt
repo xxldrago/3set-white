@@ -269,10 +269,17 @@ object VpnMethodChannel {
             result.error(ERROR_NO_CONTEXT, null, null)
             return
         }
-        // A non-null consent intent means the OS has not granted the tunnel
-        // yet. Dart maps that to the locked «Нужно разрешение VPN» + retry idle
-        // path (D-10); the intent itself never crosses the channel.
-        result.success(VpnService.prepare(context) == null)
+        val consent = VpnService.prepare(context)
+        if (consent != null) {
+            // Show the system VPN consent dialog. The result is not awaited here;
+            // the FSM surfaces the stable "permission_denied" state and the user
+            // retries after granting consent.
+            consent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(consent)
+            result.success(false)
+            return
+        }
+        result.success(true)
     }
 
     private fun start(result: MethodChannel.Result) {

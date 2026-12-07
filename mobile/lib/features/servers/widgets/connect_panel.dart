@@ -67,8 +67,6 @@ class ConnectPanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           _panel(theme),
-          const SizedBox(height: 10),
-          _action(context, theme),
           if (outcomeNotice != null) ...<Widget>[
             const SizedBox(height: 8),
             Text(
@@ -76,71 +74,21 @@ class ConnectPanel extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(color: AppTheme.red),
             ),
-          ] else
-            const SizedBox(height: 8),
-          Text(
-            "Автопинг перед подключением · быстрый путь по "
-            "последним живым серверам",
-            textAlign: TextAlign.center,
-            style: theme.textTheme.labelSmall?.copyWith(color: AppTheme.dim),
-          ),
+          ],
         ],
       ),
     );
   }
 
-  /// D-11: a connect attempt without a connectable key is refused locally as
-  /// an honest UI mirror, with the locked toast and a shop destination. The
-  /// server gate is unchanged and remains authoritative.
-  void _noKey(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Нужен активный ключ")),
-    );
-    onBuy();
-  }
-
-  void _connect(BuildContext context) {
-    if (!hasKey) {
-      _noKey(context);
-      return;
-    }
-    onConnect();
-  }
-
-  Widget _action(BuildContext context, ThemeData theme) {
-    if (!hasKey) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            "Нет активного ключа",
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: AppTheme.red,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: () => _noKey(context),
-            child: const Text("Купить"),
-          ),
-        ],
-      );
-    }
-    // The button copy follows the FSM exactly (D-13). Tapping during
-    // «Подключение…» routes to cancel; «Отключить» routes to disconnect.
-    // «Отключение…» is disabled so a second stop cannot be triggered.
-    final enabled = phase != ConnPhase.disconnecting;
-    return FilledButton(
-      onPressed: enabled ? () => _connect(context) : null,
-      child: Text(phase.buttonLabel),
-    );
-  }
 
   Widget _panel(ThemeData theme) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: AppTheme.surface,
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: <Color>[Color(0x17B7FF45), AppTheme.surface],
+      ),
       borderRadius: BorderRadius.circular(16),
       border: Border.all(color: AppTheme.line2),
     ),

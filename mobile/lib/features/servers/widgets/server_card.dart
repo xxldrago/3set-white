@@ -120,15 +120,44 @@ class ServerCard extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: selected ? AppTheme.surface3 : AppTheme.surface,
+            gradient: selected
+                ? const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: <Color>[Color(0x1AB7FF45), AppTheme.surface],
+                  )
+                : const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: <Color>[AppTheme.surface2, AppTheme.surface],
+                  ),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected ? AppTheme.line2 : AppTheme.line,
+              color: selected ? AppTheme.lime3 : AppTheme.line,
             ),
+            boxShadow: selected
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: AppTheme.lime.withValues(alpha: 0.08),
+                      blurRadius: 22,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
           ),
           child: Row(
             children: <Widget>[
-              Text(server.flag, style: const TextStyle(fontSize: 26)),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0x4D000000),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.line),
+                ),
+                alignment: Alignment.center,
+                child: Text(server.flag, style: const TextStyle(fontSize: 20)),
+              ),
               const SizedBox(width: 12),
               Expanded(child: _details(theme)),
               const SizedBox(width: 10),
@@ -182,26 +211,37 @@ class ServerCard extends StatelessWidget {
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
-          _chip(server.proto, AppTheme.lime, theme),
-          if (server.tab == PoolTab.whitelist &&
-              server.sni != null &&
-              server.sni!.isNotEmpty)
-            _chip("SNI: ${server.sni}", AppTheme.blue, theme),
+          _chip(server.proto, _protoColor(server.proto), theme),
         ],
       ),
     ],
   );
 
+  Color _protoColor(String proto) {
+    final p = proto.toLowerCase();
+    if (p.contains("wireguard") || p == "wg") return AppTheme.lime2;
+    if (p.contains("hysteria")) return AppTheme.teal;
+    if (p.contains("shadowsocks") || p == "ss") return AppTheme.amber;
+    if (p.contains("trojan")) return const Color(0xFFFFB4B4);
+    if (p.contains("vless")) return const Color(0xFF9BE8FF);
+    return AppTheme.lime2;
+  }
+
   Widget _chip(String label, Color color, ThemeData theme) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
     decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: color.withValues(alpha: 0.4)),
+      color: color.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: color.withValues(alpha: 0.35)),
     ),
     child: Text(
       label,
-      style: theme.textTheme.labelSmall?.copyWith(color: color),
+      style: theme.textTheme.labelSmall?.copyWith(
+        color: color,
+        fontFamily: AppTheme.fontMono,
+        fontSize: 9.5,
+        letterSpacing: 0.4,
+      ),
     ),
   );
 }

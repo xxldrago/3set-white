@@ -220,17 +220,28 @@ void main() {
     expect(urltestCalls, isEmpty);
   });
 
-  test("empty pools suggest switching tab and never fabricate a server",
+  test("empty pools report no servers and never fabricate a server",
       () async {
-    respondWith(_payload(simple: <Map<String, dynamic>>[]));
+    respondWith(<String, dynamic>{
+      "ok": true,
+      "simple": <Map<String, dynamic>>[],
+      "whitelist": <Map<String, dynamic>>[],
+      "key": <String, dynamic>{
+        "active": true,
+        "keyId": "key_1",
+        "isTrial": false,
+        "remainingDays": 30,
+        "expireAt": null,
+      },
+    });
 
     final outcome = await container
         .read(connectControllerProvider.notifier)
         .connect(PoolTab.simple, auto: true);
     expect(outcome.ok, isFalse);
     expect(outcome.error, "no_servers");
-    expect(outcome.suggestOtherTab, isTrue);
-    expect(outcome.notice, "Нет доступных серверов. Попробуй другой таб");
+    expect(outcome.suggestOtherTab, isFalse);
+    expect(outcome.notice, "Нет доступных серверов");
     expect(urltestCalls, isEmpty);
   });
 
@@ -344,27 +355,23 @@ void main() {
     expect(freshPingRows(rows, clock: () => now + 61000), isEmpty);
   });
 
-  test("bestServerProvider ranks by RTT only and keeps offline servers last",
-      () async {
+  test("bestServerProvider ranks by RTT only across all pools", () async {
     respondWith(_payload());
     await seedFresh("slow", rttMs: 90);
     await seedFresh("fast", rttMs: 12);
     await seedFresh("wl", rttMs: 1);
 
     await withFreshPings(() async {
-      expect(container.read(bestServerProvider(PoolTab.simple))?.id, "fast");
-      expect(
-        container.read(bestServerProvider(PoolTab.whitelist)),
-        isNull,
-        reason: "whitelist has no fresh cached row in this scenario",
-      );
+      // All pools are merged: wl has the lowest RTT overall.
+      expect(container.read(bestServerProvider(PoolTab.simple))?.id, "wl");
     });
   });
 
-  test("all offline yields an error, retry hint and no selection", () async {
+  test("all offline yields an error and no selection", () async {
     respondWith(_payload());
     await seedFresh("fast", rttMs: 0, online: false);
     await seedFresh("slow", rttMs: 0, online: false);
+    offlineIds.add("wl");
 
     await withFreshPings(() async {
       expect(container.read(bestServerProvider(PoolTab.simple)), isNull);
@@ -374,7 +381,7 @@ void main() {
         .connect(PoolTab.simple, auto: true);
     expect(outcome.ok, isFalse);
     expect(outcome.error, "all_offline");
-    expect(outcome.suggestOtherTab, isTrue);
+    expect(outcome.suggestOtherTab, isFalse);
   });
 
   test("selection, last-good and current tab are independent per tab",

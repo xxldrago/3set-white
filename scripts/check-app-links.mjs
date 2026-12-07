@@ -8,7 +8,17 @@
 //   node scripts/check-app-links.mjs http://127.0.0.1:3001
 //   APP_LINKS_BASE_URL=https://dash.3set.online APP_LINKS_TIMEOUT_MS=90000 \
 //     node scripts/check-app-links.mjs
+//
+// A failed run also DMs the admins through the Bot API (BOT_TOKEN +
+// ADMIN_TELEGRAM_IDS from .env/.env.local, TELEGRAM_API_ROOT honoured; set
+// APP_LINKS_NOTIFY=0 to silence). Secrets are never printed.
+import { fileURLToPath } from 'node:url';
+
 const DEFAULT_BASE = 'https://dash.3set.online';
+// One hung connection must not hang the hourly cron: every request aborts on
+// its own, and the outer deadline stops retrying.
+const REQUEST_TIMEOUT_MS = Number(process.env.APP_LINKS_REQUEST_TIMEOUT_MS ?? 15000);
+const NOTIFY_TIMEOUT_MS = Number(process.env.APP_LINKS_NOTIFY_TIMEOUT_MS ?? 10000);
 const FILES = [
   '/.well-known/assetlinks.json',
   '/.well-known/apple-app-site-association',
@@ -27,10 +37,13 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function fetchFile(url) {
+async function fetchFile(url, timeoutMs) {
   // Manual redirects: Apple rejects a redirect here, so it must fail the check
   // instead of being followed to a happy 200.
-  const res = await fetch(url, { redirect: 'manual' });
+  const res = await fetch(url, {
+    redirect: 'manual',
+    signal: AbortSignal.timeout(timeoutMs),
+  });
   return { res, raw: await res.text() };
 }
 
@@ -131,26 +144,104 @@ async function check(path) {
   const deadline = Date.now() + timeoutMs;
   let outcome = { errors: ['not checked'], warnings: [], type: '' };
   for (;;) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    // Never let one attempt outlive the overall budget, so a proxy that accepts
+    // the connection and never answers cannot stretch this run.
+    const attemptTimeout = Math.min(REQUEST_TIMEOUT_MS, Math.max(1000, remaining));
+    let retryable = true;
     try {
-      const { res, raw } = await fetchFile(url);
+      const { res, raw } = await fetchFile(url, attemptTimeout);
       outcome = { ...inspect(path, res, raw), status: res.status };
+      if (outcome.errors.length === 0) return { url, ...outcome };
       // A container restart briefly yields 502/503 from the proxy; retry those
       // and connection errors, but fail fast on a wrong content type or body.
-      const transient = outcome.errors.some((e) => /^status 5\d\d/.test(e));
-      if (outcome.errors.length === 0 || !transient) break;
+      retryable = outcome.errors.some((e) => /^status 5\d\d/.test(e));
     } catch (err) {
       outcome = {
         warnings: [],
         errors: [`request failed: ${err?.cause?.code ?? err?.message ?? err}`],
       };
     }
-    if (Date.now() > deadline) {
-      outcome.errors.push(`still failing after ${timeoutMs}ms`);
-      break;
-    }
-    await wait(2000);
+    const left = deadline - Date.now();
+    if (!retryable || left <= 0) break;
+    await wait(Math.min(2000, left));
   }
+  outcome.errors.push(`still failing after ${timeoutMs}ms`);
   return { url, ...outcome };
+}
+
+// Mirror lib/balance-alert.ts: comma-separated positive integers only.
+function adminTelegramIds(raw) {
+  if (!raw) return [];
+  return [
+    ...new Set(
+      raw
+        .split(',')
+        .map((part) => Number(part.trim()))
+        .filter((id) => Number.isSafeInteger(id) && id > 0),
+    ),
+  ];
+}
+
+function loadEnvFiles() {
+  const candidates = [
+    process.env.APP_LINKS_ENV_FILE,
+    '.env',
+    '.env.local',
+    fileURLToPath(new URL('../.env', import.meta.url)),
+    fileURLToPath(new URL('../.env.local', import.meta.url)),
+  ].filter(Boolean);
+  for (const file of candidates) {
+    try {
+      // Existing process.env values win over the file, so cron/deploy can
+      // override BOT_TOKEN or TELEGRAM_API_ROOT without editing .env.
+      process.loadEnvFile(file);
+    } catch {
+      // Missing or unreadable file: another candidate may still exist.
+    }
+  }
+}
+
+async function notifyAdmins(failed) {
+  if (process.env.APP_LINKS_NOTIFY === '0') return;
+  loadEnvFiles();
+  const token = process.env.BOT_TOKEN?.trim();
+  const chatIds = adminTelegramIds(process.env.ADMIN_TELEGRAM_IDS);
+  if (!token || chatIds.length === 0) {
+    console.warn('APP_LINKS_NOTIFY_SKIP: BOT_TOKEN or ADMIN_TELEGRAM_IDS is not set');
+    return;
+  }
+  const apiRoot = (process.env.TELEGRAM_API_ROOT?.trim() || 'https://api.telegram.org').replace(
+    /\/+$/,
+    '',
+  );
+  const text = [
+    `🚨 Проверка app-link файлов не прошла: ${base}`,
+    ...failed.map((r) => `• ${r.url.replace(base, '')}: ${r.errors.join('; ')}`),
+  ]
+    .join('\n')
+    .slice(0, 4000);
+
+  await Promise.all(
+    chatIds.map(async (chatId) => {
+      try {
+        const res = await fetch(`${apiRoot}/bot${token}/sendMessage`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+          signal: AbortSignal.timeout(NOTIFY_TIMEOUT_MS),
+        });
+        if (!res.ok) console.warn(`APP_LINKS_NOTIFY_FAIL: chat ${chatId} status ${res.status}`);
+        // Proof in the cron log that the alert actually reached the admins.
+        else console.log(`APP_LINKS_NOTIFIED chat ${chatId}`);
+      } catch (err) {
+        console.warn(
+          `APP_LINKS_NOTIFY_FAIL: chat ${chatId} ${err?.cause?.code ?? err?.message ?? err}`,
+        );
+      }
+    }),
+  );
 }
 
 async function main() {
@@ -166,7 +257,10 @@ async function main() {
       for (const e of r.errors) console.error(`APP_LINKS_FAIL: ${r.url}: ${e}`);
     }
   }
-  if (failed.length > 0) process.exitCode = 1;
+  if (failed.length > 0) {
+    process.exitCode = 1;
+    await notifyAdmins(failed);
+  }
 }
 
 main().catch((err) => {

@@ -250,9 +250,20 @@ node scripts/check-app-links.mjs http://127.0.0.1:3001   # the web container its
 
 Each run appends a timestamped result block to `/var/log/app-links-check.log`
 and writes a syslog line (`logger -t app-links-check`) when the check exits
-non-zero. `APP_LINKS_ALLOW_PLACEHOLDERS=1` keeps the still-pending identifiers
-as warnings only — the same mode the deploy step uses — so a real proxy
-regression stands out; remove that variable to make placeholders fatal.
+non-zero. A failing run also DMs the administrators through the Bot API, using
+`BOT_TOKEN` and `ADMIN_TELEGRAM_IDS` from `.env` (`TELEGRAM_API_ROOT` is
+honoured, so a blocked egress still works through the worker; secrets are never
+printed). `ADMIN_TELEGRAM_IDS` must list the telegram id of the `admin_users`
+row whose role is `administrator` (the same allow-list also seeds the first
+admin row), comma-separated for several recipients; a run that reaches a chat
+logs `APP_LINKS_NOTIFIED chat <id>`, so the delivery is verifiable from the
+cron log. `APP_LINKS_NOTIFY=0` silences the DM, and
+`APP_LINKS_REQUEST_TIMEOUT_MS` (default 15000) aborts each request so a proxy
+that accepts the connection and never answers cannot stall the hourly job.
+`APP_LINKS_ALLOW_PLACEHOLDERS=1` keeps the still-pending identifiers as
+warnings only — the same mode the deploy step uses — so a real proxy regression
+stands out (and does not DM anyone); remove that variable to make placeholders
+fatal.
 
 Install (idempotent, keeps the existing crontab):
 

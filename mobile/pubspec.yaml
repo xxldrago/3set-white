@@ -52,7 +52,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/fonts/
+    - assets/fonts/JetBrainsMono-Variable.ttf
+    - assets/fonts/Manrope-Variable.ttf
+    - assets/fonts/Unbounded-Variable.ttf
   fonts:
     - family: Manrope
       fonts:

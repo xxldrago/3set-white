@@ -232,6 +232,17 @@ redirect, any content type other than `application/json`, invalid JSON, a
 wrong identity (`com.u3set.mobile`, `<TEAMID>.com.3set.mobile`) or a path
 scope wider than `/reset/confirm`.
 
+It checks **every host the app claims**, not just the cabinet: the hosts come
+from `mobile/android/app/src/main/AndroidManifest.xml` (`android:host` in the
+`autoVerify` intent-filter) and `mobile/ios/Runner/Runner.entitlements`
+(`applinks:` entries), and each host gets both files. Google and Apple fetch
+the association files per host, so `3set.online` answering 404 while
+`dash.3set.online` is healthy still breaks App Links / Universal Links. A host
+listed here must therefore actually serve the files: the Compose nginx does
+this by proxying `/.well-known/` on `3set.online` to `web:3000` (the same
+`public/.well-known` copy the cabinet serves), so there is only one file to
+update when the Play fingerprint or Team ID changes.
+
 `scripts/deploy.sh` runs it right after `up -d`, so a deploy that breaks the
 files fails visibly. The hourly job below covers the rest of the time: a proxy
 or nginx change made between deploys (redirect, rewritten content type, stale
@@ -242,9 +253,14 @@ still placeholders (`REPLACE_WITH…`, `TEAMID`):
 
 ```bash
 cd /opt/3set-white
-npm run check:app-links                                  # https://dash.3set.online
-node scripts/check-app-links.mjs http://127.0.0.1:3001   # the web container itself
+npm run check:app-links                                      # every claimed host
+node scripts/check-app-links.mjs https://dash.3set.online      # one host only
+node scripts/check-app-links.mjs http://127.0.0.1:3001         # the web container
 ```
+
+The first line prints `APP_LINKS_BASES: https://3set.online https://dash.3set.online`
+so the covered hosts are visible in the cron log; an explicit argument or
+`APP_LINKS_BASE_URL` overrides discovery for a single-origin check.
 
 ### Cron (hourly at :07)
 

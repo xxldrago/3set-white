@@ -3,18 +3,66 @@
 // these exact URLs, so a proxy rule that adds a redirect, rewrites the type or
 // serves a stale file breaks verification silently otherwise.
 //
+// Every host the app claims (Android intent-filter hosts + iOS associated
+// domains) is checked: Google and Apple fetch the association files from each
+// host on their own, so a 404 on the apex is a real regression even when the
+// cabinet host answers fine.
+//
 // Usage:
-//   node scripts/check-app-links.mjs                       # prod base by default
-//   node scripts/check-app-links.mjs http://127.0.0.1:3001
+//   node scripts/check-app-links.mjs                       # all claimed hosts
+//   node scripts/check-app-links.mjs http://127.0.0.1:3001 # one origin (triage)
 //   APP_LINKS_BASE_URL=https://dash.3set.online APP_LINKS_TIMEOUT_MS=90000 \
 //     node scripts/check-app-links.mjs
 //
 // A failed run also DMs the admins through the Bot API (BOT_TOKEN +
 // ADMIN_TELEGRAM_IDS from .env/.env.local, TELEGRAM_API_ROOT honoured; set
 // APP_LINKS_NOTIFY=0 to silence). Secrets are never printed.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DEFAULT_BASE = 'https://dash.3set.online';
+// Where the app declares which hosts it handles. Keep both sources: dropping a
+// host from one platform is how a stale file stays unnoticed on the other.
+const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
+const HOST_SOURCES = [
+  {
+    file: 'mobile/android/app/src/main/AndroidManifest.xml',
+    // Only https intent-filters: the custom scheme (`three-set-vpn://auth`)
+    // also carries android:host, and "auth" is not a fetchable web origin.
+    extract: (text) =>
+      [...text.matchAll(/<intent-filter\b[\s\S]*?<\/intent-filter>/g)]
+        .filter((filter) => /android:scheme="https"/.test(filter[0]))
+        .flatMap((filter) => [...filter[0].matchAll(/android:host="([^"]+)"/g)])
+        .map((match) => match[1]),
+  },
+  {
+    file: 'mobile/ios/Runner/Runner.entitlements',
+    extract: (text) =>
+      [...text.matchAll(/<string>applinks:([^<\s]+)<\/string>/g)].map((match) => match[1]),
+  },
+];
+
+function discoverHosts() {
+  const hosts = new Set();
+  for (const source of HOST_SOURCES) {
+    let text;
+    try {
+      text = readFileSync(join(REPO_ROOT, source.file), 'utf8');
+    } catch (err) {
+      console.warn(
+        `APP_LINKS_WARN: cannot read ${source.file} (${err?.code ?? err?.message ?? err})`,
+      );
+      continue;
+    }
+    for (const raw of source.extract(text)) {
+      // A web host always has a dot; anything else is not an origin Apple or
+      // Google could fetch an association file from.
+      const host = raw.trim().toLowerCase();
+      if (host.includes('.')) hosts.add(host);
+    }
+  }
+  return [...hosts].sort();
+}
 // One hung connection must not hang the hourly cron: every request aborts on
 // its own, and the outer deadline stops retrying.
 const REQUEST_TIMEOUT_MS = Number(process.env.APP_LINKS_REQUEST_TIMEOUT_MS ?? 15000);
@@ -30,7 +78,12 @@ const PLACEHOLDER = /\b(TEAMID|REPLACE_WITH[A-Z0-9_]*)\b/;
 // type or redirect while the known-pending ids stay visible in the log.
 const allowPlaceholders = process.env.APP_LINKS_ALLOW_PLACEHOLDERS === '1';
 
-const base = (process.argv[2] || process.env.APP_LINKS_BASE_URL || DEFAULT_BASE).replace(/\/+$/, '');
+// An explicit origin wins over discovery: it is how a local container or a
+// single host is triaged without demanding the mobile projects exist.
+const explicitBase = (process.argv[2] || process.env.APP_LINKS_BASE_URL || '').replace(/\/+$/, '');
+const bases = explicitBase
+  ? [explicitBase]
+  : discoverHosts().map((host) => `https://${host}`);
 const timeoutMs = Number(process.env.APP_LINKS_TIMEOUT_MS ?? 60000);
 
 function wait(ms) {
@@ -169,7 +222,7 @@ function inspect(path, res, raw) {
   return { errors, warnings, type };
 }
 
-async function check(path) {
+async function check(base, path) {
   const url = `${base}${path}`;
   const startedAt = Date.now();
   const deadline = startedAt + timeoutMs;
@@ -254,8 +307,8 @@ async function notifyAdmins(failed) {
     '',
   );
   const text = [
-    `🚨 Проверка app-link файлов не прошла: ${base}`,
-    ...failed.map((r) => `• ${r.url.replace(base, '')}: ${r.errors.join('; ')}`),
+    `🚨 Проверка app-link файлов не прошла (${bases.length} хост):`,
+    ...failed.map((r) => `• ${r.url}: ${r.errors.join('; ')}`),
   ]
     .join('\n')
     .slice(0, 4000);
@@ -282,8 +335,18 @@ async function notifyAdmins(failed) {
 }
 
 async function main() {
+  if (bases.length === 0) {
+    console.error(
+      `APP_LINKS_FAIL: no app-link hosts found in ${HOST_SOURCES.map((s) => s.file).join(', ')}`,
+    );
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`APP_LINKS_BASES: ${bases.join(' ')}`);
   const results = [];
-  for (const file of FILES) results.push(await check(file));
+  for (const base of bases) {
+    for (const file of FILES) results.push(await check(base, file));
+  }
 
   const failed = results.filter((r) => r.errors.length > 0);
   for (const r of results) {

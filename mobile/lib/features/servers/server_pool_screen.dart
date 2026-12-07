@@ -101,6 +101,19 @@ class ServerPoolScreen extends ConsumerWidget {
       _announceOutcome(context, next);
     });
 
+    // Auto-ping in background on first load when there are no cached samples.
+    ref.listen<AsyncValue<ServerPools>>(serverPoolProvider, (prev, next) {
+      final prevData = prev?.value;
+      final nextData = next.value;
+      if (prevData == null && nextData != null && nextData.hasActiveKey) {
+        final all = <Server>[...nextData.simple, ...nextData.whitelist];
+        final rows = _allFreshRows(ref, all);
+        if (rows.isEmpty) {
+          unawaited(_refresh(context, ref, ref.read(currentTabProvider)));
+        }
+      }
+    });
+
     // While a tunnel is up its real server wins over the phase-19 selection:
     // a manual pick or an expired best sample must never hide which server
     // the phone is actually tunnelling through.
@@ -185,6 +198,8 @@ class ServerPoolScreen extends ConsumerWidget {
                               : () => unawaited(_connect(context, ref, tab))),
                     ),
                     poolsAsync.when(
+                      skipLoadingOnReload: true,
+                      skipLoadingOnRefresh: true,
                       data: (data) => _list(
                         context,
                         ref,
@@ -209,7 +224,22 @@ class ServerPoolScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      error: (_, _) => _retry(context, ref),
+                      error: (_, _) {
+                        final previous = poolsAsync.asData?.value;
+                        if (previous != null) {
+                          return _list(
+                            context,
+                            ref,
+                            tab,
+                            previous,
+                            lastGood,
+                            effectiveId,
+                            best,
+                            connectedId == null ? null : selected,
+                          );
+                        }
+                        return _retry(context, ref);
+                      },
                     ),
                   ],
                 ),

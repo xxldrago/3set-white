@@ -112,36 +112,36 @@ void main() {
         gate.unregisterObserver();
       });
 
-      test('cancelled prompt clears tokens and locks out', () async {
+      test('cancelled prompt keeps session (no destructive logout)', () async {
         when(() => mockTokenStore.hasTokens()).thenAnswer((_) async => true);
         final gate = buildGate(() async => bio.BiometricResult.cancelled);
 
         await gate.onAppResumed();
 
-        verify(() => mockTokenStore.clearAll()).called(1);
-        expect(lockedOutCalls, 1);
+        verifyNever(() => mockTokenStore.clearAll());
+        expect(lockedOutCalls, 0);
         gate.unregisterObserver();
       });
 
-      test('failed prompt clears tokens and locks out', () async {
+      test('failed prompt keeps session (no destructive logout)', () async {
         when(() => mockTokenStore.hasTokens()).thenAnswer((_) async => true);
         final gate = buildGate(() async => bio.BiometricResult.failed);
 
         await gate.onAppResumed();
 
-        verify(() => mockTokenStore.clearAll()).called(1);
-        expect(lockedOutCalls, 1);
+        verifyNever(() => mockTokenStore.clearAll());
+        expect(lockedOutCalls, 0);
         gate.unregisterObserver();
       });
 
-      test('thrown biometric error clears tokens and locks out', () async {
+      test('thrown biometric error keeps session (no destructive logout)', () async {
         when(() => mockTokenStore.hasTokens()).thenAnswer((_) async => true);
         final gate = buildGate(() async => throw Exception('biometric error'));
 
         await gate.onAppResumed();
 
-        verify(() => mockTokenStore.clearAll()).called(1);
-        expect(lockedOutCalls, 1);
+        verifyNever(() => mockTokenStore.clearAll());
+        expect(lockedOutCalls, 0);
         gate.unregisterObserver();
       });
     });

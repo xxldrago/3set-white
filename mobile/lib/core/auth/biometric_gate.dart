@@ -89,13 +89,15 @@ class BiometricGate extends WidgetsBindingObserver {
         case bio.BiometricResult.failed:
         case bio.BiometricResult.cancelled:
         case bio.BiometricResult.lockedOut:
-          await _tokenStore.clearAll();
-          _onLockedOut?.call();
+          // Do not destroy the session on resume auth failure/cancel. System
+          // dialogs (VPN consent, external browser/payment) trigger a resume
+          // cycle and were logging users out. Keep the session; a real logout
+          // remains explicit via the profile action.
+          return;
       }
     } catch (_) {
-      // Any unexpected biometric error locks the session.
-      await _tokenStore.clearAll();
-      _onLockedOut?.call();
+      // Do not destroy the session on unexpected biometric errors.
+      return;
     } finally {
       _authenticating = false;
     }

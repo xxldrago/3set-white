@@ -172,7 +172,8 @@ class MethodChannelVpnBridge implements VpnBridge {
     bool? tunnelSupported,
   })  : _channel = channel ?? MethodVpnChannel(),
         _core = core ?? LibboxVpnCore(),
-        _tunnelSupported = tunnelSupported ?? !Platform.isMacOS,
+        _tunnelSupported =
+            tunnelSupported ?? (!Platform.isMacOS && !Platform.isWindows),
         _log = log ?? _structuredLog {
     _channel.setCallHandler(_onNativeEvent);
     // WR-02: the production core is the only one that can install the native
@@ -185,9 +186,10 @@ class MethodChannelVpnBridge implements VpnBridge {
   final VpnChannel _channel;
   final VpnCore _core;
 
-  /// Whether this platform can open a tunnel at all. False on macOS: there is
-  /// no native VPN channel and no `packet-tunnel-provider` NetworkExtension
-  /// entitlement (it needs Apple's approval), so connecting is impossible.
+  /// Whether this platform can open a tunnel at all. False on macOS and
+  /// Windows: neither has a native VPN channel yet (macOS also needs the
+  /// `packet-tunnel-provider` NetworkExtension entitlement from Apple), so
+  /// connecting is impossible there.
   final bool _tunnelSupported;
 
   final VpnBridgeLog _log;

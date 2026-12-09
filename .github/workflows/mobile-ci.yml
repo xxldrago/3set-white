@@ -206,6 +206,81 @@ jobs:
             echo "Unsigned AAB built (no signing secrets): $AAB"
           fi
 
+  # Compiles the Windows app and its embedded libbox shim, so a C++/CMake or
+  # Go/mingw break is caught on push. Debug only: no certificate, installer or
+  # upload. The tunnel is not wired on Windows yet, so this is a build gate.
+  windows-debug-build:
+    name: "flutter build windows --debug"
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      # Go builds libboxshim.dll as a c-shared library; cgo needs a C compiler.
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: mobile/native/libbox_shim/go.mod
+          cache-dependency-path: mobile/native/libbox_shim/go.sum
+
+      - name: Install mingw-w64 (cgo C toolchain)
+        shell: pwsh
+        working-directory: mobile
+        run: |
+          choco install mingw -y --no-progress
+          # choco writes PATH to the machine scope; pick it up in this session.
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + $env:Path
+          $gcc = Get-Command 'x86_64-w64-mingw32-gcc.exe' -ErrorAction SilentlyContinue
+          if (-not $gcc) {
+            $gcc = Get-ChildItem 'C:\ProgramData\mingw64' -Filter 'x86_64-w64-mingw32-gcc.exe' -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+          }
+          if (-not $gcc) { throw 'mingw-w64 gcc was not found after install' }
+          (Get-Item $gcc.Source).DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # windows/CMakeLists.txt also builds the shim at configure time; building
+      # it here keeps that step fast and makes a failure easy to read.
+      - name: Build libbox native shim
+        shell: bash
+        working-directory: mobile/native/libbox_shim
+        run: |
+          ./build.sh windows amd64
+          test -s ../../build/windows-amd64/libboxshim.dll
+
+      - name: Build Windows app
+        run: flutter build windows --debug
+
+      # windows/CMakeLists.txt only WARNS and ships without the DLL when the
+      # shim is missing (the ping then falls back to TCP), so this gate is what
+      # makes a silent skip fail.
+      - name: Verify libboxshim.dll is next to mobile.exe
+        shell: pwsh
+        working-directory: mobile
+        run: |
+          $bundle = 'build/windows/x64/runner/Debug'
+          $exe = Join-Path $bundle 'mobile.exe'
+          $shim = Join-Path $bundle 'libboxshim.dll'
+          if (-not (Test-Path $exe)) { throw "mobile.exe is missing from $bundle" }
+          if (-not (Test-Path $shim)) {
+            Write-Output "::error::libboxshim.dll is missing next to mobile.exe - the ping would fall back to TCP."
+            exit 1
+          }
+          Write-Output "Embedded libbox shim: windows-amd64 $( (Get-Item $shim).Length ) bytes"
+
   # Compiles the iOS app and its embedded PacketTunnel extension without
   # signing, so a Swift/Xcode break is caught on push. No certificate,
   # provisioning profile or store credential is used and nothing is uploaded:

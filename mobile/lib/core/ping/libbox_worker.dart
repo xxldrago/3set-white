@@ -176,6 +176,11 @@ ffi.DynamicLibrary openShimLibrary() {
   if (Platform.isAndroid) {
     return ffi.DynamicLibrary.open("libboxshim.so");
   }
+  if (Platform.isWindows) {
+    // windows/CMakeLists.txt installs the DLL next to runner.exe, which is
+    // the first directory of the default Windows DLL search path.
+    return ffi.DynamicLibrary.open("libboxshim.dll");
+  }
   if (Platform.isMacOS || Platform.isIOS) {
     // Neither app is linked against the shim; macos/embed_libbox_shim.sh and
     // ios/embed_libbox_shim.sh copy it into the bundle Frameworks directory,

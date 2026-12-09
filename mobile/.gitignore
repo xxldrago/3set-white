@@ -62,3 +62,4 @@ app.*.map.json
 /ios/Frameworks/
 native/libbox_shim/*.dylib
 native/libbox_shim/*.so
+native/libbox_shim/*.dll

@@ -161,6 +161,57 @@ build_ios() {
   echo "iOS arm64: ${out}"
 }
 
+# Windows: Go emits libboxshim.dll with a c-shared build. The runner is not
+# linked against it; windows/CMakeLists.txt installs the DLL next to
+# runner.exe and dart:ffi opens "libboxshim.dll" from there.
+#
+# Naive outbound is dropped exactly like on iOS: the ping path does not speak
+# naive, and cronet-go ships prebuilt static libraries only for some targets.
+WINDOWS_BUILD_TAGS="${BUILD_TAGS//,with_naive_outbound/}"
+
+build_windows() {
+  local arch="${1:-amd64}"
+  local triple cc out
+  case "${arch}" in
+    amd64) triple="x86_64-w64-mingw32" ;;
+    arm64) triple="aarch64-w64-mingw32" ;;
+    *)
+      echo "Unsupported Windows arch: ${arch} (use amd64 or arm64)." >&2
+      return 2
+      ;;
+  esac
+
+  # cgo needs a C toolchain for -buildmode=c-shared: the prefixed mingw-w64
+  # cross gcc elsewhere, the plain one on a Windows host (Git Bash / MSYS).
+  cc="$(command -v "${triple}-gcc" 2>/dev/null || true)"
+  if [ -z "${cc}" ]; then
+    case "$(uname -s)" in
+      MINGW*|MSYS*|CYGWIN*) cc="$(command -v gcc 2>/dev/null || true)" ;;
+    esac
+  fi
+  if [ -n "${cc}" ]; then
+    # Git Bash / MSYS report /c/... paths, which the native Windows Go toolchain
+    # cannot execute; hand it a Windows path instead.
+    case "$(uname -s)" in
+      MINGW*|MSYS*|CYGWIN*)
+        if command -v cygpath >/dev/null 2>&1; then
+          cc="$(cygpath -w "${cc}")"
+        fi
+        ;;
+    esac
+  fi
+  if [ -z "${cc}" ]; then
+    echo "SKIP Windows ${arch}: no ${triple}-gcc on PATH." >&2
+    echo "Install mingw-w64 to build libboxshim.dll; without it the bundle" >&2
+    echo "ships without the shim and server ping falls back to TCP." >&2
+    return 0
+  fi
+
+  out="${MOBILE_DIR}/build/windows-${arch}/libboxshim.dll"
+  go_build "${cc}" "${out}" "" "" windows "${arch}" "" "${WINDOWS_BUILD_TAGS}"
+  echo "windows ${arch}: ${out}"
+}
+
 # Simulator slice is a development convenience; the device slice is what ships.
 build_ios_simulator() {
   if ! command -v xcrun >/dev/null 2>&1; then
@@ -191,13 +242,14 @@ case "${1:-host}" in
   android) build_android ;;
   ios) build_ios ;;
   ios-simulator) build_ios_simulator "${2:-}" ;;
+  windows) build_windows "${2:-amd64}" ;;
   all)
     build_host
     build_android
     build_ios
     ;;
   *)
-    echo "Usage: $0 {host|android|ios|ios-simulator [arch]|all}" >&2
+    echo "Usage: $0 {host|android|ios|ios-simulator [arch]|windows [amd64|arm64]|all}" >&2
     exit 2
     ;;
 esac

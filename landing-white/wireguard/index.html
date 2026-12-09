@@ -48,8 +48,8 @@ section{padding:clamp(70px,9vw,110px) 0;position:relative}
 
 
 .btn{display:inline-flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:500;font-size:13px;letter-spacing:.04em;padding:16px 26px;border-radius:8px;transition:transform .25s,box-shadow .25s,background .25s,color .25s;white-space:nowrap}
-.btn-solid{background:var(--ink);color:var(--lime);box-shadow:0 18px 40px -14px rgba(14,21,18,.45)}
-.btn-solid:hover{transform:translateY(-3px);box-shadow:0 24px 50px -14px rgba(14,21,18,.55)}
+.btn-solid{background:linear-gradient(135deg,#d4ff85,#8fdc2c)!important;color:#101a05!important;box-shadow:0 10px 30px -14px rgba(183,255,69,.55)!important;border-color:transparent!important}
+.btn-solid:hover{transform:translateY(-2px);box-shadow:0 16px 38px -14px rgba(183,255,69,.75)!important}
 .btn-lime{background:var(--lime);color:var(--ink);box-shadow:0 14px 34px -12px rgba(143,212,31,.55)}
 .btn-lime:hover{transform:translateY(-3px);box-shadow:0 20px 44px -12px rgba(143,212,31,.7)}
 .btn-ghost{border:1px solid var(--line2);color:var(--ink);background:rgba(255,255,255,.5)}
@@ -106,7 +106,7 @@ nav.desk a:hover::after{width:100%}
 @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(12,79,54,0)}100%{box-shadow:0 0 0 0 rgba(12,79,54,0)}}
 h1{font-size:clamp(1.5rem,4.4vw,2.8rem);margin-bottom:22px}
 h1 .l2{color:var(--green);display:block;position:relative}
-h1 .l2::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:.34em;background:var(--lime);z-index:-1;border-radius:2px;transform:skewX(-8deg)}
+h1 .l2::after{content:none;display:none}
 h1 .l3{display:block;font-family:var(--body);font-weight:600;font-size:clamp(.95rem,1.6vw,1.15rem);color:var(--mut);margin-top:16px;line-height:1.55}
 .hero-p{color:var(--mut);max-width:520px;margin-bottom:32px;font-size:16.5px}
 .hero-p b{color:var(--ink)}

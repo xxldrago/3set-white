@@ -313,6 +313,15 @@ jobs:
           }
           Write-Output "Embedded SQLite: sqlite3.dll $( (Get-Item $sqlite).Length ) bytes"
 
+      # Real tunnel on a real Windows host: installs the LocalSystem service,
+      # creates the Wintun adapter, checks routes, DNS, traffic counters and the
+      # kill-switch route, then stops and verifies the network returns.
+      - name: Smoke-test the Windows tunnel
+        shell: pwsh
+        working-directory: mobile
+        timeout-minutes: 10
+        run: ./tool/windows_tunnel_smoke.ps1 -Bundle build/windows/x64/runner/Debug
+
   # Compiles the iOS app and its embedded PacketTunnel extension without
   # signing, so a Swift/Xcode break is caught on push. No certificate,
   # provisioning profile or store credential is used and nothing is uploaded:

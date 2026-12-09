@@ -261,6 +261,13 @@ jobs:
           ./build.sh windows amd64
           test -s ../../build/windows-amd64/libboxshim.dll
 
+      # package:sqlite3 3.x has no Flutter plugin on Windows. Its build hook
+      # supplies the library as a native asset, and Windows has no system
+      # SQLite to fall back on, so this test is the real check that drift opens
+      # a file database here.
+      - name: Check the drift database on Windows
+        run: flutter test test/unit/core/db
+
       - name: Build Windows app
         run: flutter build windows --debug
 
@@ -280,6 +287,14 @@ jobs:
             exit 1
           }
           Write-Output "Embedded libbox shim: windows-amd64 $( (Get-Item $shim).Length ) bytes"
+
+          # drift needs the SQLite library from package:sqlite3's native asset.
+          $sqlite = Join-Path $bundle 'sqlite3.dll'
+          if (-not (Test-Path $sqlite)) {
+            Write-Output "::error::sqlite3.dll is missing next to mobile.exe - the local drift database would not open."
+            exit 1
+          }
+          Write-Output "Embedded SQLite: sqlite3.dll $( (Get-Item $sqlite).Length ) bytes"
 
   # Compiles the iOS app and its embedded PacketTunnel extension without
   # signing, so a Swift/Xcode break is caught on push. No certificate,

@@ -59,6 +59,24 @@ export default function PartnerClient({
     return () => clearTimeout(st);
   }, [activeKeys]);
 
+  // Reveal animations (same contract as /login + /signup): `.reveal` starts
+  // at opacity 0 and only becomes visible via the `in` class.
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (ents) => {
+        ents.forEach((en) => {
+          if (en.isIntersecting) {
+            (en.target as HTMLElement).classList.add('in');
+            io.unobserve(en.target);
+          }
+        });
+      },
+      { threshold: 0.1 },
+    );
+    document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   const copyReferralLink = async () => {
     if (!referralLink) return;
     try {

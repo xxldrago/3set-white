@@ -27,8 +27,9 @@ import (
 	"unsafe"
 
 	"github.com/sagernet/sing-box"
-	_ "github.com/sagernet/sing-box/include"
+	"github.com/sagernet/sing-box/include"
 	"github.com/sagernet/sing-box/option"
+	sjson "github.com/sagernet/sing/common/json"
 	"golang.org/x/sys/windows"
 )
 
@@ -156,16 +157,16 @@ func libbox_start_wintun(cfg *C.char) *C.char {
 		return safeConfigError(err)
 	}
 
-	var options option.Options
-	if err := json.Unmarshal([]byte(sanitized), &options); err != nil {
+	// The registry context is what lets option parsing resolve outbound, DNS
+	// and endpoint types; without it every typed option decodes as empty.
+	ctx := include.Context(context.Background())
+	options, err := sjson.UnmarshalExtendedContext[option.Options](ctx, []byte(sanitized))
+	if err != nil {
 		return safeConfigError(err)
 	}
-	instance, err := box.New(box.Options{
-		Options: options,
-		Context: context.Background(),
-	})
+	instance, err := box.New(box.Options{Options: options, Context: ctx})
 	if err != nil {
-		return cErrorMessage("failed to create sing-box instance")
+		return safeConfigError(err)
 	}
 
 	wintunMu.Lock()
@@ -179,7 +180,7 @@ func libbox_start_wintun(cfg *C.char) *C.char {
 
 	if err := instance.Start(); err != nil {
 		instance.Close()
-		return cErrorMessage("failed to start sing-box service")
+		return safeConfigError(err)
 	}
 	wintunBox = instance
 	wintunStarted = true

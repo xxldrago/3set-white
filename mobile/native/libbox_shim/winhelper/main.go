@@ -244,6 +244,22 @@ func stopService(timeout time.Duration) error {
 	return errors.New("service did not stop")
 }
 
+// logLine appends one line to the helper log. The file is capped so a long
+// running service cannot fill the disk; it holds shim reasons only, never a
+// config, a token or a route.
+func logLine(message string) {
+	path := filepath.Join(programDataDir(), "helper.log")
+	if info, err := os.Stat(path); err == nil && info.Size() > 1024*1024 {
+		_ = os.Remove(path)
+	}
+	file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+	fmt.Fprintf(file, "%s %s\n", time.Now().Format(time.RFC3339), message)
+}
+
 func ensureToken(dir string) error {
 	path := filepath.Join(dir, tokenName)
 	if _, err := os.Stat(path); err == nil {
@@ -274,8 +290,12 @@ type request struct {
 }
 
 type response struct {
-	OK        bool   `json:"ok"`
-	Error     string `json:"error,omitempty"`
+	OK    bool   `json:"ok"`
+	Error string `json:"error,omitempty"`
+	// Detail is the shim's already-sanitized reason (no config fragments).
+	// The app shows only Error; Detail goes to the helper log and to the
+	// Windows smoke test so a failed start is diagnosable.
+	Detail    string `json:"detail,omitempty"`
 	Running   bool   `json:"running,omitempty"`
 	Down      int64  `json:"down,omitempty"`
 	Up        int64  `json:"up,omitempty"`
@@ -357,7 +377,8 @@ func (s *tunnelServer) dispatch(req request) response {
 			return response{Error: "config_invalid"}
 		}
 		if err := s.shim.start(string(req.Config)); err != nil {
-			return response{Error: "config_invalid"}
+			logLine("start failed: " + err.Error())
+			return response{Error: "config_invalid", Detail: err.Error()}
 		}
 		s.running = true
 		return response{OK: true, Running: true}

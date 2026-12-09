@@ -103,7 +103,11 @@ try {
 
   Write-Output "== start the tunnel"
   $start = Send-HelperRequest $endpoint @{ cmd = "start"; config = (Get-TunnelConfig) }
-  if (-not $start.ok) { throw "tunnel start failed: $($start | ConvertTo-Json -Compress)" }
+  if (-not $start.ok) {
+    $log = Join-Path $helperDir "helper.log"
+    if (Test-Path $log) { Write-Output "helper log:"; Get-Content $log | Select-Object -Last 20 }
+    throw "tunnel start failed: $($start | ConvertTo-Json -Compress)"
+  }
   $started = $true
 
   Wait-Until {
@@ -119,10 +123,11 @@ try {
   Write-Output "route: 0.0.0.0/0 through $adapterName"
 
   Write-Output "== DNS through the tunnel"
-  $dns = Resolve-DnsName -Name example.com -Type A -ErrorAction Stop |
+  # example.org is not in the runner cache, so this really asks the tunnel.
+  $dns = Resolve-DnsName -Name example.org -Type A -ErrorAction Stop |
     Where-Object { $_.IPAddress } | Select-Object -First 1
   if (-not $dns) { throw "DNS resolution returned no address" }
-  Write-Output "dns: example.com -> $($dns.IPAddress)"
+  Write-Output "dns: example.org -> $($dns.IPAddress)"
 
   Write-Output "== traffic through the tunnel"
   $before = Send-HelperRequest $endpoint @{ cmd = "traffic" }

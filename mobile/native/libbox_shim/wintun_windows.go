@@ -183,8 +183,11 @@ func libbox_start_wintun(cfg *C.char) *C.char {
 	}
 	wintunBox = instance
 	wintunStarted = true
-	// The adapter exists now; remember its counters so traffic is per session.
-	go recordWintunBaseline()
+	// The adapter exists now (Start waits for the inbound); remember its
+	// counters so the first traffic read reports this session only.
+	if down, up, available := wintunAdapterCounters(); available {
+		wintunDown, wintunUp = down, up
+	}
 	return cEmptyString()
 }
 
@@ -246,18 +249,6 @@ func libbox_wintun_traffic() *C.char {
 		return cEmptyString()
 	}
 	return C.CString(string(encoded))
-}
-
-// recordWintunBaseline stores the adapter counters at session start so the
-// first traffic read reports bytes of this session only.
-func recordWintunBaseline() {
-	down, up, available := wintunAdapterCounters()
-	if !available {
-		return
-	}
-	wintunMu.Lock()
-	wintunDown, wintunUp = down, up
-	wintunMu.Unlock()
 }
 
 // wintunAdapterCounters sums the Wintun adapter byte counters.

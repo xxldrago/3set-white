@@ -361,16 +361,53 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
     .tick-track{animation:none}
 }
 
-/* dark overrides */
+/* dark overrides — 3set design system */
+body{background:var(--bg);color:var(--ink);font-family:var(--body)}
+.bg-fx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg-fx .grid{position:absolute;inset:-2px;background-image:linear-gradient(rgba(183,255,69,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(183,255,69,.04) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(120% 80% at 30% 0%,#000 15%,transparent 76%)}
+.blob{position:absolute;border-radius:50%;filter:blur(95px);opacity:.42}
+.blob.b1{width:520px;height:520px;top:-200px;left:-140px;background:radial-gradient(circle,rgba(140,220,44,.3),transparent 65%);animation:float 24s cubic-bezier(.22,.9,.28,1) infinite}
+.blob.b2{width:560px;height:560px;bottom:-240px;right:-200px;background:radial-gradient(circle,rgba(12,79,54,.55),transparent 65%);animation:float 30s cubic-bezier(.22,.9,.28,1) infinite reverse}
+@keyframes float{50%{transform:translate3d(40px,46px,0) scale(1.08)}}
+body::after{opacity:.045}
+#hdr{background:transparent}
 #hdr.scrolled{background:rgba(11,17,14,.84)!important;backdrop-filter:blur(16px) saturate(140%);box-shadow:0 1px 0 var(--line)}
 .hdr-in{background:transparent}
-.btn-lime,.btn-primary{background:linear-gradient(135deg,var(--lime-2,#d4ff85),var(--lime-dk,#8fdc2c));color:#101a05;box-shadow:0 10px 30px -14px rgba(183,255,69,.55)}
-.btn-ghost,.btn-outline{border-color:var(--line2);background:rgba(255,255,255,.02);color:var(--ink)}
-.card,.criteria-card,.flag-card,.rec-card,.article-body,.post-card,.check-item,.toc,.acc-item,.feat-card,.cmp-card,.step-card,.faq-card,.how-card,.proto-card,.spec-card{background:var(--panel);border-color:var(--line)}
+.logo{font-family:var(--disp);color:var(--ink)} .logo em{color:var(--lime)}
+nav.desk a{color:var(--mut);font-weight:700} nav.desk a:hover{color:var(--lime)}
+.btn{font-family:var(--disp);border-radius:12px;font-weight:800}
+.btn-lime,.btn-primary{background:linear-gradient(135deg,#d4ff85,#8fdc2c)!important;color:#101a05!important;box-shadow:0 10px 30px -14px rgba(183,255,69,.55);border-color:transparent!important}
+.btn-ghost,.btn-outline{border:1px solid var(--line2)!important;background:rgba(255,255,255,.02)!important;color:var(--ink)!important}
+.btn-ghost:hover,.btn-outline:hover{border-color:rgba(183,255,69,.45)!important;background:rgba(183,255,69,.09)!important}
+.card,.criteria-card,.flag-card,.rec-card,.article-body,.post-card,.check-item,.toc,.acc-item,.feat-card,.cmp-card,.step-card,.faq-card,.how-card,.proto-card,.spec-card,.info-card,.stat-card,.reason-card,.tool-card,.platform-card,.compare-card,.method-card,.note-card,.warn-card{
+  background:linear-gradient(160deg,rgba(255,255,255,.035),rgba(255,255,255,0) 44%),var(--panel)!important;
+  border:1px solid var(--line)!important;color:var(--ink);box-shadow:var(--shadow)}
+.card:hover,.feat-card:hover,.proto-card:hover,.step-card:hover,.post-card:hover,.reason-card:hover,.tool-card:hover,.platform-card:hover,.method-card:hover{border-color:rgba(183,255,69,.28)!important;transform:translateY(-4px)}
+h1,h2,h3,h4{font-family:var(--disp);color:var(--ink);letter-spacing:-.02em}
+p,li,td,th,span,div{color:inherit}
+.muted,.sub,.lead p,.desc,.note p,.meta{color:var(--muted)!important}
+.kicker,.eyebrow,.section-tag,.badge,.tag,.pill{font-family:var(--mono)}
+.kicker,.eyebrow,.section-tag{color:#8fdc2c}
 a{color:inherit}
-code,.mono{font-family:var(--mono)}
-body::after{opacity:.045}
-.footer,.site-footer{background:var(--bg2)}
+code,.mono,pre{font-family:var(--mono)}
+pre,code{background:rgba(255,255,255,.04);color:#d7e7cf}
+hr{border-color:var(--line)}
+table{border-color:var(--line)}
+th,td{border-color:var(--line);color:var(--muted)}
+th{color:var(--ink);background:rgba(255,255,255,.03)}
+tr:hover td{background:rgba(183,255,69,.04)}
+.acc-item,.faq-item{background:var(--panel)!important;border:1px solid var(--line)!important}
+.acc-item.open,.faq-item.open{border-color:rgba(183,255,69,.35)!important}
+.acc-q,.faq-q{color:var(--ink)}
+.acc-a p,.faq-a p{color:var(--muted)}
+.footer,.site-footer,footer{background:var(--bg2)!important;color:var(--muted)}
+footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
+.f-grid h4,footer h4{color:var(--dim)}
+/* accents */
+.hl,.accent,.lime{color:var(--lime)}
+.breadcrumbs a,.breadcrumbs span{color:var(--muted)}
+/* make old light-only surfaces dark */
+[style*="background:#fff"],[style*="background: #fff"],[style*="background:#f6f4ee"],[style*="background: #f6f4ee"]{background:var(--panel)!important;color:var(--ink)!important}
 
 </style>
 </head>

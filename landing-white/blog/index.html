@@ -38,7 +38,8 @@ nav.desk{display:flex;gap:22px;font-size:13px;font-weight:700;color:var(--muted)
 h1{font-size:clamp(1.8rem,4.2vw,3rem);margin-bottom:20px;max-width:900px}h1 .acc{color:var(--lime);display:block}
 .hero-p{color:var(--muted);max-width:760px;margin-bottom:22px;font-size:16px}
 .topics{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-.topic{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;padding:7px 12px;border-radius:999px;border:1px solid var(--line-2);background:rgba(255,255,255,.03);color:var(--muted)}
+.topic{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;padding:7px 12px;border-radius:999px;border:1px solid var(--line-2);background:rgba(255,255,255,.03);color:var(--muted);transition:all .2s var(--ease)}
+a.topic:hover{border-color:rgba(183,255,69,.35);color:var(--lime);background:rgba(183,255,69,.08);transform:translateY(-1px)}
 section{padding:clamp(40px,6vw,72px) 0;position:relative}.sec-head{margin-bottom:28px}.sec-head h2{font-size:clamp(1.35rem,3.2vw,2.1rem);margin-bottom:10px}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .card{background:linear-gradient(160deg,rgba(255,255,255,.035),rgba(255,255,255,0) 44%),var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:transform .3s var(--ease),border-color .3s;display:flex;flex-direction:column;gap:12px;min-height:220px}
@@ -72,7 +73,7 @@ footer{background:var(--bg-2);color:var(--muted);padding:54px 0 28px;border-top:
   <h1>База знаний 3set:<span class="acc">VPN, блокировки, настройка</span></h1>
   <p class="hero-p">Гайды без воды: как выбрать VPN, почему он не работает и что делать с блокировками. Пишем по делу, указываем ограничения и не обещаем невозможного.</p>
   <div class="topics" aria-label="Темы">
-    <span class="topic">Выбор VPN</span><span class="topic">Настройка</span><span class="topic">Диагностика</span><span class="topic">Протоколы</span><span class="topic">Ответственность</span><span class="topic">Приватность</span>
+    <a class="topic" href="/blog/kak-vybrat-vpn/">Выбор VPN</a><a class="topic" href="/setup/">Настройка</a><a class="topic" href="/blog/vpn-otklyuchaetsya/">Диагностика</a><a class="topic" href="/vless-reality/">Протоколы</a><a class="topic" href="/responsible-use/">Ответственность</a><a class="topic" href="/privacy/">Приватность</a>
   </div>
 </div></section>
 
@@ -103,7 +104,7 @@ footer{background:var(--bg-2);color:var(--muted);padding:54px 0 28px;border-top:
 <section style="padding-top:0"><div class="wrap">
   <div class="sec-head reveal"><span class="kicker">02 · темы</span><h2>Темы</h2></div>
   <div class="topics reveal">
-    <span class="topic">Выбор VPN</span><span class="topic">Настройка</span><span class="topic">Диагностика</span><span class="topic">Протоколы</span><span class="topic">Ответственность</span><span class="topic">Приватность</span>
+    <a class="topic" href="/blog/kak-vybrat-vpn/">Выбор VPN</a><a class="topic" href="/setup/">Настройка</a><a class="topic" href="/blog/vpn-otklyuchaetsya/">Диагностика</a><a class="topic" href="/vless-reality/">Протоколы</a><a class="topic" href="/responsible-use/">Ответственность</a><a class="topic" href="/privacy/">Приватность</a>
   </div>
 </div></section>
 </main>

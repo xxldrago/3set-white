@@ -45,6 +45,13 @@ if [ "${ACTUAL}" != "${WINTUN_SHA256}" ]; then
   exit 1
 fi
 
-unzip -p "${TMP}/wintun.zip" "wintun/bin/${WINTUN_DIR}/wintun.dll" > "${OUT}"
+# Git Bash on Windows runners often has no unzip; bsdtar reads zip files and
+# ships with Windows and macOS.
+if command -v unzip >/dev/null 2>&1; then
+  unzip -p "${TMP}/wintun.zip" "wintun/bin/${WINTUN_DIR}/wintun.dll" > "${OUT}"
+else
+  tar -xf "${TMP}/wintun.zip" -C "${TMP}" "wintun/bin/${WINTUN_DIR}/wintun.dll"
+  cp "${TMP}/wintun/bin/${WINTUN_DIR}/wintun.dll" "${OUT}"
+fi
 test -s "${OUT}"
 echo "wintun ${ARCH}: ${OUT}"

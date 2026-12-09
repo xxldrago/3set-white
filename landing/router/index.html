@@ -2,8 +2,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="canonical" href="https://3set.online/router/">
 <title>VPN на роутере</title>
-<meta name="description" content="Как настроить VPN 3set на роутере с OpenWrt / ImmortalWrt: установка HomeProxy, sing-box, импорт подписки Happ, Policy-Based Routing. Гайд для роутеров с 256+ МБ ОЗУ.">
+<meta name="description" content="OpenWrt/ImmortalWrt + HomeProxy/sing-box + конфигурация; Keenetic/MikroTik требуют отдельной проверки.">
 <meta property="og:title" content="Настройка VPN на роутере OpenWrt — 3set.online">
 <meta property="og:description" content="Пошаговая инструкция: подготовка OpenWrt 23.05+, установка HomeProxy / sing-box, импорт подписки, маршрутизация трафика. Защита всей домашней сети.">
 <meta property="og:type" content="article">
@@ -422,6 +423,7 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
         <div>
             <div class="hero-badge"><span class="pulse-dot"></span> OPENWRT 23.05+ · IMMORTALWRT · XRAY / HOMPROXY · 256+ МБ ОЗУ</div>
             <h1>VPN на роутере: пошаговая настройка</h1>
+<p class="hero-p l3-lead l3-lead-P07">Продвинутая инструкция: перенос подписки Happ / поддерживаемая конфигурация напрямую в роутер на базе OpenWrt или ImmortalWrt через пакеты HomeProxy, sing-box или v2ray-geodata. Охват и исключения проверяются по прошивке; роутер доступен в тарифе «Максимум».</p>
             <p class="hero-p">Одна настройка на роутере может направлять трафик через VPN; точный охват устройств, исключения и лимиты зависят от прошивки, конфигурации и тарифа. Роутер доступен в тарифе «Максимум»; учитывайте лимит устройств и условия checkout. Протокол <b>VLESS Reality</b> обеспечивает защищённое соединение, а Policy-Based Routing позволяет гибко управлять маршрутами.</p>
             <div class="hero-actions">
                 <a class="btn btn-solid" href="https://dash.3set.online" target="_blank" rel="noopener">Купить подписку →</a>
@@ -518,14 +520,14 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
     <div class="wrap">
         <div class="rv in"><span class="kicker">01 · подписка</span>
             <h2 data-scr="" data-orig="Шаг 1. Купите подписку Happ" class="in">Шаг 1. Купите подписку Happ</h2>
-            <p class="sub">Оформите доступ на сайте или через Telegram-бота. Вам понадобится ссылка подписки или параметры отдельного узла (VLESS / VMess / Trojan) для импорта в роутер.</p>
+            <p class="sub">Оформите доступ на сайте или через Telegram-бота. Вам понадобится ссылка подписки или параметры отдельного узла (поддерживаемые протоколы) для импорта в роутер.</p>
         </div>
         <div class="steps-list">
             <div class="step rv in">
                 <span class="num">01</span>
                 <div>
                     <h3>Выберите удобный способ оформления</h3>
-                    <p>Купите подписку на сайте или в Telegram-боте — оба способа равноценны. После оплаты скопируйте <b style="color:var(--green)">ссылку подписки</b> или параметры отдельного узла (VLESS / VMess / Trojan) — они понадобятся на шаге 4.</p>
+                    <p>Купите подписку на сайте или в Telegram-боте — оба способа равноценны. После оплаты скопируйте <b style="color:var(--green)">ссылку подписки</b> или параметры отдельного узла (поддерживаемые протоколы) — они понадобятся на шаге 4.</p>
                     <div class="payrow">
                         <a class="pay primary" href="https://dash.3set.online" target="_blank" rel="noopener">→ САЙТ · PANEL.3SET.ONLINE</a>
                         <a class="pay primary" href="https://t.me/threeSet_bot" target="_blank" rel="noopener">→ TELEGRAM · @threeSet_bot</a>
@@ -534,7 +536,7 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
                         <span class="pay">ССИЛКА ПОДПИСКИ · HTTPS</span>
                         <span class="pay">VLESS://…</span>
                         <span class="pay">VMESS://…</span>
-                        <span class="pay">TROJAN://…</span>
+                        <span class="pay">WIREGUARD://…</span>
                     </div>
                 </div>
             </div>
@@ -596,7 +598,7 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
     <div class="wrap">
         <div class="rv in"><span class="kicker">03 · клиентский пакет</span>
             <h2 data-scr="" data-orig="Шаг 3. Установите клиентский пакет" class="in">Шаг 3. Установите клиентский пакет</h2>
-            <p class="sub">Для работы с протоколами Xray (VLESS / VMess / Trojan) в OpenWrt есть три основных варианта: HomeProxy — самый удобный, sing-box — гибкий, v2ray-geodata + xray-core — классика.</p>
+            <p class="sub">Для работы с протоколами Xray (поддерживаемые протоколы) в OpenWrt есть три основных варианта: HomeProxy — самый удобный, sing-box — гибкий, v2ray-geodata + xray-core — классика.</p>
         </div>
         <div class="pkg-grid">
             <div class="pkg hot rv in">
@@ -628,7 +630,7 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
     <div class="wrap">
         <div class="rv in"><span class="kicker">04 · импорт конфига</span>
             <h2 data-scr="" data-orig="Шаг 4. Импортируйте конфиг подписки" class="in">Шаг 4. Импортируйте конфиг подписки</h2>
-            <p class="sub">Скопируйте ссылку подписки Happ или параметры отдельного узла (VLESS / VMess / Trojan) и вставьте их в настройки клиента на роутере. HomeProxy умеет сам парсить ссылки и подтягивать подписки.</p>
+            <p class="sub">Скопируйте ссылку подписки Happ или параметры отдельного узла (поддерживаемые протоколы) и вставьте их в настройки клиента на роутере. HomeProxy умеет сам парсить ссылки и подтягивать подписки.</p>
         </div>
         <div class="steps-list">
             <div class="step rv in">

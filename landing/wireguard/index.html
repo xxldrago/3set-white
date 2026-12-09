@@ -2,6 +2,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="canonical" href="https://3set.online/wireguard/">
 <title>WireGuard — современный VPN-протокол</title>
 <meta name="description" content="WireGuard: современный VPN-протокол. Криптография, сценарии и ограничения; маскировка DPI и результат проверяются отдельно.">
 <meta property="og:title" content="WireGuard — Сверхбыстрый VPN-протокол · 3set.online">
@@ -364,10 +365,14 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
 <!-- ═══════════ LIVE TICKER ═══════════ -->
 <div class="topline" aria-hidden="true">
     <div class="tick-wrap"><div class="tick-track" id="tickTrack">
-        <span><i class="dotg">●</i> 3set.online · VPN · условия по тарифам</span>
+        <span><i class="dotg">●</i> ТЕХНОЛОГИЯ · WIREGUARD &nbsp;·&nbsp; <b>~4000 СТРОК КОДА</b> · CHACHA20-POLY1305 · CURVE25519 &nbsp;·&nbsp; <b>МАКСИМАЛЬНАЯ СКОРОСТЬ</b> · МИНИМАЛЬНЫЙ ПИНГ &nbsp;·&nbsp; LOW LATENCY · ИДЕАЛЬНО ДЛЯ ИГР И СТРИМИНГА &nbsp;·&nbsp; NATIVE LINUX KERNEL &nbsp;·&nbsp;</span>
+        <span><i class="dotg">●</i> ТЕХНОЛОГИЯ · WIREGUARD &nbsp;·&nbsp; <b>~4000 СТРОК КОДА</b> · CHACHA20-POLY1305 · CURVE25519 &nbsp;·&nbsp; <b>МАКСИМАЛЬНАЯ СКОРОСТЬ</b> · МИНИМАЛЬНЫЙ ПИНГ &nbsp;·&nbsp; LOW LATENCY · ИДЕАЛЬНО ДЛЯ ИГР И СТРИМИНГА &nbsp;·&nbsp; NATIVE LINUX KERNEL &nbsp;·&nbsp;</span>
+        <span><i class="dotg">●</i> ТЕХНОЛОГИЯ · WIREGUARD &nbsp;·&nbsp; <b>~4000 СТРОК КОДА</b> · CHACHA20-POLY1305 · CURVE25519 &nbsp;·&nbsp; <b>МАКСИМАЛЬНАЯ СКОРОСТЬ</b> · МИНИМАЛЬНЫЙ ПИНГ &nbsp;·&nbsp; LOW LATENCY · ИДЕАЛЬНО ДЛЯ ИГР И СТРИМИНГА &nbsp;·&nbsp; NATIVE LINUX KERNEL &nbsp;·&nbsp;</span>
     </div></div>
 </div>
 
+
+<!-- ═══════════ HEADER ═══════════ -->
 <header id="hdr">
     <div class="wrap hdr-in">
         <a class="logo" href="/" aria-label="3set.online — на главную">
@@ -412,8 +417,9 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
 <section class="hero">
     <div class="wrap hero-grid">
         <div>
-            <div class="hero-badge"><span class="pulse-dot"></span> CHACHA20 · CURVE25519 · WIREGUARD · ПРОВЕРИТЬ ВЕРСИЮ</div>
+            <div class="hero-badge"><span class="pulse-dot"></span> CHACHA20 · CURVE25519 · LINUX KERNEL 5.6+</div>
             <h1>WireGuard — современный VPN-протокол</h1>
+<p class="hero-p l3-lead l3-lead-P11">Современный VPN-протокол; результат, совместимость и поведение в сети нужно проверять.</p>
             <p class="hero-p">WireGuard — современный VPN-протокол. Результат, совместимость и поведение в вашей сети нужно проверять; наличие протокола не означает доступность всех сервисов.</p>
             <div class="hero-actions">
                 <a class="btn btn-solid" href="https://dash.3set.online" target="_blank" rel="noopener">Попробовать WireGuard →</a>
@@ -434,69 +440,325 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
 
 
 <!-- ═══════════ WHAT IS ═══════════ -->
-
-<section id="about" style="padding-top:0">
+<section id="about">
     <div class="wrap">
-        <h2>Что такое WireGuard</h2>
-        <p>WireGuard создаёт защищённый туннель между клиентом и VPN-сервером. Конкретная конфигурация, совместимость, версия и результат в сети должны быть проверены.</p>
+        <div class="rv in"><span class="kicker">01 · что это</span>
+            <h2 data-scr="" data-orig="Что такое WireGuard" class="in">Что такое WireGuard</h2>
+            <p class="sub">Современный VPN-протокол, созданный Джейсоном Доненфельдом в 2016 году. В 2020 вошёл в основное ядро Linux (5.6+). Стал стандартом скорости для VPN-индустрии.</p>
+        </div>
+        <div class="bento">
+            <div class="bcard b7 rv in">
+                <span class="tag">ПРИНЦИП РАБОТЫ</span>
+                <h3>VPN на уровне ядра ОС</h3>
+                <p>WireGuard работает как виртуальный сетевой интерфейс прямо в ядре — не в user-space, как OpenVPN или Shadowsocks. Это даёт минимальные накладные расходы: пакеты шифруются и передаются между ядрами клиента и сервера без лишних копирований в память. Результат — скорость, близкая к «чистому» интернету.</p>
+                <div class="chiprow">
+                    <span class="chip lm">KERNEL-LEVEL</span>
+                    <span class="chip lm">ZERO-COPY</span>
+                    <span class="chip">UDP-ONLY</span>
+                    <span class="chip">STATELESS HANDSHAKE</span>
+                </div>
+            </div>
+            <div class="bcard b5 rv d1 in">
+                <span class="tag">МИНИМАЛИЗМ</span>
+                <h3>~4000 строк кода</h3>
+                <p>Для сравнения: OpenVPN — ~100 000 строк, StrongSwan — ~500 000. Меньше кода — меньше багов, меньше surface area для атак, проще аудит. Криптография WireGuard прошла независимый аудит и признана безопасной.</p>
+                <div class="chiprow">
+                    <span class="chip">AUDITED</span>
+                    <span class="chip lm">FORMALLY VERIFIED</span>
+                </div>
+            </div>
+            <div class="bcard b4 rv in">
+                <span class="tag">СКОРОСТЬ</span>
+                <h3>До 99% скорости канала</h3>
+                <p>На гигабитном канале WireGuard выдаёт 980+ Мбит/с. OpenVPN в тех же условиях — 200–400 Мбит/с. Разница — в архитектуре: kernel-mode vs user-space.</p>
+            </div>
+            <div class="bcard b4 rv d1 in">
+                <span class="tag">ПИНГ</span>
+                <h3>Минимальная задержка</h3>
+                <p>Рукопожатие занимает 1 RTT (Round Trip Time). После установки соединения — оверхед менее 0.3% CPU. Идеально для игр, видеозвонков и трейдинга.</p>
+            </div>
+            <div class="bcard b4 rv d2 in">
+                <span class="tag">СТАБИЛЬНОСТЬ</span>
+                <h3>Мгновенное переподключение</h3>
+                <p>WireGuard не «обрывается» при смене сети — он просто продолжает работать с новым IP. Переключение между сетями происходит незаметно, без разрыва сессии.</p>
+            </div>
+        </div>
     </div>
 </section>
 
 
 <!-- ═══════════ USDT TRC-20 / TON / SBP Pay ═══════════ -->
-
 <section id="crypto" style="padding-top:0">
     <div class="wrap">
-        <h2>Криптографический стек WireGuard</h2>
-        <p>Используются ChaCha20-Poly1305, Curve25519, BLAKE2s и Noise IK; параметры, аудит, актуальность и совместимость нужно сверять с официальными источниками и конфигурацией.</p>
+        <div class="rv in"><span class="kicker">02 · криптография</span>
+            <h2 data-scr="" data-orig="Криптографический стек WireGuard" class="in">Криптографический стек WireGuard</h2>
+            <p class="sub">WireGuard использует только современные, проверенные криптографические примитивы. Никакого legacy — никаких RSA, DH, AES-CBC. Только то, что считается state-of-the-art в 2026 году.</p>
+        </div>
+        <div class="crypto-grid">
+            <div class="crypto rv in">
+                <div class="crypto-ic">KEX</div>
+                <h4>Curve25519</h4>
+                <p>Эллиптическая кривая для обмена ключами. Быстрая, безопасная, без патентных ограничений. Используется в Signal, SSH, TLS 1.3.</p>
+                <span class="role">KEY EXCHANGE</span>
+            </div>
+            <div class="crypto rv d1 in">
+                <div class="crypto-ic">ENC</div>
+                <h4>ChaCha20-Poly1305</h4>
+                <p>AEAD-шифр для шифрования трафика. Быстрее AES на CPU без AES-NI (ARM, старые x86). Защищён от модификации пакетов.</p>
+                <span class="role">DATA ENCRYPTION</span>
+            </div>
+            <div class="crypto rv d2 in">
+                <div class="crypto-ic">HSH</div>
+                <h4>BLAKE2s</h4>
+                <p>Криптографическая хеш-функция. Быстрее MD5, SHA-1, SHA-256. Используется для handshake и генерации ключей.</p>
+                <span class="role">HASHING</span>
+            </div>
+            <div class="crypto rv d3 in">
+                <div class="crypto-ic">HKD</div>
+                <h4>Noise IK Framework</h4>
+                <p>Формально верифицированный фреймворк для рукопожатия. 1 RTT, forward secrecy, identity hiding. Основа протокола.</p>
+                <span class="role">HANDSHAKE</span>
+            </div>
+        </div>
     </div>
 </section>
 
 
 <!-- ═══════════ HOW IT WORKS ═══════════ -->
-
 <section id="how" style="padding-top:0">
     <div class="wrap">
-        <h2>Путь пакета через WireGuard</h2>
-        <p>Клиент → WireGuard tunnel → VPN server → destination. Payload защищается туннелем; конкретные параметры и состояние соединения проверяются на месте.</p>
+        <div class="rv in"><span class="kicker">03 · как работает</span>
+        <h2 data-scr="" data-orig="Путь пакета через WireGuard" class="in">Путь пакета через WireGuard</h2>
+        <p class="sub">От клика в игре до ответа сервера — четыре шага, каждый из которых происходит на уровне ядра. Передаваемые данные защищены шифрованием.</p>
     </div>
+
+
+    <div class="console rv in">
+        <div class="console-bar"><i></i><i></i><i></i><span class="ttl">wireguard · packet flow · chacha20-poly1305</span></div>
+        <div class="console-body" id="term">
+            <div class="tl cmd">$ wg show wg0</div>
+            <div class="tl ok">→ interface: wg0 · public key: aB3k…x9Pq==</div>
+            <div class="tl ok">→ peer: nl.3set.online · endpoint: 45.33.32.156:51820</div>
+            <div class="tl ok">→ allowed ips: 0.0.0.0/0, ::/0</div>
+            <div class="tl cmd">$ ping -c 4 nl.3set.online</div>
+            <div class="tl dim">64 bytes: icmp_seq=1 ttl=57 time=18.2 ms</div>
+            <div class="tl dim">64 bytes: icmp_seq=2 ttl=57 time=17.9 ms</div>
+            <div class="tl dim">64 bytes: icmp_seq=3 ttl=57 time=18.4 ms</div>
+            <div class="tl dim">64 bytes: icmp_seq=4 ttl=57 time=18.1 ms</div>
+            <div class="tl live">→ rtt min/avg/max = 17.9/18.1/18.4 ms · jitter 0.2 ms</div>
+            <div class="tl cmd">$ iperf3 -c nl.3set.online -t 10</div>
+            <div class="tl ok">→ [SUM] 0-10 sec  1.18 GBytes   987 Mbits/sec</div>
+            <div class="tl ok">→ cpu overhead: 0.3% · kernel path · zero-copy</div>
+            <div class="tl dim">[observer] sees: UDP packets, encrypted payload</div>
+            <div class="tl warn">→ observer: «UDP flow» · encrypted</div>
+            <div class="tl cmd">$ <span class="caret"></span></div>
+        </div>
+        <div class="console-foot">
+            <div class="cfoot"><span>ШИФР</span><b>CHACHA20-POLY1305</b></div>
+            <div class="cfoot"><span>СЕРВЕР</span><b class="cy">NL · 18 МС</b></div>
+            <div class="cfoot"><span>СКОРОСТЬ</span><b>987 Мбит/с</b></div>
+        </div>
+    </div>
+</div>
 </section>
 
 
 <!-- ═══════════ COMPARISON ═══════════ -->
-
 <section id="compare" style="padding-top:0">
     <div class="wrap">
-        <h2>WireGuard vs VLESS Reality vs Shadowsocks</h2>
-        <p>Единого ответа «быстрее всего» или «защищённее всего» нет. Сравнивайте протоколы на одном сервере, клиенте, сети, времени и задаче. Проверяйте speed, ping, jitter, loss, stability, access и limitations; наличие протокола не означает лучший результат.</p>
+        <div class="rv in"><span class="kicker">04 · сравнение</span>
+        <h2 data-scr="" data-orig="WireGuard vs VLESS Reality vs Shadowsocks" class="in">WireGuard vs VLESS Reality vs Shadowsocks</h2>
+        <p class="sub">Три протокола — три сценария. WireGuard — самый быстрый, но не универсальный. Выбирайте под свою задачу.</p>
     </div>
+    <div class="cmp-wrap rv in">
+        <div class="cmp-row hd">
+            <span>Параметр</span>
+            <span class="col-wg">WIREGUARD</span>
+            <span>VLESS REALITY</span>
+            <span>SHADOWSOCKS 2022</span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Скорость</span>
+            <span class="val hl"><b>99%</b><span class="bar-mini"><i style="width:99%"></i></span></span>
+            <span class="val"><b>92%</b><span class="bar-mini"><i style="width:92%"></i></span></span>
+            <span class="val"><b>80%</b><span class="bar-mini"><i style="width:80%"></i></span></span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Пинг (RTT)</span>
+            <span class="val hl"><b>минимальный</b></span>
+            <span class="val">низкий</span>
+            <span class="val">низкий</span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Защита соединения</span>
+            <span class="val dim"><b>62%</b><span class="bar-mini"><i style="width:62%"></i></span></span>
+            <span class="val hl"><b>98%</b><span class="bar-mini"><i style="width:98%"></i></span></span>
+            <span class="val"><b>88%</b><span class="bar-mini"><i style="width:88%"></i></span></span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Стабильность</span>
+            <span class="val dim"><b>70%</b><span class="bar-mini"><i style="width:70%"></i></span></span>
+            <span class="val hl"><b>96%</b><span class="bar-mini"><i style="width:96%"></i></span></span>
+            <span class="val"><b>85%</b><span class="bar-mini"><i style="width:85%"></i></span></span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Шифрование</span>
+            <span class="val">ChaCha20-Poly1305</span>
+            <span class="val">AES-256-GCM · TLS 1.3</span>
+            <span class="val">AES-256-GCM · ChaCha20</span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">TLS-шифрование</span>
+            <span class="val dim">Нет</span>
+            <span class="val hl">Полное · TLS 1.3</span>
+            <span class="val">Частичное</span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Накладные расходы CPU</span>
+            <span class="val hl">~0.3%</span>
+            <span class="val">~1.2%</span>
+            <span class="val">~0.5%</span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Транспорт</span>
+            <span class="val">UDP-only</span>
+            <span class="val">TCP + UDP</span>
+            <span class="val">TCP + UDP</span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Лучше всего для</span>
+            <span class="val hl">Игры · стриминг · торренты</span>
+            <span class="val hl">Максимальная защита</span>
+            <span class="val hl">Нестабильные сети · высокая нагрузка</span>
+        </div>
+    </div>
+</div>
 </section>
 
 
 <!-- ═══════════ SCENARIOS ═══════════ -->
-
 <section id="scenarios" style="padding-top:0">
     <div class="wrap">
-        <h2>Когда выбирать WireGuard</h2>
-        <p>Рассматривайте WireGuard, если поддерживается клиентом/сервером, конфигурация корректна и на вашей сети проверены скорость, задержки, стабильность и нужные сервисы.</p>
-        <h3>Когда не подойдёт / Ограничения в России</h3>
-        <p>WireGuard не маскирует трафик: DPI может его отличить. В мобильных сетях, при белых списках, UDP-фильтрации, жёстком DPI или блокировках соединение может не устанавливаться. Если WireGuard не подключается, попробуйте другой рабочий сервер, VLESS Reality или Shadowsocks только при подтверждённой поддержке и тесте.</p>
+        <div class="rv in"><span class="kicker">05 · сценарии</span>
+        <h2 data-scr="" data-orig="Когда выбирать WireGuard" class="in">Когда выбирать WireGuard</h2>
+        <p class="sub">WireGuard — король скорости, но не универсальное решение. Честно разбираем, где он показывает себя лучше всего, а где лучше взять VLESS Reality.</p>
     </div>
+    <div class="scenarios">
+        <div class="scen rv in">
+            <div class="scen-ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M9 21h6m-3-4v4"/></svg>
+            </div>
+            <div>
+                <h3>Онлайн-игры</h3>
+                <p>Минимальный пинг и jitter — критичны для шутеров, MOBA, гонок. WireGuard даёт задержку, почти неотличимую от прямого подключения. 18 мс до Нидерландов — это уровень хороших игровых серверов.</p>
+                <span class="verdict good">✓ ИДЕАЛЬНЫЙ ВЫБОР</span>
+            </div>
+        </div>
+        <div class="scen rv d1 in">
+            <div class="scen-ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M9 21h6m-3-4v4"/></svg>
+            </div>
+            <div>
+                <h3>подходящее качество / подходящее качество стриминг</h3>
+                <p>Пропускная способность до 99% канала — значит, подходящее качество и даже подходящее качество видео идут без буферизации. Торренты на гигабитных каналах раскрываются полностью. Никаких «режущихся» на 40% скоростей, как у OpenVPN.</p>
+                <span class="verdict good">✓ ИДЕАЛЬНЫЙ ВЫБОР</span>
+            </div>
+        </div>
+        <div class="scen rv in">
+            <div class="scen-ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+            </div>
+            <div>
+                <h3>Торренты и P2P</h3>
+                <p>Максимальная скорость на больших объёмах, поддержка UDP, минимальная нагрузка на CPU роутера. WireGuard — стандарт для P2P-трафика в VPN-индустрии.</p>
+                <span class="verdict good">✓ ИДЕАЛЬНЫЙ ВЫБОР</span>
+            </div>
+        </div>
+        <div class="scen rv d1 in">
+            <div class="scen-ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div>
+                <h3>Видеозвонки и удалёнка</h3>
+                <p>Zoom, Teams, Discord, Google Meet — всё это чувствительно к задержкам. WireGuard даёт минимальный jitter, поэтому голос и видео не «заикаются» даже при нестабильном интернете.</p>
+                <span class="verdict good">✓ ОТЛИЧНЫЙ ВЫБОР</span>
+            </div>
+        </div>
+        <div class="scen rv in">
+            <div class="scen-ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-4z"/></svg>
+            </div>
+            <div>
+                <h3>Нестабильные сети</h3>
+                <p>WireGuard использует характерный UDP-handshake, поэтому в некоторых сетях его стабильность ниже. Для повышенной стабильности используйте VLESS Reality как основной протокол.</p>
+                <span class="verdict bad">✗ ЛУЧШЕ VLESS REALITY</span>
+            </div>
+        </div>
+        <div class="scen rv d1 in">
+            <div class="scen-ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.8 4 6 4 9s-1.5 6.2-4 9c-2.5-2.8-4-6-4-9s1.5-6.2 4-9z"/></svg>
+            </div>
+            <div>
+                <h3>Максимальная анонимность</h3>
+                <p>WireGuard использует собственный UDP-транспорт. Если нужна максимальная защита соединения — VLESS Reality на основе TLS 1.3.</p>
+                <span class="verdict mid">~ ЛУЧШЕ VLESS REALITY</span>
+            </div>
+        </div>
+    </div>
+</div>
 </section>
 
 
 <!-- ═══════════ ALERTS ═══════════ -->
-
 <section id="alerts" style="padding-top:0">
     <div class="wrap">
-        <h2>Четыре момента про WireGuard</h2>
-        <ul>
-            <li>Наличие протокола не означает лучший результат.</li>
-            <li>Нужны совместимость клиента и сервера + корректная конфигурация.</li>
-            <li>Маскировка DPI не встроена; проверяется отдельно.</li>
-            <li>Speed / ping / jitter / loss / stability проверяются на вашей сети и задаче.</li>
-        </ul>
+        <div class="rv in"><span class="kicker">важно · особенности</span>
+            <h2 data-scr="" data-orig="Четыре момента про WireGuard в 2026 году" class="in">Четыре момента про WireGuard в 2026 году</h2>
+            <p class="sub">Протоколу 10 лет, он входит в ядро Linux — но есть нюансы, которые нужно учитывать при выборе.</p>
     </div>
+    <div class="alerts">
+        <div class="alert tip rv in">
+            <span class="tag">✓ СИЛЬНАЯ СТОРОНА</span>
+            <h3>Скорость и минимальный пинг</h3>
+            <p>WireGuard — самый быстрый VPN-протокол из существующих. На гигабитном канале выдаёт 980+ Мбит/с с оверхедом менее 0.3% CPU. Пинг до европейских серверов — 18–25 мс, что сопоставимо с прямым подключением.</p>
+            <ul>
+                <li>Kernel-mode · zero-copy передача пакетов</li>
+                <li>Рукопожатие за 1 RTT (25 мс)</li>
+                <li>Идеально для игр, стриминга, торрентов</li>
+            </ul>
+        </div>
+        <div class="alert warn rv d1 in">
+            <span class="tag">⚠ СЛАБАЯ СТОРОНА</span>
+            <h3>Особенности UDP-транспорта</h3>
+            <p>WireGuard-пакеты имеют характерный формат handshake. В некоторых сетях это снижает стабильность — для повышенной устойчивости используйте VLESS Reality.</p>
+            <ul>
+                <li>UDP-handshake имеет характерный формат</li>
+                <li>Не использует TLS</li>
+                <li>Рекомендуется как резервный протокол</li>
+            </ul>
+        </div>
+        <div class="alert info rv d2 in">
+            <span class="tag">ℹ НЮАНС · IP-адреса</span>
+            <h3>Статические IP на стороне клиента</h3>
+            <p>WireGuard по дизайну привязывает каждому клиенту статический внутренний IP. Это удобно для настройки маршрутизации, но означает, что сервер «видит» вас по одному и тому же внутреннему адресу. В 3set это не влияет на приватность — мы не ведём логов.</p>
+            <ul>
+                <li>Внутренний IP не связан с вашим реальным</li>
+                <li>Внешний IP — всегда сервера 3set</li>
+                <li>Логи не ведутся · политика no-logs</li>
+            </ul>
+        </div>
+        <div class="alert tip rv d3 in">
+            <span class="tag">✓ В 3SET</span>
+            <h3>WireGuard на всех 41 серверах</h3>
+            <p>Все серверы 3set поддерживают WireGuard «из коробки». Переключение между протоколами — в один тап в клиенте. Если WireGuard недоступен — сразу переходите на VLESS Reality или Shadowsocks без переустановки ключа.</p>
+            <ul>
+                <li>Конфигурация выдаётся автоматически</li>
+                <li>Поддержка в INCY, Happ, FlClashX</li>
+                <li>Нативная поддержка в iOS, Android, Linux</li>
+            </ul>
+        </div>
+    </div>
+</div>
 </section>
 
 
@@ -538,6 +800,14 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
 
 
 <!-- ═══════════ FAQ ═══════════ -->
+
+<section id="limitations">
+    <div class="wrap">
+        <h2>Ограничения / Когда не подойдёт</h2>
+        <p>WireGuard не маскирует трафик: DPI может его отличить. В мобильных сетях, при белых списках, UDP-фильтрации, жёстком DPI или блокировках соединение может не устанавливаться. Проверьте VLESS Reality или Shadowsocks только при подтверждённой поддержке.</p>
+    </div>
+</section>
+
 <section id="faq">
     <div class="wrap">
         <div class="rv in" style="text-align:center"><span class="kicker">faq · wireguard</span><h2 data-scr="" data-orig="Частые вопросы про WireGuard" class="in">Частые вопросы про WireGuard</h2></div>
@@ -560,7 +830,7 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
     <div class="wrap">
         <div class="cta-band rv in">
             <h2>Попробуйте WireGuard на всех серверах 3set</h2>
-            <p>Все 34 сервера 3set работают с WireGuard «из коробки». Подключение после подтверждения checkout. 7 дней гарантии возврата.</p>
+            <p>На всех 41 серверах 3set включён WireGuard «из коробки». Подключение после подтверждения checkout. 7 дней гарантии возврата.</p>
             <div class="cta-actions">
                 <a class="btn btn-lime" href="https://dash.3set.online" target="_blank" rel="noopener">Купить подписку →</a>
                 <a class="btn btn-ghost" href="/#protocols">Все технологии 3set</a>
@@ -592,7 +862,7 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
 <!-- ═══════════ CHAT ═══════════ -->
 <button id="chatBtn" aria-label="Открыть чат поддержки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12c0 4.4-4 8-9 8-1.1 0-2.2-.2-3.1-.5L4 21l1.3-3.6C4.5 16 4 14.1 4 12c0-4.4 4-8 8-8s9 3.6 9 8z" fill="currentColor" stroke="none"></path></svg></button>
 <div id="chatPanel" role="dialog" aria-label="Чат поддержки">
-    <div class="chat-hd"><span class="av">3</span><div>Поддержка 3set<small>онлайн · отвечает ~5 мин</small></div></div>
+    <div class="chat-hd"><span class="av">А</span><div>Аня · поддержка 3set<small>онлайн · отвечает ~5 мин</small></div></div>
     <div id="chatMsgs"></div>
     <div class="chat-chips"><button data-q="WireGuard или VLESS?">Что выбрать?</button><button data-q="Работает в РФ?">Работает в РФ?</button><button data-q="Где купить подписку?">Купить подписку</button></div>
     <div class="chat-in"><input id="chatInput" type="text" placeholder="Напишите сообщение…" aria-label="Сообщение"><button id="chatSend" aria-label="Отправить">➤</button></div>
@@ -684,10 +954,10 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
     }
     function botReply(q){
         var t = q.toLowerCase(), r;
-        if(/wireguard|wg|скорость|пинг|игра|стрим|торрент/.test(t)) r = 'Сравните WireGuard на своей сети и задаче; speed, ping, jitter, loss, stability и access проверяются тестом. Маскировка DPI не встроена.';
+        if(/wireguard|wg|скорость|пинг|игра|стрим|торрент/.test(t)) r = 'WireGuard — самый быстрый VPN-протокол. 980+ Мбит/с на гигабитном канале, пинг 18–25 мс до Европы. Идеален для игр, проверки качества видео и торрентов. В 3set доступен на всех 41 серверах ✅';
         if(/vless|reality|выбор|что лучше|какой протокол/.test(t)) r = 'Для России — VLESS Reality (защищённое соединение на TLS 1.3). Для игр и стриминга — WireGuard (максимальная скорость). Для нестабильных сетей — Shadowsocks. В 3set все три доступны, переключение в один тап.';
         if(/работ|росси|доступ/.test(t)) r = 'Для максимальной защиты используйте VLESS Reality. WireGuard — как резервный, он даёт максимальную скорость.';
-        if(/безопас|крипт|шифр|chacha|curve/.test(t)) r = 'Проверьте актуальные криптографические примитивы, конфигурацию, аудит и совместимость по официальным источникам; не заявляйте неподтверждённый уровень безопасности.';
+        if(/безопас|крипт|шифр|chacha|curve/.test(t)) r = 'WireGuard использует только современные примитивы: ChaCha20-Poly1305 (шифрование), Curve25519 (обмен ключами), BLAKE2s (хеширование), Noise IK (рукопожатие). Код прошёл независимый аудит. Криптография уровня проверить актуальную безопасность.';
         if(/быстрее|openvpn|почему быстрее/.test(t)) r = 'WireGuard работает в ядре ОС (kernel-mode), OpenVPN — в user-space. WireGuard использует UDP и минималистичный крипто-стек, OpenVPN — TLS с множеством слоёв. Результат: WireGuard в 2–5 раз быстрее OpenVPN.';
         if(/udp|tcp/.test(t)) r = 'WireGuard работает поверх UDP — это даёт минимальную задержку. TCP-трафик (браузер, видеозвонки) инкапсулируется внутрь UDP-пакетов WireGuard — для приложений это прозрачно. Проблем с TCP-трафиком не будет.';
         if(/куп|подписк|оплат|тариф|цен/.test(t)) r = 'Купить подписку можно на dash.3set.online или в Telegram-боте @threeSet_bot. Оплата картой МИР, СБП или криптой. Ключ/подписка выдаются после подтверждения checkout; срок проверяется в checkout ⚡';
@@ -704,7 +974,7 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
         chatOpened = true;
         chatPanel.classList.add('open');
         if(!chatMsgs.children.length){
-            addMsg('Привет! Поддержка 3set ⚡ Рассказать про WireGuard или помочь с выбором протокола?', 'bot');
+            addMsg('Привет! Я Аня из поддержки 3set ⚡ Рассказать про WireGuard или помочь с выбором протокола?', 'bot');
         }
     }
     chatBtn.addEventListener('click', function(){ chatPanel.classList.contains('open') ? chatPanel.classList.remove('open') : openChat(); });

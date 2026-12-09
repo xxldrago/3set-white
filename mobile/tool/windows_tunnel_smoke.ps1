@@ -66,7 +66,8 @@ function Get-TunnelConfig {
   return @{
     log   = @{ level = "error" }
     dns   = @{
-      servers  = @(@{ type = "tcp"; tag = "cf"; server = "1.1.1.1"; server_port = 53; detour = "direct" })
+      # No detour: sing-box rejects a detour to an empty direct outbound.
+      servers  = @(@{ type = "tcp"; tag = "cf"; server = "1.1.1.1"; server_port = 53 })
       strategy = "ipv4_only"
       final    = "cf"
     }

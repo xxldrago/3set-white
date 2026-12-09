@@ -5,6 +5,7 @@ import { getAdminRole } from '@/lib/admin-auth';
 import { getReferralSummary, type ReferralSummary } from '@/lib/referrals';
 import { logger } from '@/lib/logger';
 import { env } from '@/lib/env';
+import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,5 +43,22 @@ export default async function PartnerPage() {
 
   const referralLink = summary ? `${env.APP_BASE_URL}/signup?ref=${summary.code}` : null;
 
-  return <PartnerClient isPartner={isPartner} summary={summary} referralLink={referralLink} />;
+  let activeKeys = 0;
+  try {
+    activeKeys = await prisma.keyCache.count({
+      where: { isTrial: false, expiresAt: { gt: new Date() } },
+    });
+  } catch {
+    // Cosmetic counter only — never fail the page on a count query.
+  }
+
+  return (
+    <PartnerClient
+      isPartner={isPartner}
+      summary={summary}
+      referralLink={referralLink}
+      legalBaseUrl={env.LEGAL_BASE_URL}
+      activeKeys={activeKeys}
+    />
+  );
 }

@@ -118,6 +118,15 @@ func wintunConfig(configJSON string) (string, error) {
 	}
 	root["inbounds"] = []any{tun}
 
+	// Outbound sockets must leave through the physical uplink. Without this
+	// they would take the Wintun routes and loop back into the tunnel.
+	route, ok := root["route"].(map[string]any)
+	if !ok {
+		route = map[string]any{}
+		root["route"] = route
+	}
+	route["auto_detect_interface"] = true
+
 	// No local control listeners on the user's desktop.
 	if experimental, ok := root["experimental"].(map[string]any); ok {
 		delete(experimental, "clash_api")

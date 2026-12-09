@@ -41,6 +41,12 @@ static void invokeProtectHandler(int32_t fd) {
 
 #line 1 "cgo-generated-wrapper"
 
+#line 17 "wintun_windows.go"
+
+#include <stdlib.h>
+
+#line 1 "cgo-generated-wrapper"
+
 
 /* End of preamble from import "C" comments.  */
 
@@ -113,6 +119,10 @@ extern char* libbox_traffic(void);
 extern int urltest(char* tag, int timeoutMs);
 extern char* urltest_take(char* tag);
 extern void libbox_free_string(char* value);
+extern char* libbox_start_wintun(char* cfg);
+extern void libbox_stop_wintun(void);
+extern int libbox_wintun_running(void);
+extern char* libbox_wintun_traffic(void);
 
 #ifdef __cplusplus
 }

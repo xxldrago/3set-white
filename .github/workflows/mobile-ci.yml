@@ -259,7 +259,10 @@ jobs:
         working-directory: mobile/native/libbox_shim
         run: |
           ./build.sh windows amd64
+          ./fetch_wintun.sh amd64
           test -s ../../build/windows-amd64/libboxshim.dll
+          test -s ../../build/windows-amd64/3setvpnhelper.exe
+          test -s ../../build/windows-amd64/wintun.dll
 
       # package:sqlite3 3.x has no Flutter plugin on Windows. Its build hook
       # supplies the library as a native asset, and Windows has no system
@@ -287,6 +290,20 @@ jobs:
             exit 1
           }
           Write-Output "Embedded libbox shim: windows-amd64 $( (Get-Item $shim).Length ) bytes"
+
+          # The tunnel runs in a LocalSystem service, not in the app.
+          $helper = Join-Path $bundle '3setvpnhelper.exe'
+          $wintun = Join-Path $bundle 'wintun.dll'
+          if (-not (Test-Path $helper)) {
+            Write-Output "::error::3setvpnhelper.exe is missing next to mobile.exe - the app cannot create a VPN tunnel."
+            exit 1
+          }
+          if (-not (Test-Path $wintun)) {
+            Write-Output "::error::wintun.dll is missing next to mobile.exe - the helper cannot create a TUN adapter."
+            exit 1
+          }
+          Write-Output "Embedded VPN helper: 3setvpnhelper.exe $( (Get-Item $helper).Length ) bytes"
+          Write-Output "Embedded Wintun: wintun.dll $( (Get-Item $wintun).Length ) bytes"
 
           # drift needs the SQLite library from package:sqlite3's native asset.
           $sqlite = Join-Path $bundle 'sqlite3.dll'

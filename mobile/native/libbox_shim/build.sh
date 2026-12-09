@@ -169,8 +169,26 @@ build_ios() {
 # naive, and cronet-go ships prebuilt static libraries only for some targets.
 WINDOWS_BUILD_TAGS="${BUILD_TAGS//,with_naive_outbound/}"
 
+# The helper service is a separate Windows executable. It needs no C
+# toolchain: it loads libboxshim.dll and calls libbox_start_wintun, so the
+# Wintun adapter is created from the LocalSystem service context.
+build_windows_helper() {
+  local arch="${1:-amd64}"
+  local out="${MOBILE_DIR}/build/windows-${arch}/3setvpnhelper.exe"
+  mkdir -p "$(dirname "${out}")"
+  (
+    export GOOS="windows"
+    export GOARCH="${arch}"
+    CGO_ENABLED=0 go build -trimpath -tags "${WINDOWS_BUILD_TAGS}" \
+      -ldflags "${LDFLAGS}" -o "${out}" "${SHIM_DIR}/winhelper"
+  )
+  echo "windows ${arch} helper: ${out}"
+}
+
 build_windows() {
   local arch="${1:-amd64}"
+  build_windows_helper "${arch}"
+
   local triple cc out
   case "${arch}" in
     amd64) triple="x86_64-w64-mingw32" ;;

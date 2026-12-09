@@ -1,0 +1,500 @@
+//go:build windows
+
+// 3setvpnhelper is the privileged Windows helper for the 3set VPN client.
+//
+// A VPN adapter (Wintun) and its routes/DNS need administrator rights. The
+// Flutter app runs as a normal user, so it never creates the tunnel itself:
+// this helper runs as a LocalSystem Windows service, loads libboxshim.dll and
+// calls libbox_start_wintun from that context.
+//
+// The app talks to the service over a loopback TCP socket. Every request must
+// carry the random token stored in %ProgramData%\3set-vpn\auth.token. The
+// service accepts only a sanitized sing-box client config (see the shim) and
+// exposes no shell or file operations.
+//
+// Usage:
+//
+//	3setvpnhelper install     (elevated) copy the runtime, register and start
+//	3setvpnhelper uninstall   (elevated) stop, unregister and remove
+//	3setvpnhelper run         started by the Service Control Manager
+package main
+
+import (
+	"bufio"
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"path/filepath"
+	"sync"
+	"syscall"
+	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/svc"
+	"golang.org/x/sys/windows/svc/mgr"
+)
+
+const (
+	serviceName  = "3setVpnHelper"
+	displayName  = "3set VPN helper"
+	description  = "Creates the 3set VPN tunnel (Wintun) on request from the 3set app."
+	dataDirName  = "3set-vpn"
+	tokenName    = "auth.token"
+	endpointName = "endpoint.json"
+	helperExe    = "3setvpnhelper.exe"
+)
+
+func programDataDir() string {
+	base := os.Getenv("ProgramData")
+	if base == "" {
+		base = `C:\ProgramData`
+	}
+	return filepath.Join(base, dataDirName)
+}
+
+func main() {
+	args := os.Args[1:]
+	if len(args) > 0 {
+		switch args[0] {
+		case "install":
+			if err := install(); err != nil {
+				fmt.Fprintln(os.Stderr, "install failed:", err)
+				os.Exit(1)
+			}
+			fmt.Println("installed")
+			return
+		case "uninstall":
+			if err := uninstall(); err != nil {
+				fmt.Fprintln(os.Stderr, "uninstall failed:", err)
+				os.Exit(1)
+			}
+			fmt.Println("uninstalled")
+			return
+		case "run":
+			// Fall through to svc.Run below.
+		default:
+			fmt.Fprintln(os.Stderr, "usage: 3setvpnhelper [install|uninstall|run]")
+			os.Exit(2)
+		}
+	}
+
+	handler := &serviceHandler{}
+	if err := svc.Run(serviceName, handler); err != nil {
+		fmt.Fprintln(os.Stderr, "service failed:", err)
+		os.Exit(1)
+	}
+}
+
+// ---------- service control ----------
+
+type serviceHandler struct {
+	mu     sync.Mutex
+	server *tunnelServer
+}
+
+func (h *serviceHandler) Execute(_ []string, requests <-chan svc.ChangeRequest, changes chan<- svc.Status) (bool, uint32) {
+	changes <- svc.Status{State: svc.StartPending}
+
+	server, err := newTunnelServer()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "helper start failed:", err)
+		return false, 1
+	}
+	h.mu.Lock()
+	h.server = server
+	h.mu.Unlock()
+	if err := server.serve(); err != nil {
+		fmt.Fprintln(os.Stderr, "helper listen failed:", err)
+		return false, 1
+	}
+
+	changes <- svc.Status{State: svc.Running, Accepts: svc.AcceptStop | svc.AcceptShutdown}
+	for request := range requests {
+		switch request.Cmd {
+		case svc.Interrogate:
+			changes <- request.CurrentStatus
+		case svc.Stop, svc.Shutdown:
+			changes <- svc.Status{State: svc.StopPending}
+			server.shutdown()
+			return false, 0
+		}
+	}
+	return false, 0
+}
+
+// ---------- install / uninstall ----------
+
+func install() error {
+	self, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	self, err = filepath.Abs(self)
+	if err != nil {
+		return err
+	}
+	sourceDir := filepath.Dir(self)
+	targetDir := programDataDir()
+	if err := os.MkdirAll(targetDir, 0o755); err != nil {
+		return err
+	}
+
+	// A running service holds its files; stop it before replacing them.
+	_ = stopService(15 * time.Second)
+
+	targetExe := filepath.Join(targetDir, helperExe)
+	if !samePath(self, targetExe) {
+		if err := copyFile(self, targetExe); err != nil {
+			return err
+		}
+	}
+	for _, name := range []string{"libboxshim.dll", "wintun.dll"} {
+		src := filepath.Join(sourceDir, name)
+		if _, err := os.Stat(src); err != nil {
+			return fmt.Errorf("%s is missing next to the helper: %w", name, err)
+		}
+		if err := copyFile(src, filepath.Join(targetDir, name)); err != nil {
+			return err
+		}
+	}
+	if err := ensureToken(targetDir); err != nil {
+		return err
+	}
+
+	manager, err := mgr.Connect()
+	if err != nil {
+		return err
+	}
+	defer manager.Disconnect()
+
+	service, err := manager.OpenService(serviceName)
+	if err != nil {
+		config := mgr.Config{
+			DisplayName:  displayName,
+			Description:  description,
+			StartType:    mgr.StartAutomatic,
+			ErrorControl: mgr.ErrorNormal,
+		}
+		service, err = manager.CreateService(serviceName, targetExe, config)
+		if err != nil {
+			return err
+		}
+	}
+	defer service.Close()
+
+	status, err := service.Query()
+	if err == nil && status.State != svc.Stopped {
+		return nil
+	}
+	return service.Start()
+}
+
+func uninstall() error {
+	_ = stopService(15 * time.Second)
+
+	manager, err := mgr.Connect()
+	if err != nil {
+		return err
+	}
+	service, err := manager.OpenService(serviceName)
+	if err == nil {
+		err = service.Delete()
+		service.Close()
+	}
+	manager.Disconnect()
+	if err != nil {
+		return err
+	}
+	return os.RemoveAll(programDataDir())
+}
+
+func stopService(timeout time.Duration) error {
+	manager, err := mgr.Connect()
+	if err != nil {
+		return err
+	}
+	defer manager.Disconnect()
+	service, err := manager.OpenService(serviceName)
+	if err != nil {
+		return err
+	}
+	defer service.Close()
+
+	status, err := service.Query()
+	if err != nil || status.State == svc.Stopped {
+		return err
+	}
+	if _, err := service.Control(svc.Stop); err != nil {
+		return err
+	}
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		status, err = service.Query()
+		if err == nil && status.State == svc.Stopped {
+			return nil
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	return errors.New("service did not stop")
+}
+
+func ensureToken(dir string) error {
+	path := filepath.Join(dir, tokenName)
+	if _, err := os.Stat(path); err == nil {
+		return nil
+	}
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return err
+	}
+	return os.WriteFile(path, []byte(hex.EncodeToString(raw)), 0o644)
+}
+
+// ---------- loopback IPC ----------
+
+type tunnelServer struct {
+	mu       sync.Mutex
+	token    string
+	running  bool
+	shim     *shimLibrary
+	listener net.Listener
+	closed   bool
+}
+
+type request struct {
+	Token  string          `json:"token"`
+	Cmd    string          `json:"cmd"`
+	Config json.RawMessage `json:"config"`
+}
+
+type response struct {
+	OK        bool   `json:"ok"`
+	Error     string `json:"error,omitempty"`
+	Running   bool   `json:"running,omitempty"`
+	Down      int64  `json:"down,omitempty"`
+	Up        int64  `json:"up,omitempty"`
+	Available bool   `json:"available,omitempty"`
+}
+
+func newTunnelServer() (*tunnelServer, error) {
+	dir := programDataDir()
+	token, err := os.ReadFile(filepath.Join(dir, tokenName))
+	if err != nil {
+		return nil, fmt.Errorf("read token: %w", err)
+	}
+	shim, err := loadShim(filepath.Dir(mustExecutable()))
+	if err != nil {
+		return nil, err
+	}
+	return &tunnelServer{token: string(token), shim: shim}, nil
+}
+
+func (s *tunnelServer) serve() error {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return err
+	}
+	s.listener = listener
+	port := listener.Addr().(*net.TCPAddr).Port
+	endpoint := map[string]any{"port": port, "token": s.token}
+	encoded, _ := json.Marshal(endpoint)
+	if err := os.WriteFile(filepath.Join(programDataDir(), endpointName), encoded, 0o644); err != nil {
+		listener.Close()
+		return err
+	}
+
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go s.handle(conn)
+		}
+	}()
+	return nil
+}
+
+func (s *tunnelServer) handle(conn net.Conn) {
+	defer conn.Close()
+	scanner := bufio.NewScanner(conn)
+	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
+	writer := bufio.NewWriter(conn)
+	for scanner.Scan() {
+		var req request
+		if err := json.Unmarshal(scanner.Bytes(), &req); err != nil {
+			s.reply(writer, response{Error: "bad_request"})
+			continue
+		}
+		if subtle.ConstantTimeCompare([]byte(req.Token), []byte(s.token)) != 1 {
+			s.reply(writer, response{Error: "unauthorized"})
+			continue
+		}
+		s.reply(writer, s.dispatch(req))
+	}
+}
+
+func (s *tunnelServer) reply(writer *bufio.Writer, res response) {
+	encoded, _ := json.Marshal(res)
+	writer.Write(encoded)
+	writer.WriteByte('\n')
+	writer.Flush()
+}
+
+func (s *tunnelServer) dispatch(req request) response {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	switch req.Cmd {
+	case "start":
+		if len(req.Config) == 0 {
+			return response{Error: "config_invalid"}
+		}
+		if err := s.shim.start(string(req.Config)); err != nil {
+			return response{Error: "config_invalid"}
+		}
+		s.running = true
+		return response{OK: true, Running: true}
+	case "stop":
+		s.shim.stop()
+		s.running = false
+		return response{OK: true}
+	case "status":
+		running := s.running && s.shim.running()
+		s.running = running
+		return response{OK: true, Running: running}
+	case "traffic":
+		down, up, available := s.shim.traffic()
+		return response{OK: true, Down: down, Up: up, Available: available}
+	case "ping":
+		return response{OK: true}
+	default:
+		return response{Error: "bad_request"}
+	}
+}
+
+func (s *tunnelServer) shutdown() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.closed = true
+	s.running = false
+	s.shim.stop()
+	if s.listener != nil {
+		s.listener.Close()
+	}
+	_ = os.Remove(filepath.Join(programDataDir(), endpointName))
+}
+
+// ---------- libboxshim.dll ----------
+
+type shimLibrary struct {
+	dll       *windows.DLL
+	startFn   *windows.Proc
+	stopFn    *windows.Proc
+	runFn     *windows.Proc
+	trafficFn *windows.Proc
+	free      *windows.Proc
+}
+
+func loadShim(dir string) (*shimLibrary, error) {
+	dll, err := windows.LoadDLL(filepath.Join(dir, "libboxshim.dll"))
+	if err != nil {
+		return nil, fmt.Errorf("load libboxshim.dll: %w", err)
+	}
+	lib := &shimLibrary{dll: dll}
+	names := []struct {
+		name string
+		slot **windows.Proc
+	}{
+		{"libbox_start_wintun", &lib.startFn},
+		{"libbox_stop_wintun", &lib.stopFn},
+		{"libbox_wintun_running", &lib.runFn},
+		{"libbox_wintun_traffic", &lib.trafficFn},
+		{"libbox_free_string", &lib.free},
+	}
+	for _, entry := range names {
+		proc, err := dll.FindProc(entry.name)
+		if err != nil {
+			dll.Release()
+			return nil, fmt.Errorf("find %s: %w", entry.name, err)
+		}
+		*entry.slot = proc
+	}
+	return lib, nil
+}
+
+func (s *shimLibrary) start(config string) error {
+	pointer, err := syscall.BytePtrFromString(config)
+	if err != nil {
+		return err
+	}
+	result, _, _ := s.startFn.Call(uintptr(unsafe.Pointer(pointer)))
+	message := takeString(s.free, result)
+	if message != "" {
+		return errors.New(message)
+	}
+	return nil
+}
+
+func (s *shimLibrary) stop() {
+	s.stopFn.Call()
+}
+
+func (s *shimLibrary) running() bool {
+	result, _, _ := s.runFn.Call()
+	return result == 1
+}
+
+func (s *shimLibrary) traffic() (int64, int64, bool) {
+	raw, _, _ := s.trafficFn.Call()
+	payload := takeString(s.free, raw)
+	if payload == "" {
+		return 0, 0, false
+	}
+	var decoded struct {
+		Down      int64 `json:"down"`
+		Up        int64 `json:"up"`
+		Available bool  `json:"available"`
+	}
+	if err := json.Unmarshal([]byte(payload), &decoded); err != nil {
+		return 0, 0, false
+	}
+	return decoded.Down, decoded.Up, decoded.Available
+}
+
+func takeString(free *windows.Proc, pointer uintptr) string {
+	if pointer == 0 {
+		return ""
+	}
+	value := windows.BytePtrToString((*byte)(unsafe.Pointer(pointer)))
+	free.Call(pointer)
+	return value
+}
+
+// ---------- small helpers ----------
+
+func mustExecutable() string {
+	path, err := os.Executable()
+	if err != nil {
+		return "."
+	}
+	return path
+}
+
+func samePath(a, b string) bool {
+	return filepath.Clean(a) == filepath.Clean(b)
+}
+
+func copyFile(src, dst string) error {
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(dst, data, 0o755)
+}

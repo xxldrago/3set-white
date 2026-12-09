@@ -1,0 +1,300 @@
+import "dart:async";
+import "dart:convert";
+import "dart:io";
+
+import "package:path/path.dart" as p;
+
+import "../../utils/logger.dart";
+import "../ping/libbox_core.dart" show TrafficSnapshot;
+import "vpn_bridge.dart";
+
+/// Talks to `3setvpnhelper.exe`, the LocalSystem Windows service that creates
+/// the Wintun tunnel. The app itself never has administrator rights.
+///
+/// The service listens on a loopback TCP port and writes its port and a random
+/// token to `%ProgramData%\3set-vpn\endpoint.json`. Every request carries the
+/// token; the service accepts only a sanitized sing-box client config.
+class WindowsVpnBridge implements VpnBridge {
+  /// Creates the bridge; [client] and [installer] are test seams.
+  WindowsVpnBridge({
+    WindowsHelperClient? client,
+    WindowsHelperInstaller? installer,
+    VpnBridgeLog? log,
+    this._pollInterval = const Duration(seconds: 2),
+  })  : _client = client ?? TcpWindowsHelperClient(),
+        _installer = installer ?? ElevatedHelperInstaller(),
+        _log = log ?? _structuredLog;
+
+  final WindowsHelperClient _client;
+  final WindowsHelperInstaller _installer;
+  final VpnBridgeLog _log;
+  final Duration _pollInterval;
+
+  final StreamController<VpnBridgeEvent> _events =
+      StreamController<VpnBridgeEvent>.broadcast();
+
+  Timer? _poll;
+  bool _running = false;
+  bool _disposed = false;
+
+  @override
+  Stream<VpnBridgeEvent> get events => _events.stream;
+
+  /// Installs and starts the helper service when it is not reachable yet.
+  ///
+  /// The first call shows a UAC prompt once. A declined prompt surfaces as
+  /// `permission_denied`; a missing helper binary as `vpn_unsupported`.
+  @override
+  Future<void> prepare() async {
+    if (await _ping()) return;
+
+    final installed = await _installer.install();
+    if (!installed) {
+      throw const VpnBridgeException("permission_denied");
+    }
+    for (var attempt = 0; attempt < 20; attempt++) {
+      if (await _ping()) {
+        _log("prepare", <String, Object?>{"service": "ready"});
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    throw const VpnBridgeException("unreachable");
+  }
+
+  @override
+  Future<void> start(String configJson) async {
+    final config = jsonDecode(configJson);
+    final reply = await _call(<String, Object?>{
+      "cmd": "start",
+      "config": config,
+    });
+    if (reply["ok"] != true) {
+      throw VpnBridgeException(_safeCode(reply["error"]));
+    }
+    _running = true;
+    _startPolling();
+    _log("start", <String, Object?>{"result": "tunnel_up"});
+  }
+
+  @override
+  Future<void> stop() async {
+    _running = false;
+    _stopPolling();
+    try {
+      await _call(<String, Object?>{"cmd": "stop"});
+    } on Object {
+      // A stopped or unreachable service means the tunnel is already down.
+    }
+    _log("stop", <String, Object?>{"result": "tunnel_down"});
+  }
+
+  @override
+  Future<TrafficSnapshot> traffic() async {
+    final reply = await _call(<String, Object?>{"cmd": "traffic"});
+    return TrafficSnapshot(
+      down: (reply["down"] as num?)?.toInt() ?? 0,
+      up: (reply["up"] as num?)?.toInt() ?? 0,
+      available: reply["available"] == true,
+    );
+  }
+
+  /// Windows needs no per-socket protection: strict_route and the adapter
+  /// routes already keep sing-box's own traffic out of the tunnel.
+  @override
+  Future<bool> protect(int fd) async => true;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _stopPolling();
+    _events.close();
+  }
+
+  Future<bool> _ping() async {
+    try {
+      final reply = await _call(<String, Object?>{"cmd": "ping"});
+      return reply["ok"] == true;
+    } on Object {
+      return false;
+    }
+  }
+
+  Future<Map<String, Object?>> _call(Map<String, Object?> request) =>
+      _client.call(
+        request,
+        timeout: request["cmd"] == "start"
+            ? const Duration(seconds: 30)
+            : const Duration(seconds: 5),
+      );
+
+  void _startPolling() {
+    _stopPolling();
+    _poll = Timer.periodic(_pollInterval, (_) async {
+      try {
+        final reply = await _call(<String, Object?>{"cmd": "status"});
+        final running = reply["running"] == true;
+        if (_running && !running && !_disposed) {
+          _running = false;
+          _stopPolling();
+          // The service lost the tunnel without a user request.
+          _events.add(const VpnBridgeEvent("core_stopped"));
+        }
+      } on Object {
+        if (_running && !_disposed) {
+          _running = false;
+          _stopPolling();
+          _events.add(const VpnBridgeEvent("core_stopped"));
+        }
+      }
+    });
+  }
+
+  void _stopPolling() {
+    _poll?.cancel();
+    _poll = null;
+  }
+
+  static void _structuredLog(String event, Map<String, Object?> fields) {
+    createLogger("VpnBridge").logStructured(LogLevel.info, event, fields);
+  }
+
+  static String _safeCode(Object? code) {
+    const allowed = <String>{
+      "config_invalid",
+      "unreachable",
+      "core_stopped",
+      "permission_denied",
+    };
+    return code is String && allowed.contains(code) ? code : "config_invalid";
+  }
+}
+
+/// One request/reply round trip to the helper service.
+abstract interface class WindowsHelperClient {
+  /// Sends [request] and returns the decoded reply.
+  Future<Map<String, Object?>> call(
+    Map<String, Object?> request, {
+    Duration timeout,
+  });
+}
+
+/// Production client: reads the endpoint file and speaks JSON lines over
+/// loopback TCP.
+class TcpWindowsHelperClient implements WindowsHelperClient {
+  /// Creates the client; [dataDir] is a test seam.
+  TcpWindowsHelperClient({String? dataDir})
+      : _dataDir = dataDir ?? defaultDataDir();
+
+  final String _dataDir;
+  _Endpoint? _cached;
+
+  @override
+  Future<Map<String, Object?>> call(
+    Map<String, Object?> request, {
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    final endpoint = _cached ?? await _readEndpoint();
+    try {
+      return await _exchange(endpoint, request, timeout);
+    } on Object {
+      // The service may have restarted on a new port; re-read once.
+      _cached = null;
+      final refreshed = await _readEndpoint();
+      _cached = refreshed;
+      return _exchange(refreshed, request, timeout);
+    }
+  }
+
+  Future<Map<String, Object?>> _exchange(
+    _Endpoint endpoint,
+    Map<String, Object?> request,
+    Duration timeout,
+  ) async {
+    final socket = await Socket.connect(
+      InternetAddress.loopbackIPv4,
+      endpoint.port,
+      timeout: timeout,
+    );
+    try {
+      final payload = jsonEncode(
+        <String, Object?>{...request, "token": endpoint.token},
+      );
+      socket.write("$payload\n");
+      final line = await socket
+          .cast<List<int>>()
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .first
+          .timeout(timeout);
+      final decoded = jsonDecode(line);
+      if (decoded is! Map<Object?, Object?>) {
+        throw const FormatException("helper reply is not an object");
+      }
+      return Map<String, Object?>.from(decoded);
+    } finally {
+      socket.destroy();
+    }
+  }
+
+  Future<_Endpoint> _readEndpoint() async {
+    final file = File(p.join(_dataDir, "endpoint.json"));
+    if (!await file.exists()) {
+      throw const FileSystemException("VPN helper is not installed");
+    }
+    final decoded = jsonDecode(await file.readAsString());
+    if (decoded is! Map<Object?, Object?>) {
+      throw const FormatException("bad helper endpoint file");
+    }
+    final port = decoded["port"];
+    final token = decoded["token"];
+    if (port is! int || token is! String) {
+      throw const FormatException("bad helper endpoint file");
+    }
+    return _cached = _Endpoint(port, token);
+  }
+
+  /// `%ProgramData%\3set-vpn`, the helper's fixed data directory.
+  static String defaultDataDir() {
+    final base = Platform.environment["PROGRAMDATA"];
+    return p.join(base == null || base.isEmpty ? r"C:\ProgramData" : base,
+        "3set-vpn");
+  }
+}
+
+/// Installs and starts the helper service with one UAC prompt.
+abstract interface class WindowsHelperInstaller {
+  /// Returns true when the service was installed (or already was) and runs.
+  Future<bool> install();
+}
+
+/// Runs `3setvpnhelper.exe install` through `Start-Process -Verb RunAs`.
+class ElevatedHelperInstaller implements WindowsHelperInstaller {
+  @override
+  Future<bool> install() async {
+    final helper = File(p.join(
+      p.dirname(Platform.resolvedExecutable),
+      "3setvpnhelper.exe",
+    ));
+    if (!await helper.exists()) {
+      throw const VpnBridgeException("vpn_unsupported");
+    }
+    final script = "Start-Process -FilePath '${helper.path}' "
+        "-ArgumentList 'install' -Verb RunAs -Wait -PassThru "
+        "| Select-Object -ExpandProperty ExitCode";
+    final result = await Process.run(
+      "powershell",
+      <String>["-NoProfile", "-NonInteractive", "-Command", script],
+    );
+    if (result.exitCode != 0) return false;
+    final code = int.tryParse(result.stdout.toString().trim());
+    return code == 0;
+  }
+}
+
+class _Endpoint {
+  const _Endpoint(this.port, this.token);
+
+  final int port;
+  final String token;
+}

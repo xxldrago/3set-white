@@ -8,8 +8,9 @@ import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "../../utils/logger.dart";
-import "../ping/libbox_core.dart";
 import "../ping/generated/libbox_bindings.dart";
+import "../ping/libbox_core.dart";
+import "windows_vpn_bridge.dart";
 
 /// Name of the single Flutter ↔ Kotlin VPN method channel.
 const String vpnMethodChannel = "com.u3set.mobile/vpn";
@@ -172,8 +173,7 @@ class MethodChannelVpnBridge implements VpnBridge {
     bool? tunnelSupported,
   })  : _channel = channel ?? MethodVpnChannel(),
         _core = core ?? LibboxVpnCore(),
-        _tunnelSupported =
-            tunnelSupported ?? (!Platform.isMacOS && !Platform.isWindows),
+        _tunnelSupported = tunnelSupported ?? !Platform.isMacOS,
         _log = log ?? _structuredLog {
     _channel.setCallHandler(_onNativeEvent);
     // WR-02: the production core is the only one that can install the native
@@ -186,10 +186,10 @@ class MethodChannelVpnBridge implements VpnBridge {
   final VpnChannel _channel;
   final VpnCore _core;
 
-  /// Whether this platform can open a tunnel at all. False on macOS and
-  /// Windows: neither has a native VPN channel yet (macOS also needs the
-  /// `packet-tunnel-provider` NetworkExtension entitlement from Apple), so
-  /// connecting is impossible there.
+  /// Whether this platform can open a tunnel at all. False on macOS: it has
+  /// no native VPN channel yet (it also needs the `packet-tunnel-provider`
+  /// NetworkExtension entitlement from Apple). Windows does not use this class:
+  /// [vpnBridgeProvider] returns [WindowsVpnBridge] there.
   final bool _tunnelSupported;
 
   final VpnBridgeLog _log;
@@ -370,7 +370,10 @@ class MethodChannelVpnBridge implements VpnBridge {
 
 /// Injectable bridge provider used by the connection FSM (plan 05).
 final Provider<VpnBridge> vpnBridgeProvider = Provider<VpnBridge>((ref) {
-  final bridge = MethodChannelVpnBridge();
+  // Windows has no method channel: a LocalSystem service owns the Wintun
+  // adapter, so the app talks to that service instead.
+  final bridge =
+      Platform.isWindows ? WindowsVpnBridge() : MethodChannelVpnBridge();
   ref.onDispose(bridge.dispose);
   return bridge;
 });

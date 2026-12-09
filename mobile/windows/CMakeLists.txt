@@ -91,6 +91,8 @@ else()
 endif()
 set(SHIM_GO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../native/libbox_shim")
 set(SHIM_DLL "${CMAKE_CURRENT_SOURCE_DIR}/../build/windows-${SHIM_ARCH}/libboxshim.dll")
+set(HELPER_EXE "${CMAKE_CURRENT_SOURCE_DIR}/../build/windows-${SHIM_ARCH}/3setvpnhelper.exe")
+set(WINTUN_DLL "${CMAKE_CURRENT_SOURCE_DIR}/../build/windows-${SHIM_ARCH}/wintun.dll")
 
 # Rebuild when the DLL is missing or older than any Go source. build.sh needs
 # bash (Git for Windows / MSYS2) and a mingw-w64 gcc on PATH.
@@ -98,7 +100,10 @@ set(SHIM_STALE FALSE)
 if(NOT EXISTS "${SHIM_DLL}")
   set(SHIM_STALE TRUE)
 else()
-  file(GLOB_RECURSE SHIM_SOURCES "${SHIM_GO_DIR}/*.go" "${SHIM_GO_DIR}/go.mod")
+  file(GLOB_RECURSE SHIM_SOURCES
+    "${SHIM_GO_DIR}/*.go"
+    "${SHIM_GO_DIR}/winhelper/*.go"
+    "${SHIM_GO_DIR}/go.mod")
   foreach(SHIM_SOURCE ${SHIM_SOURCES})
     if("${SHIM_SOURCE}" IS_NEWER_THAN "${SHIM_DLL}")
       set(SHIM_STALE TRUE)
@@ -131,6 +136,25 @@ else()
   # A missing shim only downgrades the ping to the TCP fallback, so it must not
   # fail the whole Windows build.
   message(WARNING "libboxshim.dll is missing: the app ships without the libbox shim and server ping falls back to TCP.")
+endif()
+
+# === Windows VPN helper ===
+# The helper service creates the Wintun tunnel with administrator rights. It
+# ships next to runner.exe together with the shim it loads and wintun.dll that
+# sing-box needs. `native/libbox_shim/build.sh windows <arch>` builds the exe;
+# `fetch_wintun.sh <arch>` downloads the pinned DLL.
+if(EXISTS "${HELPER_EXE}")
+  install(FILES "${HELPER_EXE}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    COMPONENT Runtime)
+else()
+  message(WARNING "3setvpnhelper.exe is missing: the app cannot create a VPN tunnel on Windows.")
+endif()
+
+if(EXISTS "${WINTUN_DLL}")
+  install(FILES "${WINTUN_DLL}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    COMPONENT Runtime)
+else()
+  message(WARNING "wintun.dll is missing: run native/libbox_shim/fetch_wintun.sh ${SHIM_ARCH} or the helper cannot create a TUN adapter.")
 endif()
 
 install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"

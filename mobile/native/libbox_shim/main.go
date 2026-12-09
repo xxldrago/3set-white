@@ -708,11 +708,14 @@ func urltestGroups(configJSON string) map[string]string {
 
 //export libbox_setup
 func libbox_setup(basePath *C.char, workingPath *C.char, tempPath *C.char) *C.char {
+	port, secret := commandServerEndpoint()
 	err := libbox.Setup(&libbox.SetupOptions{
-		BasePath:    C.GoString(basePath),
-		WorkingPath: C.GoString(workingPath),
-		TempPath:    C.GoString(tempPath),
-		AppVersion:  "3set-mobile",
+		BasePath:                C.GoString(basePath),
+		WorkingPath:             C.GoString(workingPath),
+		TempPath:                C.GoString(tempPath),
+		CommandServerListenPort: port,
+		CommandServerSecret:     secret,
+		AppVersion:              "3set-mobile",
 	})
 	if err != nil {
 		return cErrorMessage("libbox setup failed")

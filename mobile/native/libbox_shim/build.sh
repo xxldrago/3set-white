@@ -13,6 +13,10 @@ SHIM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MOBILE_DIR="$(cd "${SHIM_DIR}/../.." && pwd)"
 LIBBOX_VERSION="1.14.4"
 BUILD_TAGS="with_gvisor,with_quic,with_wireguard,with_utls,with_naive_outbound,with_clash_api,badlinkname,tfogo_checklinkname0"
+# Naive outbound pulls cronet-go, whose prebuilt iOS libcronet.a misses
+# base::MessagePumpKqueue::InitializeFeatures, so the iOS dylib cannot link.
+# Server ping does not need the naive protocol; drop it on iOS only.
+IOS_BUILD_TAGS="${BUILD_TAGS//,with_naive_outbound/}"
 # with_utls is required for Reality. -checklinkname=0 is required by sing-box.
 LDFLAGS="-X github.com/sagernet/sing-box/constant.Version=${LIBBOX_VERSION} -s -w -buildid= -checklinkname=0"
 HEADER_OUT="${SHIM_DIR}/libbox_shim.h"
@@ -25,6 +29,8 @@ go_build() {
   local goos="${5:-}"
   local goarch="${6:-}"
   local goarm="${7:-}"
+  local tags="${8:-${BUILD_TAGS}}"
+  local buildmode="${9:-c-shared}"
   local header="${out%.*}.h"
 
   mkdir -p "$(dirname "${out}")"
@@ -40,7 +46,7 @@ go_build() {
       export GOARM="${goarm}"
     fi
     CGO_ENABLED=1 CC="${cc}" CGO_CFLAGS="${cflags}" CGO_LDFLAGS="${cflags}" \
-      go build -trimpath -buildmode=c-shared -tags "${BUILD_TAGS}" \
+      go build -trimpath -buildmode="${buildmode}" -tags "${tags}" \
         -ldflags "${LDFLAGS} ${extra_ldflags}" -o "${out}" "${SHIM_DIR}"
   )
 
@@ -52,7 +58,16 @@ go_build() {
 
 build_host() {
   local out="${MOBILE_DIR}/build/libboxshim.dylib"
-  go_build "$(command -v clang)" "${out}"
+  local cc flags=""
+  # Prefer the Xcode toolchain: a newer CommandLineTools SDK can be newer than
+  # the linker Go picks, and then every .tbd is rejected as malformed.
+  if command -v xcrun >/dev/null 2>&1; then
+    cc="$(xcrun -sdk macosx -find clang)"
+    flags="-isysroot $(xcrun -sdk macosx --show-sdk-path) -mmacosx-version-min=12.0"
+  else
+    cc="$(command -v clang)"
+  fi
+  go_build "${cc}" "${out}" "${flags}"
   echo "host dylib: ${out}"
 }
 
@@ -106,32 +121,83 @@ build_android() {
   fi
 }
 
+# Go cannot build c-shared for ios (`-buildmode=c-shared not supported on
+# ios/arm64`), so the iOS slices are built as a c-archive and linked into a
+# dylib here. The app is not linked against it either way; it is opened through
+# `@rpath/libboxshim.dylib` from dart:ffi like the macOS bundle.
+link_ios_dylib() {
+  local cc="$1"
+  local sdk="$2"
+  local arch="$3"
+  local minflag="$4"
+  local archive="$5"
+  local out="$6"
+
+  "${cc}" -dynamiclib -arch "${arch}" -isysroot "${sdk}" "${minflag}" \
+    -Wl,-all_load -Wl,-install_name,@rpath/libboxshim.dylib \
+    -Wl,-headerpad_max_install_names "${archive}" -o "${out}" \
+    -lresolv -lobjc \
+    -framework CoreFoundation -framework Foundation -framework Security \
+    -framework IOKit -framework Network -framework UIKit
+}
+
 build_ios() {
   if ! command -v xcrun >/dev/null 2>&1; then
     echo "SKIP iOS: xcrun is not available on this host." >&2
     return 0
   fi
 
-  local sdk cc out
+  local sdk cc out archive flags
   sdk="$(xcrun -sdk iphoneos -show-sdk-path)"
   cc="$(xcrun -sdk iphoneos -find clang)"
   out="${MOBILE_DIR}/build/ios-arm64/libboxshim.dylib"
-  local flags="-arch arm64 -isysroot ${sdk} -miphoneos-version-min=15.0"
-  go_build "${cc}" "${out}" "${flags}" "-extldflags=${flags}"
-  echo "iOS arm64: ${out} (CI wraps it into a .xcframework; no NetworkExtension needed for urltest-only)"
+  archive="${out%.dylib}.a"
+  flags="-arch arm64 -isysroot ${sdk} -miphoneos-version-min=15.0"
+  # The flags are already in CGO_LDFLAGS (go_build sets it); -extldflags would
+  # be split on spaces by the Go linker and rejected.
+  go_build "${cc}" "${archive}" "${flags}" "" ios arm64 "" "${IOS_BUILD_TAGS}" c-archive
+  link_ios_dylib "${cc}" "${sdk}" arm64 -miphoneos-version-min=15.0 \
+    "${archive}" "${out}"
+  echo "iOS arm64: ${out}"
+}
+
+# Simulator slice is a development convenience; the device slice is what ships.
+build_ios_simulator() {
+  if ! command -v xcrun >/dev/null 2>&1; then
+    echo "SKIP iOS simulator: xcrun is not available on this host." >&2
+    return 0
+  fi
+
+  local arch="${1:-$(uname -m)}"
+  local goarch="${arch}"
+  if [ "${arch}" = "x86_64" ]; then
+    goarch="amd64"
+  fi
+  local sdk cc out archive tags minflag
+  sdk="$(xcrun -sdk iphonesimulator -show-sdk-path)"
+  cc="$(xcrun -sdk iphonesimulator -find clang)"
+  out="${MOBILE_DIR}/build/ios-simulator-${arch}/libboxshim.dylib"
+  archive="${out%.dylib}.a"
+  tags="${IOS_BUILD_TAGS},iossimulator"
+  minflag="-mios-simulator-version-min=15.0"
+  go_build "${cc}" "${archive}" "-arch ${arch} -isysroot ${sdk} ${minflag}" "" \
+    ios "${goarch}" "" "${tags}" c-archive
+  link_ios_dylib "${cc}" "${sdk}" "${arch}" "${minflag}" "${archive}" "${out}"
+  echo "iOS simulator ${arch}: ${out}"
 }
 
 case "${1:-host}" in
   host) build_host ;;
   android) build_android ;;
   ios) build_ios ;;
+  ios-simulator) build_ios_simulator "${2:-}" ;;
   all)
     build_host
     build_android
     build_ios
     ;;
   *)
-    echo "Usage: $0 {host|android|ios|all}" >&2
+    echo "Usage: $0 {host|android|ios|ios-simulator [arch]|all}" >&2
     exit 2
     ;;
 esac

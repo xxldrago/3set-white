@@ -176,16 +176,11 @@ ffi.DynamicLibrary openShimLibrary() {
   if (Platform.isAndroid) {
     return ffi.DynamicLibrary.open("libboxshim.so");
   }
-  if (Platform.isMacOS) {
-    // The macOS app is not linked against the shim; it is embedded into
-    // Contents/Frameworks by macos/embed_libbox_shim.sh and opened by path.
-    final exeDir = File(Platform.resolvedExecutable).parent;
-    return ffi.DynamicLibrary.open(
-      "${exeDir.parent.path}/Frameworks/libboxshim.dylib",
-    );
-  }
-  if (Platform.isIOS) {
-    return ffi.DynamicLibrary.process();
+  if (Platform.isMacOS || Platform.isIOS) {
+    // Neither app is linked against the shim; macos/embed_libbox_shim.sh and
+    // ios/embed_libbox_shim.sh copy it into the bundle Frameworks directory,
+    // which both targets keep on the executable rpath.
+    return ffi.DynamicLibrary.open("@rpath/libboxshim.dylib");
   }
   throw const LibboxWorkerException("unavailable");
 }

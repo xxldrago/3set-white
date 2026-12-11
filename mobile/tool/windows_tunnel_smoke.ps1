@@ -263,14 +263,18 @@ try {
   Write-Output "== a standard user (no administrator rights) reads the endpoint"
   $plainUser = "3setprobe"
   $plainPass = "3s-Prb-" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "Qz9"
+  $secure = ConvertTo-SecureString $plainPass -AsPlainText -Force
   $plainCreated = $false
   try {
-    $null = net user $plainUser $plainPass /add 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "cannot create the standard user $plainUser" }
+    try {
+      $null = New-LocalUser -Name $plainUser -Password $secure -PasswordNeverExpires `
+        -AccountNeverExpires -ErrorAction Stop
+    } catch {
+      throw "cannot create the standard user $($plainUser): $($_.Exception.Message)"
+    }
     $plainCreated = $true
     $reportPath = Join-Path $env:SystemRoot "Temp\3set-endpoint-probe.json"
     Remove-Item $reportPath -ErrorAction SilentlyContinue
-    $secure = ConvertTo-SecureString $plainPass -AsPlainText -Force
     $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$plainUser", $secure)
     $probe = Join-Path $PSScriptRoot "windows_endpoint_probe.ps1"
     $probeRun = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
@@ -289,7 +293,9 @@ try {
     Remove-Item $reportPath -ErrorAction SilentlyContinue
     Write-Output "standard user: read endpoint.json and pinged the helper"
   } finally {
-    if ($plainCreated) { $null = net user $plainUser /delete 2>&1 }
+    if ($plainCreated) {
+      try { Remove-LocalUser -Name $plainUser -ErrorAction Stop } catch { }
+    }
   }
 
   $endpoint = Read-Endpoint

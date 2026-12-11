@@ -301,7 +301,14 @@ func ensureToken(dir string) error {
 
 // installingUserSID returns the SID string of the account that ran
 // `install` (the token user of this elevation process), or "" on failure.
+// The environment variable THREESET_INSTALLER_SID overrides the token user:
+// the Windows smoke test installs from an already elevated runner but must
+// name a standard user as the app user. Production never sets it, so the
+// token SID (the user who approved the UAC prompt) is used.
 func installingUserSID() string {
+	if sid := strings.TrimSpace(os.Getenv("THREESET_INSTALLER_SID")); sid != "" {
+		return sid
+	}
 	user, err := windows.GetCurrentProcessToken().GetTokenUser()
 	if err != nil || user == nil || user.User.Sid == nil {
 		return ""

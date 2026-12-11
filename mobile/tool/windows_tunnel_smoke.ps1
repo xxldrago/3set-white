@@ -37,9 +37,8 @@ $started = $false
 $installed = $false
 $plainCreated = $false
 $otherCreated = $false
-# Registry values the UAC checks change; $null means they were never touched.
+# Registry value the UAC check changes; $null means it was never touched.
 $consentUserPrev = $null
-$consentAdminPrev = $null
 
 # The test VPN server. The password is a throw-away value for this local
 # server only; it is not a product secret.
@@ -234,8 +233,10 @@ try {
   Write-Output "server: sing-box $singBoxVersion shadowsocks on 127.0.0.1:$ServerPort"
 
   # Two standard accounts model the real users of the helper:
-  #   - `3setprobe` installs the service (the app user who approved UAC) and
-  #     must be able to read the endpoint and talk to the service;
+  #   - `3setprobe` is the user who installed the service in production (the
+  #     app user who approved UAC) and must be able to read the endpoint and
+  #     talk to the service; the smoke runner installs with an elevated token
+  #     but names this account as the installer (see the install step below);
   #   - `3setother` never installed anything and must not read the token.
   # The installer account is created before install, because `install` records
   # the SID of the account that runs it. Running install as this standard
@@ -267,34 +268,21 @@ try {
   $otherCred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$otherUser", $otherSecure)
 
   Write-Output "== install the helper service as the app does"
-  # As in production: the standard user causes the elevation, and the elevated
-  # helper process runs as that same standard user with an admin token. On
-  # this headless runner nobody can click a UAC prompt, so the elevation is
-  # granted by policy instead: ConsentPromptBehaviorAdmin = 0 auto-approves
-  # elevation requests, and Start-Process -Verb RunAs as the standard user
-  # gives the helper a full token whose user SID is the installer's. The old
-  # value is restored in the finally block. (/trustlevel cannot do this: it
-  # only lowers privileges, never elevates.)
-  $consentKey = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
-  $consentAdminPrev = (Get-ItemProperty $consentKey -Name ConsentPromptBehaviorAdmin -ErrorAction SilentlyContinue).ConsentPromptBehaviorAdmin
-  Set-ItemProperty $consentKey -Name ConsentPromptBehaviorAdmin -Value 0 -Type DWord -ErrorAction Stop
-  Write-Output "uac policy: ConsentPromptBehaviorAdmin = 0 (auto-approve), was '$consentAdminPrev'"
-  $installReport = Join-Path $env:SystemRoot "Temp\3set-install-probe.json"
-  Remove-Item $installReport -ErrorAction SilentlyContinue
-  $installProbe = Join-Path $PSScriptRoot "windows_install_probe.ps1"
-  $installRun = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
-    -ArgumentList @("-NoProfile", "-File", $installProbe, "-Helper", $helperExe, "-Out", $installReport) `
-    -Credential $cred -Wait -PassThru -WindowStyle Hidden
-  if (-not (Test-Path $installReport)) {
-    throw "the installer probe wrote no report (exit $($installRun.ExitCode))"
-  }
-  $installResult = Get-Content $installReport -Raw | ConvertFrom-Json
-  Remove-Item $installReport -ErrorAction SilentlyContinue
-  Write-Output "install as $($installResult.user): exit $($installResult.exitCode), stdout '$($installResult.stdout)', stderr '$($installResult.stderr)'"
-  if ($installResult.error) { throw "the installer probe failed: $($installResult.error)" }
-  if ($installResult.exitCode -ne 0 -or $installResult.stdout -ne "0") {
-    throw "helper install failed (shell exit $($installResult.exitCode), helper exit '$($installResult.stdout)')"
-  }
+  # The smoke runner is already elevated, so it installs directly. To make the
+  # DACL name the standard installer user -- not the runner admin -- the
+  # helper reads the installer SID from the environment variable
+  # THREESET_INSTALLER_SID when it is set, and from its own token otherwise.
+  # In production nothing sets the variable: the elevated install process runs
+  # as the user who approved the UAC prompt, so its token already carries
+  # that SID. (An elevation request from a standard account with no admin
+  # credentials is refused by the system -- "operation was canceled by the
+  # user" -- so the probe cannot ask for elevation from the CI runner.)
+  $installerSidForHelper = (New-Object System.Security.Principal.NTAccount("$env:COMPUTERNAME\$installerUser")).Translate([System.Security.Principal.SecurityIdentifier]).Value
+  $env:THREESET_INSTALLER_SID = $installerSidForHelper
+  Write-Output "installer SID for the helper: $installerSidForHelper"
+  & $helperExe install
+  if ($LASTEXITCODE -ne 0) { throw "helper install failed with exit code $LASTEXITCODE" }
+  Remove-Item Env:\THREESET_INSTALLER_SID -ErrorAction SilentlyContinue
   $installed = $true
 
   $service = Get-Service -Name $serviceName -ErrorAction Stop
@@ -618,12 +606,6 @@ try {
     try {
       Set-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" `
         -Name ConsentPromptBehaviorUser -Value ([int]$consentUserPrev) -Type DWord -ErrorAction Stop
-    } catch { }
-  }
-  if ($null -ne $consentAdminPrev) {
-    try {
-      Set-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" `
-        -Name ConsentPromptBehaviorAdmin -Value ([int]$consentAdminPrev) -Type DWord -ErrorAction Stop
     } catch { }
   }
   if ($installed) {

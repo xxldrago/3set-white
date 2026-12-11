@@ -2,6 +2,7 @@ import "dart:convert";
 
 import "package:flutter_test/flutter_test.dart";
 import "package:mobile/core/vpn/vpn_bridge.dart";
+import "package:mobile/core/vpn/windows_current_user_sid.dart";
 import "package:mobile/core/vpn/windows_vpn_bridge.dart";
 
 /// Records requests and answers from a scripted reply list.
@@ -38,39 +39,68 @@ class FakeInstaller implements WindowsHelperInstaller {
 }
 
 void main() {
-  test("prepare starts the service through the installer and waits for ping",
-      () async {
-    final client = FakeHelperClient(<Map<String, Object?>>[
-      <String, Object?>{"ok": false, "error": "unreachable"},
-      <String, Object?>{"ok": true},
-    ]);
-    final installer = FakeInstaller(true);
-    final bridge = WindowsVpnBridge(client: client, installer: installer);
-    addTearDown(bridge.dispose);
+  test(
+    "elevation passes the app SID so UAC admin credentials cannot take over",
+    () {
+      final script = ElevatedHelperInstaller.elevationScript(
+        r"C:\3set\3setvpnhelper.exe",
+        "S-1-5-21-1-2-3-1001",
+      );
 
-    await bridge.prepare();
+      expect(
+        script,
+        contains("-ArgumentList 'install','S-1-5-21-1-2-3-1001' -Verb RunAs"),
+      );
+      expect(script, contains(r"-FilePath 'C:\3set\3setvpnhelper.exe'"));
+    },
+  );
 
-    expect(installer.calls, 1);
-    expect(client.requests.last["cmd"], "ping");
+  test("the SID reader honors the test seam", () {
+    windowsCurrentUserSidOverride = () => "S-1-5-21-9-9-9-1001";
+    addTearDown(() => windowsCurrentUserSidOverride = null);
+
+    expect(windowsCurrentUserSid(), "S-1-5-21-9-9-9-1001");
   });
+
+  test(
+    "prepare starts the service through the installer and waits for ping",
+    () async {
+      final client = FakeHelperClient(<Map<String, Object?>>[
+        <String, Object?>{"ok": false, "error": "unreachable"},
+        <String, Object?>{"ok": true},
+      ]);
+      final installer = FakeInstaller(true);
+      final bridge = WindowsVpnBridge(client: client, installer: installer);
+      addTearDown(bridge.dispose);
+
+      await bridge.prepare();
+
+      expect(installer.calls, 1);
+      expect(client.requests.last["cmd"], "ping");
+    },
+  );
 
   test("prepare maps a declined UAC prompt to permission_denied", () async {
     final client = FakeHelperClient(<Map<String, Object?>>[]);
-    final bridge =
-        WindowsVpnBridge(client: client, installer: FakeInstaller(false));
+    final bridge = WindowsVpnBridge(
+      client: client,
+      installer: FakeInstaller(false),
+    );
     addTearDown(bridge.dispose);
 
     await expectLater(
       bridge.prepare(),
-      throwsA(isA<VpnBridgeException>()
-          .having((e) => e.code, "code", "permission_denied")),
+      throwsA(
+        isA<VpnBridgeException>().having(
+          (e) => e.code,
+          "code",
+          "permission_denied",
+        ),
+      ),
     );
     // One failed ping, then the installer declines; no start is attempted.
     expect(client.requests.single["cmd"], "ping");
-    expect(
-      client.requests.where((r) => r["cmd"] == "start"),
-      isEmpty,
-    );
+    expect(client.requests.where((r) => r["cmd"] == "start"), isEmpty);
   });
 
   test("a working service needs no elevation attempt", () async {
@@ -80,8 +110,7 @@ void main() {
       <String, Object?>{"ok": true},
     ]);
     final installer = FakeInstaller(false);
-    final bridge =
-        WindowsVpnBridge(client: client, installer: installer);
+    final bridge = WindowsVpnBridge(client: client, installer: installer);
     addTearDown(bridge.dispose);
 
     await bridge.prepare();
@@ -95,8 +124,10 @@ void main() {
       <String, Object?>{"ok": true, "running": true},
       <String, Object?>{"ok": true},
     ]);
-    final bridge =
-        WindowsVpnBridge(client: client, installer: FakeInstaller(true));
+    final bridge = WindowsVpnBridge(
+      client: client,
+      installer: FakeInstaller(true),
+    );
     addTearDown(bridge.dispose);
 
     await bridge.start(jsonEncode(<String, Object?>{"inbounds": []}));
@@ -111,28 +142,32 @@ void main() {
     final client = FakeHelperClient(<Map<String, Object?>>[
       <String, Object?>{"ok": false, "error": "config_invalid"},
     ]);
-    final bridge =
-        WindowsVpnBridge(client: client, installer: FakeInstaller(true));
+    final bridge = WindowsVpnBridge(
+      client: client,
+      installer: FakeInstaller(true),
+    );
     addTearDown(bridge.dispose);
 
     await expectLater(
       bridge.start("{}"),
-      throwsA(isA<VpnBridgeException>()
-          .having((e) => e.code, "code", "config_invalid")),
+      throwsA(
+        isA<VpnBridgeException>().having(
+          (e) => e.code,
+          "code",
+          "config_invalid",
+        ),
+      ),
     );
   });
 
   test("traffic reads live counters", () async {
     final client = FakeHelperClient(<Map<String, Object?>>[
-      <String, Object?>{
-        "ok": true,
-        "down": 120,
-        "up": 80,
-        "available": true,
-      },
+      <String, Object?>{"ok": true, "down": 120, "up": 80, "available": true},
     ]);
-    final bridge =
-        WindowsVpnBridge(client: client, installer: FakeInstaller(true));
+    final bridge = WindowsVpnBridge(
+      client: client,
+      installer: FakeInstaller(true),
+    );
     addTearDown(bridge.dispose);
 
     final traffic = await bridge.traffic();
@@ -155,7 +190,9 @@ void main() {
 
     final event = bridge.events.first;
     await bridge.start("{}");
-    expect((await event.timeout(const Duration(seconds: 1))).code,
-        "core_stopped");
+    expect(
+      (await event.timeout(const Duration(seconds: 1))).code,
+      "core_stopped",
+    );
   });
 }

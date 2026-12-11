@@ -7,6 +7,7 @@ import "package:path/path.dart" as p;
 import "../../utils/logger.dart";
 import "../ping/libbox_core.dart" show TrafficSnapshot;
 import "vpn_bridge.dart";
+import "windows_current_user_sid.dart";
 
 /// Talks to `3setvpnhelper.exe`, the LocalSystem Windows service that creates
 /// the Wintun tunnel. The app itself never has administrator rights.
@@ -16,8 +17,10 @@ import "vpn_bridge.dart";
 /// token; the service accepts only a sanitized sing-box client config.
 ///
 /// That file has an explicit DACL: LocalSystem and Administrators own it, and
-/// only the user who installed the helper keeps read access, because the app
-/// runs as that user. The token in `auth.token` stays closed to normal users.
+/// only the user who runs this app keeps read access, because the app runs as
+/// that user. The app passes its own SID to the elevated installer, so the
+/// grant stays correct even when UAC is approved with different admin
+/// credentials. The token in `auth.token` stays closed to normal users.
 class WindowsVpnBridge implements VpnBridge {
   /// Creates the bridge; [client] and [installer] are test seams.
   WindowsVpnBridge({
@@ -25,9 +28,9 @@ class WindowsVpnBridge implements VpnBridge {
     WindowsHelperInstaller? installer,
     VpnBridgeLog? log,
     this._pollInterval = const Duration(seconds: 2),
-  })  : _client = client ?? TcpWindowsHelperClient(),
-        _installer = installer ?? ElevatedHelperInstaller(),
-        _log = log ?? _structuredLog;
+  }) : _client = client ?? TcpWindowsHelperClient(),
+       _installer = installer ?? ElevatedHelperInstaller(),
+       _log = log ?? _structuredLog;
 
   final WindowsHelperClient _client;
   final WindowsHelperInstaller _installer;
@@ -188,7 +191,7 @@ abstract interface class WindowsHelperClient {
 class TcpWindowsHelperClient implements WindowsHelperClient {
   /// Creates the client; [dataDir] is a test seam.
   TcpWindowsHelperClient({String? dataDir})
-      : _dataDir = dataDir ?? defaultDataDir();
+    : _dataDir = dataDir ?? defaultDataDir();
 
   final String _dataDir;
   _Endpoint? _cached;
@@ -221,9 +224,10 @@ class TcpWindowsHelperClient implements WindowsHelperClient {
       timeout: timeout,
     );
     try {
-      final payload = jsonEncode(
-        <String, Object?>{...request, "token": endpoint.token},
-      );
+      final payload = jsonEncode(<String, Object?>{
+        ...request,
+        "token": endpoint.token,
+      });
       socket.write("$payload\n");
       final line = await socket
           .cast<List<int>>()
@@ -261,8 +265,10 @@ class TcpWindowsHelperClient implements WindowsHelperClient {
   /// `%ProgramData%\3set-vpn`, the helper's fixed data directory.
   static String defaultDataDir() {
     final base = Platform.environment["PROGRAMDATA"];
-    return p.join(base == null || base.isEmpty ? r"C:\ProgramData" : base,
-        "3set-vpn");
+    return p.join(
+      base == null || base.isEmpty ? r"C:\ProgramData" : base,
+      "3set-vpn",
+    );
   }
 }
 
@@ -272,7 +278,13 @@ abstract interface class WindowsHelperInstaller {
   Future<bool> install();
 }
 
-/// Runs `3setvpnhelper.exe install` through `Start-Process -Verb RunAs`.
+/// Runs `3setvpnhelper.exe install <sid>` through `Start-Process -Verb RunAs`.
+///
+/// The SID is this app's own unelevated user SID. The elevated helper records
+/// it and grants endpoint.json to that user, even when UAC is approved with
+/// different admin credentials (for example a shared admin account). Without
+/// the argument the helper would grant its own elevated token user instead,
+/// which is the admin account, not the app user.
 ///
 /// A declined prompt makes Start-Process write an error and print no exit
 /// code, so `install()` returns false and the caller shows the
@@ -285,24 +297,43 @@ class ElevatedHelperInstaller implements WindowsHelperInstaller {
   /// Upper bound for the elevation call, including the user's decision.
   final Duration timeout;
 
+  /// The path of the bundled helper executable, or null when it is missing.
+  static String? helperPath() {
+    final helper = File(
+      p.join(p.dirname(Platform.resolvedExecutable), "3setvpnhelper.exe"),
+    );
+    return helper.existsSync() ? helper.path : null;
+  }
+
+  /// The PowerShell command line that runs [helper] elevated with
+  /// [clientSid] as the argument the helper records for endpoint.json.
+  ///
+  /// The SID is passed even when empty: the helper then falls back to the
+  /// token of its own elevated process.
+  static String elevationScript(String helper, String clientSid) {
+    final quotedHelper = helper.replaceAll("'", "''");
+    final quotedSid = clientSid.replaceAll("'", "''");
+    return "Start-Process -FilePath '$quotedHelper' "
+        "-ArgumentList 'install','$quotedSid' -Verb RunAs -Wait -PassThru "
+        "| Select-Object -ExpandProperty ExitCode";
+  }
+
   @override
   Future<bool> install() async {
-    final helper = File(p.join(
-      p.dirname(Platform.resolvedExecutable),
-      "3setvpnhelper.exe",
-    ));
-    if (!await helper.exists()) {
+    final helper = helperPath();
+    if (helper == null) {
       throw const VpnBridgeException("vpn_unsupported");
     }
-    final script = "Start-Process -FilePath '${helper.path}' "
-        "-ArgumentList 'install' -Verb RunAs -Wait -PassThru "
-        "| Select-Object -ExpandProperty ExitCode";
+    final clientSid = windowsCurrentUserSid();
+    final script = elevationScript(helper, clientSid);
     final Process process;
     try {
-      process = await Process.start(
-        "powershell",
-        <String>["-NoProfile", "-NonInteractive", "-Command", script],
-      );
+      process = await Process.start("powershell", <String>[
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        script,
+      ]);
     } on ProcessException {
       // No usable shell: the app reports the same stable code as a denial.
       return false;

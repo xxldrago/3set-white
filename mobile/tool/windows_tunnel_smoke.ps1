@@ -3,10 +3,12 @@
 # It runs on a real Windows machine with administrator rights (the CI runner):
 #   1. starts a real sing-box VPN server (Shadowsocks AEAD) on loopback,
 #   2. installs the LocalSystem helper service (same path as the app),
-#   3. checks the IPC file access and that the user who installed the helper
-#      (a standard account) can read endpoint.json and ping the service,
-#      while another standard account cannot read the token,
-#   3b. checks that a declined UAC prompt fails fast and keeps a live tunnel,
+#   3. checks the IPC file access and that the standard app user
+#      (`3setprobe`) can read endpoint.json and ping the service,
+#      while another standard account (`3setother`) cannot read the token,
+#   3b. upgrades an old installation whose service is running: it goes
+#       through the upgrade and checks the replacement and the new ACL,
+#   3c. checks that a declined UAC prompt fails fast and keeps a live tunnel,
 #   4. starts a tunnel whose traffic leaves through that encrypted outbound,
 #   5. checks the adapter, the default route, DNS, traffic counters and that
 #      the request really arrived at the VPN server,
@@ -233,15 +235,14 @@ try {
   Write-Output "server: sing-box $singBoxVersion shadowsocks on 127.0.0.1:$ServerPort"
 
   # Two standard accounts model the real users of the helper:
-  #   - `3setprobe` is the user who installed the service in production (the
-  #     app user who approved UAC) and must be able to read the endpoint and
-  #     talk to the service; the smoke runner installs with an elevated token
-  #     but names this account as the installer (see the install step below);
-  #   - `3setother` never installed anything and must not read the token.
+  #   - `3setprobe` is the standard app user and must be able to read the
+  #     endpoint and talk to the service; the smoke runner passes this
+  #     account's SID as the `install` argument, exactly like the app does;
+  #   - `3setother` never ran the app and must not read the token.
   # The installer account is created before install, because `install` records
-  # the SID of the account that runs it. Running install as this standard
-  # account is what `Start-Process -Verb RunAs` does after the UAC approval:
-  # the elevated process still runs as that very user.
+  # the client SID the app passes. The elevated process still runs as a
+  # different account (the runner admin): the client SID in the argument,
+  # not the token user, names the app user in the DACL.
   Write-Output "== create the standard installer and other local users"
   $installerUser = "3setprobe"
   $installerPass = "3s-Prb-" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "Qz9"
@@ -268,21 +269,17 @@ try {
   $otherCred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$otherUser", $otherSecure)
 
   Write-Output "== install the helper service as the app does"
-  # The smoke runner is already elevated, so it installs directly. To make the
-  # DACL name the standard installer user -- not the runner admin -- the
-  # helper reads the installer SID from the environment variable
-  # THREESET_INSTALLER_SID when it is set, and from its own token otherwise.
-  # In production nothing sets the variable: the elevated install process runs
-  # as the user who approved the UAC prompt, so its token already carries
-  # that SID. (An elevation request from a standard account with no admin
-  # credentials is refused by the system -- "operation was canceled by the
-  # user" -- so the probe cannot ask for elevation from the CI runner.)
+  # The smoke runner is already elevated, so it installs directly. It passes
+  # the standard app user's SID as the second argument, exactly like the app
+  # does. The helper records that SID, and not the SID of the elevated token
+  # (the runner admin), so endpoint.json grants the app user. Passing a SID
+  # in the argument is what makes the grant correct even when UAC is approved
+  # with different admin credentials. The environment override still exists
+  # for manual runs, but the argument wins.
   $installerSidForHelper = (New-Object System.Security.Principal.NTAccount("$env:COMPUTERNAME\$installerUser")).Translate([System.Security.Principal.SecurityIdentifier]).Value
-  $env:THREESET_INSTALLER_SID = $installerSidForHelper
   Write-Output "installer SID for the helper: $installerSidForHelper"
-  & $helperExe install
+  & $helperExe install $installerSidForHelper
   if ($LASTEXITCODE -ne 0) { throw "helper install failed with exit code $LASTEXITCODE" }
-  Remove-Item Env:\THREESET_INSTALLER_SID -ErrorAction SilentlyContinue
   $installed = $true
 
   $service = Get-Service -Name $serviceName -ErrorAction Stop
@@ -369,6 +366,58 @@ try {
     throw "another standard user failed at stage $($otherReport.stage), not at reading the endpoint: $($otherReport.error)"
   }
   Write-Output "other user: cannot read endpoint.json (stage $($otherReport.stage)): $($otherReport.error)"
+
+  Write-Output "== upgrade keeps the running service and grants the app user the new ACL"
+  # An upgraded install must get the new helper and the new ACL. The old
+  # installation keeps a marker inside its binary file; the upgrade replaces
+  # it with a fresh copy. Mark the running helper file, then install again
+  # over the running service with the app SID. The marker must be gone, the
+  # client SID file must survive, and the ACL must still name only the
+  # installer user.
+  $installedHelper = Join-Path $helperDir "3setvpnhelper.exe"
+  $marker = "3SET-UPGRADE-MARKER-OLD"
+  $markerBytes = [System.Text.Encoding]::ASCII.GetBytes($marker)
+  $binary = [System.IO.File]::ReadAllBytes($installedHelper)
+  $markerAt = -1
+  for ($i = $binary.Length - $markerBytes.Length; $i -ge 0; $i--) {
+    $matches = $true
+    for ($j = 0; $j -lt $markerBytes.Length; $j++) {
+      if ($binary[$i + $j] -ne $markerBytes[$j]) { $matches = $false; break }
+    }
+    if ($matches) { $markerAt = $i; break }
+  }
+  if ($markerAt -lt 0) {
+    throw "internal error: no zero padding at the end of the installed helper for the marker"
+  }
+  $binaryWithMarker = $binary.Clone()
+  # Replace the tail zero padding with the marker without changing length:
+  # the PE loader still runs, and the next install must replace these bytes.
+  for ($j = 0; $j -lt $markerBytes.Length; $j++) {
+    $binaryWithMarker[$markerAt + $j] = $markerBytes[$j]
+  }
+  [System.IO.File]::WriteAllBytes($installedHelper, $binaryWithMarker)
+  if ((Get-Service -Name $serviceName).Status -ne "Running") {
+    throw "the helper stopped before the upgrade check"
+  }
+  Write-Output "upgrade: old marker planted in the running helper"
+  & $helperExe install $installerSid
+  if ($LASTEXITCODE -ne 0) { throw "upgrade install failed with exit code $LASTEXITCODE" }
+  $null = Wait-Until { (Get-Service -Name $serviceName).Status -eq "Running" } 30 "the helper service to run after the upgrade"
+  $upgradedBinary = [System.IO.File]::ReadAllBytes($installedHelper)
+  $markerStillThere = $false
+  for ($i = $upgradedBinary.Length - $markerBytes.Length; $i -ge 0; $i--) {
+    $matches = $true
+    for ($j = 0; $j -lt $markerBytes.Length; $j++) {
+      if ($upgradedBinary[$i + $j] -ne $markerBytes[$j]) { $matches = $false; break }
+    }
+    if ($matches) { $markerStillThere = $true; break }
+  }
+  if ($markerStillThere) { throw "the upgrade kept the old helper binary" }
+  $clientSidAfter = Get-Content (Join-Path $helperDir "client.sid") -Raw
+  if ($clientSidAfter.Trim() -ne $installerSid) {
+    throw "client.sid changed after the upgrade: '$clientSidAfter'"
+  }
+  Write-Output "upgrade: helper replaced and client.sid kept"
 
   $endpoint = Read-Endpoint
   $ping = Send-HelperRequest $endpoint @{ cmd = "ping" }

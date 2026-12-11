@@ -13,17 +13,23 @@
 // exposes no shell or file operations.
 //
 // Access to the IPC files is limited by an explicit DACL: LocalSystem and
-// Administrators always own them. Only the user who ran `install` (the user
-// who approved the UAC prompt, i.e. the app user) also gets read access to
-// endpoint.json, because the app runs as that user and needs the port and the
-// token. No other local account can read endpoint.json, and auth.token stays
-// closed to normal users.
+// Administrators always own them. Only the user who runs the app gets read
+// access to endpoint.json, because the app runs as that user and needs the
+// port and the token. No other local account can read endpoint.json, and
+// auth.token stays closed to normal users. The app passes its own SID with
+// the `install` argument, so the grant stays correct even when UAC is
+// approved with different admin credentials.
 //
 // Usage:
 //
-//	3setvpnhelper install     (elevated) copy the runtime, register and start
-//	3setvpnhelper uninstall   (elevated) stop, unregister and remove
-//	3setvpnhelper run         started by the Service Control Manager
+//	3setvpnhelper install [sid]  (elevated) copy the runtime, register and start
+//	3setvpnhelper uninstall      (elevated) stop, unregister and remove
+//	3setvpnhelper run            started by the Service Control Manager
+//
+// The optional install SID names the user who runs the app. The app passes
+// its own unelevated SID so the elevated process grants the app user even
+// when UAC is approved with different admin credentials. When no argument
+// is given, the token user of the install process is used.
 package main
 
 import (
@@ -49,14 +55,15 @@ import (
 )
 
 const (
-	serviceName   = "3setVpnHelper"
-	displayName   = "3set VPN helper"
-	description   = "Creates the 3set VPN tunnel (Wintun) on request from the 3set app."
-	dataDirName   = "3set-vpn"
-	tokenName     = "auth.token"
-	endpointName  = "endpoint.json"
-	helperExe     = "3setvpnhelper.exe"
-	clientSIDName = "client.sid"
+	serviceName     = "3setVpnHelper"
+	displayName     = "3set VPN helper"
+	description     = "Creates the 3set VPN tunnel (Wintun) on request from the 3set app."
+	dataDirName     = "3set-vpn"
+	tokenName       = "auth.token"
+	endpointName    = "endpoint.json"
+	helperExe       = "3setvpnhelper.exe"
+	clientSIDName   = "client.sid"
+	installerSIDEnv = "THREESET_INSTALLER_SID"
 )
 
 func programDataDir() string {
@@ -72,7 +79,7 @@ func main() {
 	if len(args) > 0 {
 		switch args[0] {
 		case "install":
-			if err := install(); err != nil {
+			if err := install(installClientSID(args)); err != nil {
 				fmt.Fprintln(os.Stderr, "install failed:", err)
 				os.Exit(1)
 			}
@@ -88,7 +95,7 @@ func main() {
 		case "run":
 			// Fall through to svc.Run below.
 		default:
-			fmt.Fprintln(os.Stderr, "usage: 3setvpnhelper [install|uninstall|run]")
+			fmt.Fprintln(os.Stderr, "usage: 3setvpnhelper [install [sid]|uninstall|run]")
 			os.Exit(2)
 		}
 	}
@@ -139,7 +146,25 @@ func (h *serviceHandler) Execute(_ []string, requests <-chan svc.ChangeRequest, 
 
 // ---------- install / uninstall ----------
 
-func install() error {
+// installClientSID returns the client SID named by the call. The app passes
+// its own unelevated user SID as the second argument, so the DACL grants the
+// app user even when UAC is approved with different admin credentials. The
+// environment variable is kept for the smoke test, which installs from an
+// already elevated runner but must name a standard user as the app user.
+// With no argument and no variable, install uses the SID of its own token.
+func installClientSID(args []string) string {
+	for _, arg := range args[1:] {
+		if sid := strings.TrimSpace(arg); sid != "" {
+			return sid
+		}
+	}
+	if sid := strings.TrimSpace(os.Getenv(installerSIDEnv)); sid != "" {
+		return sid
+	}
+	return tokenUserSID()
+}
+
+func install(clientSID string) error {
 	self, err := os.Executable()
 	if err != nil {
 		return err
@@ -154,9 +179,9 @@ func install() error {
 		return err
 	}
 	// The directory holds the IPC token, so it must not inherit the permissive
-	// ProgramData ACL. Only the installer keeps traverse rights: the app runs
+	// ProgramData ACL. Only the client user keeps traverse rights: the app runs
 	// as that user and reads endpoint.json by its full path.
-	if err := allowOnly(targetDir, installingUserSID(), windows.GENERIC_READ|windows.GENERIC_EXECUTE); err != nil {
+	if err := allowOnly(targetDir, clientSID, windows.GENERIC_READ|windows.GENERIC_EXECUTE); err != nil {
 		return fmt.Errorf("restrict %s: %w", targetDir, err)
 	}
 
@@ -181,10 +206,10 @@ func install() error {
 	if err := ensureToken(targetDir); err != nil {
 		return err
 	}
-	// Remember who installed the service. The running service reads this file
-	// on every start to grant endpoint.json to exactly that user.
-	if sid := installingUserSID(); sid != "" {
-		if err := os.WriteFile(filepath.Join(targetDir, clientSIDName), []byte(sid), 0o600); err != nil {
+	// Remember who runs the app. The running service reads this file on every
+	// start to grant endpoint.json to exactly that user.
+	if clientSID != "" {
+		if err := os.WriteFile(filepath.Join(targetDir, clientSIDName), []byte(clientSID), 0o600); err != nil {
 			return err
 		}
 	}
@@ -299,16 +324,9 @@ func ensureToken(dir string) error {
 
 // ---------- IPC file access ----------
 
-// installingUserSID returns the SID string of the account that ran
-// `install` (the token user of this elevation process), or "" on failure.
-// The environment variable THREESET_INSTALLER_SID overrides the token user:
-// the Windows smoke test installs from an already elevated runner but must
-// name a standard user as the app user. Production never sets it, so the
-// token SID (the user who approved the UAC prompt) is used.
-func installingUserSID() string {
-	if sid := strings.TrimSpace(os.Getenv("THREESET_INSTALLER_SID")); sid != "" {
-		return sid
-	}
+// tokenUserSID returns the SID string of the account that runs this process,
+// or "" on failure.
+func tokenUserSID() string {
 	user, err := windows.GetCurrentProcessToken().GetTokenUser()
 	if err != nil || user == nil || user.User.Sid == nil {
 		return ""
@@ -316,7 +334,7 @@ func installingUserSID() string {
 	return user.User.Sid.String()
 }
 
-// readClientSID returns the installer SID saved by `install`, or "" when
+// readClientSID returns the client SID saved by `install`, or "" when
 // there is none. The service runs as LocalSystem, so its own token SID must
 // never be used as the app user.
 func readClientSID() string {
@@ -373,7 +391,7 @@ func allowOnly(path, userSID string, userMask uint32) error {
 
 // hardenFiles applies the token policy to the files that already exist:
 // auth.token and client.sid stay with LocalSystem and Administrators only;
-// endpoint.json adds read access for the installer user (clientSID), because
+// endpoint.json adds read access for the client user (clientSID), because
 // the app runs as that user and needs the port and the token.
 func hardenFiles(dir, clientSID string) error {
 	files := []struct {

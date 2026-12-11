@@ -3,7 +3,8 @@
 # It runs on a real Windows machine with administrator rights (the CI runner):
 #   1. starts a real sing-box VPN server (Shadowsocks AEAD) on loopback,
 #   2. installs the LocalSystem helper service (same path as the app),
-#   3. checks that the IPC token is readable by LocalSystem only,
+#   3. checks the IPC file access and that a standard user (no administrator
+#      rights) can read endpoint.json and ping the service,
 #   4. starts a tunnel whose traffic leaves through that encrypted outbound,
 #   5. checks the adapter, the default route, DNS, traffic counters and that
 #      the request really arrived at the VPN server,
@@ -234,20 +235,61 @@ try {
   $null = Wait-Until { (Get-Service -Name $serviceName).Status -eq "Running" } 30 "the helper service to run"
   Write-Output "service: $($service.Name) $((Get-Service -Name $serviceName).Status)"
 
-  Write-Output "== IPC files: token readable by LocalSystem, not by every user"
+  Write-Output "== IPC file access"
   $endpointPath = Join-Path $helperDir "endpoint.json"
   $tokenPath = Join-Path $helperDir "auth.token"
-  foreach ($path in @($endpointPath, $tokenPath)) {
-    if (-not (Test-Path $path)) { throw "IPC file is missing: $path" }
-    $identities = (Get-Acl $path).Access | ForEach-Object { $_.IdentityReference.Value }
-    Write-Output "$([System.IO.Path]::GetFileName($path)) acl: $($identities -join ', ')"
+  foreach ($entry in @(
+      @{ Path = $endpointPath; Label = "endpoint.json"; UsersAllowed = $true },
+      @{ Path = $tokenPath; Label = "auth.token"; UsersAllowed = $false }
+    )) {
+    if (-not (Test-Path $entry.Path)) { throw "IPC file is missing: $($entry.Path)" }
+    $identities = (Get-Acl $entry.Path).Access | ForEach-Object { $_.IdentityReference.Value }
+    Write-Output "$($entry.Label) acl: $($identities -join ', ')"
     if (-not ($identities | Where-Object { $_ -match 'SYSTEM' })) {
-      throw "$path grants no access to LocalSystem"
+      throw "$($entry.Path) grants no access to LocalSystem"
     }
-    # BUILTIN\Users and NT AUTHORITY\Authenticated Users end with `Users`;
-    # either one would let every local account read the token.
-    $wide = $identities | Where-Object { $_ -match '\\Users$|Everyone|Authenticated Users|INTERACTIVE|SERVICE$' }
-    if ($wide) { throw "$path is readable by other local accounts: $($wide -join ', ')" }
+    if (-not ($identities | Where-Object { $_ -match 'Administrators' })) {
+      throw "$($entry.Path) grants no access to Administrators"
+    }
+    # BUILTIN\Users and NT AUTHORITY\Authenticated Users end with `Users`.
+    $wide = $identities | Where-Object { $_ -match '\\Users$|Everyone|Authenticated Users' }
+    if ($entry.UsersAllowed) {
+      if (-not $wide) { throw "$($entry.Label) is closed to normal users: the app could not connect" }
+    } elseif ($wide) {
+      throw "$($entry.Label) is readable by normal users: $($wide -join ', ')"
+    }
+  }
+
+  Write-Output "== a standard user (no administrator rights) reads the endpoint"
+  $plainUser = "3setprobe"
+  $plainPass = "3s-Prb-" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "Qz9"
+  $plainCreated = $false
+  try {
+    $null = net user $plainUser $plainPass /add 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "cannot create the standard user $plainUser" }
+    $plainCreated = $true
+    $reportPath = Join-Path $env:SystemRoot "Temp\3set-endpoint-probe.json"
+    Remove-Item $reportPath -ErrorAction SilentlyContinue
+    $secure = ConvertTo-SecureString $plainPass -AsPlainText -Force
+    $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$plainUser", $secure)
+    $probe = Join-Path $PSScriptRoot "windows_endpoint_probe.ps1"
+    $probeRun = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
+      -ArgumentList @("-NoProfile", "-File", $probe, "-Out", $reportPath) `
+      -Credential $cred -Wait -PassThru -WindowStyle Hidden
+    if (-not (Test-Path $reportPath)) {
+      throw "the standard-user probe wrote no report (exit $($probeRun.ExitCode))"
+    }
+    $report = Get-Content $reportPath -Raw | ConvertFrom-Json
+    Write-Output "standard user: $($report.user) (administrator: $($report.isAdmin))"
+    if ($report.isAdmin) { throw "the probe ran with administrator rights, so the check proves nothing" }
+    if (-not $report.ok) {
+      throw "a standard user cannot use the helper (stage $($report.stage)): $($report.error)"
+    }
+    if ($report.tokenReadable) { throw "auth.token is readable by a standard user" }
+    Remove-Item $reportPath -ErrorAction SilentlyContinue
+    Write-Output "standard user: read endpoint.json and pinged the helper"
+  } finally {
+    if ($plainCreated) { $null = net user $plainUser /delete 2>&1 }
   }
 
   $endpoint = Read-Endpoint

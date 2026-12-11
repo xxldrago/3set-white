@@ -15,9 +15,9 @@ import "vpn_bridge.dart";
 /// token to `%ProgramData%\3set-vpn\endpoint.json`. Every request carries the
 /// token; the service accepts only a sanitized sing-box client config.
 ///
-/// That file is not world-readable: its DACL allows LocalSystem,
-/// Administrators and the user who installed the service (this app runs as
-/// that user), so another local account cannot start or stop the tunnel.
+/// That file has an explicit DACL: LocalSystem and Administrators own it, and
+/// normal users keep read access because the app runs as one of them. The
+/// token in `auth.token` stays closed to normal users.
 class WindowsVpnBridge implements VpnBridge {
   /// Creates the bridge; [client] and [installer] are test seams.
   WindowsVpnBridge({

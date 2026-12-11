@@ -45,10 +45,20 @@ if [ "${ACTUAL}" != "${WINTUN_SHA256}" ]; then
   exit 1
 fi
 
-# Git Bash on Windows runners often has no unzip; bsdtar reads zip files and
-# ships with Windows and macOS.
+# Git Bash on Windows runners often has no unzip, and its GNU tar cannot read
+# zip files, so fall back to PowerShell there. bsdtar (macOS) reads zip.
 if command -v unzip >/dev/null 2>&1; then
   unzip -p "${TMP}/wintun.zip" "wintun/bin/${WINTUN_DIR}/wintun.dll" > "${OUT}"
+elif command -v powershell.exe >/dev/null 2>&1; then
+  ARCHIVE="${TMP}/wintun.zip"
+  DEST="${TMP}/unpacked"
+  if command -v cygpath >/dev/null 2>&1; then
+    ARCHIVE="$(cygpath -w "${ARCHIVE}")"
+    DEST="$(cygpath -w "${DEST}")"
+  fi
+  powershell.exe -NoProfile -NonInteractive -Command \
+    "Expand-Archive -LiteralPath '${ARCHIVE}' -DestinationPath '${DEST}' -Force" >/dev/null
+  cp "${TMP}/unpacked/wintun/bin/${WINTUN_DIR}/wintun.dll" "${OUT}"
 else
   tar -xf "${TMP}/wintun.zip" -C "${TMP}" "wintun/bin/${WINTUN_DIR}/wintun.dll"
   cp "${TMP}/wintun/bin/${WINTUN_DIR}/wintun.dll" "${OUT}"

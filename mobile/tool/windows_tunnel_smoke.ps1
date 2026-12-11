@@ -375,16 +375,18 @@ try {
   # client SID file must survive, and the ACL must still name only the
   # installer user.
   $installedHelper = Join-Path $helperDir "3setvpnhelper.exe"
-  $marker = "3SET-UPGRADE-MARKER-OLD"
+  $marker = "3SET-UPGRADE-MARKER-OLD-000001"
   $markerBytes = [System.Text.Encoding]::ASCII.GetBytes($marker)
+  # Plant the marker in the tail padding of the running helper. The old
+  # binary ends with debug data, not zeros, so find the last zero run.
   $binary = [System.IO.File]::ReadAllBytes($installedHelper)
   $markerAt = -1
   for ($i = $binary.Length - $markerBytes.Length; $i -ge 0; $i--) {
-    $matches = $true
+    $zeroes = $true
     for ($j = 0; $j -lt $markerBytes.Length; $j++) {
-      if ($binary[$i + $j] -ne $markerBytes[$j]) { $matches = $false; break }
+      if ($binary[$i + $j] -ne 0) { $zeroes = $false; break }
     }
-    if ($matches) { $markerAt = $i; break }
+    if ($zeroes) { $markerAt = $i; break }
   }
   if ($markerAt -lt 0) {
     throw "internal error: no zero padding at the end of the installed helper for the marker"

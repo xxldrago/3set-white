@@ -397,10 +397,14 @@ try {
   for ($j = 0; $j -lt $markerBytes.Length; $j++) {
     $binaryWithMarker[$markerAt + $j] = $markerBytes[$j]
   }
+  # A running service locks its binary, so stop it first and write the memory
+  # image (already read above) back while the service is down. The fresh
+  # install then has to replace these marked bytes.
+  Stop-Service -Name $serviceName -ErrorAction Stop
+  $null = Wait-Until { (Get-Service -Name $serviceName).Status -eq "Stopped" } 30 "the helper service to stop for the upgrade marker"
   [System.IO.File]::WriteAllBytes($installedHelper, $binaryWithMarker)
-  if ((Get-Service -Name $serviceName).Status -ne "Running") {
-    throw "the helper stopped before the upgrade check"
-  }
+  Start-Service -Name $serviceName -ErrorAction Stop
+  $null = Wait-Until { (Get-Service -Name $serviceName).Status -eq "Running" } 30 "the helper service to restart with the marked binary"
   Write-Output "upgrade: old marker planted in the running helper"
   & $helperExe install $installerSid
   if ($LASTEXITCODE -ne 0) { throw "upgrade install failed with exit code $LASTEXITCODE" }

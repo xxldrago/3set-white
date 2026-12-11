@@ -88,7 +88,9 @@ function Get-SingBoxExe {
   if (Test-Path $exe) { return $exe }
   $zip = Join-Path $env:TEMP "sing-box-$singBoxVersion-windows-amd64.zip"
   $uri = "https://github.com/SagerNet/sing-box/releases/download/v$singBoxVersion/sing-box-$singBoxVersion-windows-amd64.zip"
-  Write-Output "downloading $uri"
+  # Host output only: a pipeline object here would turn the return value into
+  # an array and Start-Process would get `message, path`.
+  Write-Host "downloading $uri"
   Invoke-WebRequest -Uri $uri -OutFile $zip -UseBasicParsing
   # Git Bash has no unzip and GNU tar cannot read a zip; use PowerShell here.
   Expand-Archive -Path $zip -DestinationPath $env:TEMP -Force
@@ -126,7 +128,7 @@ function Start-TestVpnServer([string]$exe) {
 
   $process = Start-Process -FilePath $exe -ArgumentList @("run", "-c", $configPath) `
     -PassThru -WindowStyle Hidden -RedirectStandardError $serverErrorLog
-  Wait-Until {
+  $null = Wait-Until {
     if ($process.HasExited) {
       $reason = if (Test-Path $serverErrorLog) { Get-Content $serverErrorLog -Raw } else { "" }
       throw "sing-box server exited with code $($process.ExitCode): $reason"
@@ -216,7 +218,7 @@ try {
   $installed = $true
 
   $service = Get-Service -Name $serviceName -ErrorAction Stop
-  Wait-Until { (Get-Service -Name $serviceName).Status -eq "Running" } 30 "the helper service to run"
+  $null = Wait-Until { (Get-Service -Name $serviceName).Status -eq "Running" } 30 "the helper service to run"
   Write-Output "service: $($service.Name) $((Get-Service -Name $serviceName).Status)"
 
   Write-Output "== IPC files: token readable by LocalSystem, not by every user"
@@ -248,7 +250,7 @@ try {
   }
   $started = $true
 
-  Wait-Until {
+  $null = Wait-Until {
     $adapter = Get-NetAdapter -Name $adapterName -ErrorAction SilentlyContinue
     $adapter -and $adapter.Status -eq "Up"
   } 30 "the Wintun adapter"
@@ -257,7 +259,7 @@ try {
   # sing-tun sets the gateway (172.19.0.2 for a /30) as the next hop, so match
   # the interface only, not the next hop.
   try {
-    Wait-Until {
+    $null = Wait-Until {
       $routes = Get-NetRoute -DestinationPrefix "0.0.0.0/0" -ErrorAction SilentlyContinue
       $routes | Where-Object { $_.InterfaceAlias -eq $adapterName }
     } 30 "the default route through the tunnel"
@@ -352,7 +354,7 @@ try {
   if (-not $stop.ok) { throw "tunnel stop failed: $($stop | ConvertTo-Json -Compress)" }
   $started = $false
 
-  Wait-Until {
+  $null = Wait-Until {
     -not (Get-NetAdapter -Name $adapterName -ErrorAction SilentlyContinue)
   } 30 "the Wintun adapter to disappear"
   Start-Sleep -Seconds 2

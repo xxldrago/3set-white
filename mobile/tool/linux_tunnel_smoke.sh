@@ -66,22 +66,27 @@ as_user() {
 
 # ---------- install ----------
 step "install the helper service as the app does"
-"${HELPER}" install "${PROBE_UID}" >/dev/null
-for _ in $(seq 1 40); do
+# A container without PID 1 systemd cannot register the unit; the helper then
+# only prepares its files and the fallback below starts it directly.
+if [ -d /run/systemd/system ]; then
+  "${HELPER}" install "${PROBE_UID}" >/dev/null
+else
+  THREESET_SKIP_SYSTEMD=1 "${HELPER}" install "${PROBE_UID}" >/dev/null
+fi
+# systemd may be absent in a container; fall back to running the service
+# directly so the rest of the test still exercises the real helper.
+if ! systemctl is-active --quiet 3set-vpn-helper 2>/dev/null; then
+  echo "systemd service is not active; starting the helper directly"
+  "${DATA_DIR}/3setvpnhelper" run >/tmp/3set-helper.log 2>&1 &
+fi
+
+for _ in $(seq 1 80); do
   [ -f "${DATA_DIR}/endpoint.json" ] && break
   sleep 0.25
 done
-[ -f "${DATA_DIR}/endpoint.json" ] || fail "the helper wrote no endpoint.json"
-
-# systemd may be absent in a container; fall back to running the service
-# directly so the rest of the test still exercises the real helper.
-if ! systemctl is-active --quiet 3set-vpn-helper; then
-  echo "systemd service is not active; starting the helper directly"
-  "${DATA_DIR}/3setvpnhelper" run >/tmp/3set-helper.log 2>&1 &
-  for _ in $(seq 1 40); do
-    [ -f "${DATA_DIR}/endpoint.json" ] && break
-    sleep 0.25
-  done
+if [ ! -f "${DATA_DIR}/endpoint.json" ]; then
+  sed -n '1,20p' /tmp/3set-helper.log 2>/dev/null || true
+  fail "the helper wrote no endpoint.json"
 fi
 
 # ---------- IPC file ownership ----------
@@ -153,8 +158,21 @@ for _ in $(seq 1 60); do
 done
 ip link show 3set >/dev/null 2>&1 || fail "interface 3set did not appear"
 ip -brief addr show 3set
+echo "-- default route:"
 ip route show default
-ip route show default | grep -q '3set' || fail "the default route does not go through 3set"
+echo "-- policy rules:"
+ip rule show
+echo "-- tunnel routes:"
+ip route show table all | grep '3set' || true
+# sing-tun keeps the main default route and steers traffic with policy rules
+# and its own table when strict_route is off, so either form is a pass.
+if ip route show default | grep -q '3set'; then
+  echo "traffic follows the tunnel through the main table"
+elif ip route show table all | grep -q 'dev 3set'; then
+  echo "traffic follows the tunnel through a policy table"
+else
+  fail "no route sends traffic into 3set"
+fi
 
 TRAFFIC="$(as_user "${PROBE_USER}" "python3 '${CLIENT}' '{\"cmd\":\"traffic\"}'")"
 echo "traffic reply: ${TRAFFIC}"

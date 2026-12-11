@@ -13,12 +13,31 @@ import socket
 import sys
 
 
+def build_request(argv: list[str]) -> dict:
+    if len(argv) == 1:
+        return json.loads(argv[0])
+    if argv[0] == "start" and len(argv) == 2:
+        config = json.load(open(argv[1], encoding="utf-8"))
+        return {"cmd": "start", "config": config}
+    if len(argv) == 1 and argv[0] in ("ping", "stop", "status", "traffic"):
+        return {"cmd": argv[0]}
+    raise ValueError("bad arguments")
+
+
 def main() -> int:
-    if len(sys.argv) != 2:
-        print("usage: linux_helper_client.py '<json request>'", file=sys.stderr)
+    if len(sys.argv) < 2:
+        print(
+            "usage: linux_helper_client.py '<json request>' | ping | stop | "
+            "status | traffic | start <config.json>",
+            file=sys.stderr,
+        )
         return 2
     endpoint = json.load(open("/var/lib/3set-vpn/endpoint.json", encoding="utf-8"))
-    request = json.loads(sys.argv[1])
+    try:
+        request = build_request(sys.argv[1:])
+    except ValueError as error:
+        print(f"bad arguments: {error}", file=sys.stderr)
+        return 2
     request["token"] = endpoint["token"]
 
     client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

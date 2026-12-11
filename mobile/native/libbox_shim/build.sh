@@ -255,6 +255,11 @@ build_ios_simulator() {
   echo "iOS simulator ${arch}: ${out}"
 }
 
+# Naive outbound pulls cronet-go, whose prebuilt Linux static library misses
+# the target (the arm64 slice is rejected by the linker), so Linux drops it
+# like iOS and Windows. A VPN client does not need the naive protocol.
+LINUX_BUILD_TAGS="${BUILD_TAGS//,with_naive_outbound/}"
+
 # Linux desktop: the same shim built as libboxshim.so plus the root helper
 # service. The helper is a separate Go binary with cgo: it opens the shim with
 # dlopen and calls libbox_start_tun from the root systemd service, so sing-tun
@@ -270,13 +275,13 @@ build_linux() {
     return 0
   fi
 
-  go_build "${cc}" "${out_dir}/libboxshim.so" "" "" linux "${arch}" "" "${BUILD_TAGS}"
+  go_build "${cc}" "${out_dir}/libboxshim.so" "" "" linux "${arch}" "" "${LINUX_BUILD_TAGS}"
 
   (
     export GOOS="linux"
     export GOARCH="${arch}"
     CGO_ENABLED=1 CC="${cc}" \
-      go build -trimpath -tags "${BUILD_TAGS}" \
+      go build -trimpath -tags "${LINUX_BUILD_TAGS}" \
         -ldflags "${LDFLAGS}" -o "${out_dir}/3setvpnhelper" "${SHIM_DIR}/linuxhelper"
   )
   echo "linux ${arch}: ${out_dir}/libboxshim.so ${out_dir}/3setvpnhelper"

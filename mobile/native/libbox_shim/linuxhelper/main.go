@@ -77,16 +77,19 @@ import (
 )
 
 const (
-	serviceName   = "3set-vpn-helper"
-	unitPath      = "/etc/systemd/system/3set-vpn-helper.service"
-	dataDirPath   = "/var/lib/3set-vpn"
-	tokenName     = "auth.token"
-	endpointName  = "endpoint.json"
-	socketName    = "helper.sock"
-	helperExe     = "3setvpnhelper"
-	shimLibrary   = "libboxshim.so"
-	clientUIDName = "client.uid"
-	installerUID  = "THREESET_INSTALLER_UID"
+	serviceName     = "3set-vpn-helper"
+	unitPath        = "/etc/systemd/system/3set-vpn-helper.service"
+	dataDirPath     = "/var/lib/3set-vpn"
+	tokenName       = "auth.token"
+	endpointName    = "endpoint.json"
+	socketName      = "helper.sock"
+	helperExe       = "3setvpnhelper"
+	shimLibraryName = "libboxshim.so"
+	clientUIDName   = "client.uid"
+	installerUID    = "THREESET_INSTALLER_UID"
+	// skipSystemdEnv is a test seam for containers without PID 1 systemd: the
+	// smoke test then starts the helper directly. A desktop never sets it.
+	skipSystemdEnv = "THREESET_SKIP_SYSTEMD"
 )
 
 // helperVersion is the protocol version this helper speaks. The app compares
@@ -206,7 +209,7 @@ func install(clientUID int) error {
 	if err := os.Chmod(targetExe, 0o755); err != nil {
 		return err
 	}
-	for _, name := range []string{shimLibrary} {
+	for _, name := range []string{shimLibraryName} {
 		src := filepath.Join(sourceDir, name)
 		if _, err := os.Stat(src); err != nil {
 			return fmt.Errorf("%s is missing next to the helper: %w", name, err)
@@ -227,6 +230,9 @@ func install(clientUID int) error {
 	}
 	if err := hardenFiles(targetDir); err != nil {
 		return err
+	}
+	if os.Getenv(skipSystemdEnv) != "" {
+		return nil
 	}
 	if err := writeUnit(); err != nil {
 		return err
@@ -285,7 +291,7 @@ func runSystemctl(args ...string) error {
 // hardenFiles keeps the token and the app uid with root only. endpoint.json and
 // the socket are written by the running service and get the app uid there.
 func hardenFiles(dir string) error {
-	for _, name := range []string{tokenName, clientUIDName, helperExe, shimLibrary} {
+	for _, name := range []string{tokenName, clientUIDName, helperExe, shimLibraryName} {
 		path := filepath.Join(dir, name)
 		if _, err := os.Lstat(path); err != nil {
 			continue
@@ -536,12 +542,12 @@ type shimLibrary struct {
 }
 
 func loadShim(dir string) (*shimLibrary, error) {
-	path := filepath.Join(dir, shimLibrary)
+	path := filepath.Join(dir, shimLibraryName)
 	cpath := C.CString(path)
 	defer C.free(unsafe.Pointer(cpath))
 	handle := C.helper_dlopen(cpath)
 	if handle == nil {
-		return nil, fmt.Errorf("load %s: %s", shimLibrary, lastDLError())
+		return nil, fmt.Errorf("load %s: %s", shimLibraryName, lastDLError())
 	}
 	lib := &shimLibrary{handle: handle}
 	names := []struct {

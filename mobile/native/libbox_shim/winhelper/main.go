@@ -660,10 +660,32 @@ func samePath(a, b string) bool {
 	return filepath.Clean(a) == filepath.Clean(b)
 }
 
+func isSharingViolation(err error) bool {
+	var errno syscall.Errno
+	if errors.As(err, &errno) {
+		return errno == windows.ERROR_SHARING_VIOLATION || errno == windows.ERROR_LOCK_VIOLATION
+	}
+	return false
+}
+
 func copyFile(src, dst string) error {
 	data, err := os.ReadFile(src)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(dst, data, 0o755)
+	// A stopped service can still hold the old binary open for a moment, and
+	// AV tools can too. Retry the replace briefly instead of failing the
+	// upgrade on a sharing violation.
+	var werr error
+	for attempt := 0; attempt < 20; attempt++ {
+		werr = os.WriteFile(dst, data, 0o755)
+		if werr == nil {
+			return nil
+		}
+		if !isSharingViolation(werr) {
+			return werr
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	return werr
 }

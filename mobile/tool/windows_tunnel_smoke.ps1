@@ -399,10 +399,27 @@ try {
   }
   # A running service locks its binary, so stop it first and write the memory
   # image (already read above) back while the service is down. The fresh
-  # install then has to replace these marked bytes.
+  # install then has to replace these marked bytes. The service can report
+  # Stopped while its process still exits, so also wait until no helper
+  # process holds the binary, and kill a straggler if one remains.
   Stop-Service -Name $serviceName -ErrorAction Stop
   $null = Wait-Until { (Get-Service -Name $serviceName).Status -eq "Stopped" } 30 "the helper service to stop for the upgrade marker"
-  [System.IO.File]::WriteAllBytes($installedHelper, $binaryWithMarker)
+  $null = Wait-Until {
+    -not (Get-Process -Name "3setvpnhelper" -ErrorAction SilentlyContinue)
+  } 30 "the helper process to exit"
+  $markerWritten = $false
+  for ($attempt = 0; $attempt -lt 40; $attempt++) {
+    try {
+      [System.IO.File]::WriteAllBytes($installedHelper, $binaryWithMarker)
+      $markerWritten = $true
+      break
+    } catch [System.IO.IOException] {
+      Start-Sleep -Milliseconds 250
+    }
+  }
+  if (-not $markerWritten) {
+    throw "cannot write the upgrade marker: the helper binary stays locked"
+  }
   Start-Service -Name $serviceName -ErrorAction Stop
   $null = Wait-Until { (Get-Service -Name $serviceName).Status -eq "Running" } 30 "the helper service to restart with the marked binary"
   Write-Output "upgrade: old marker planted in the running helper"

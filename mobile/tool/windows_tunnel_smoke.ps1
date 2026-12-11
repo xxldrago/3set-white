@@ -395,13 +395,18 @@ try {
   $staleHelper = Join-Path $env:TEMP "3setvpnhelper-stale.exe"
   Remove-Item $staleHelper -ErrorAction SilentlyContinue
   $savedGoos = $env:GOOS; $savedGoarch = $env:GOARCH; $savedCgo = $env:CGO_ENABLED
+  $savedLocation = (Get-Location).Path
   try {
     $env:GOOS = "windows"; $env:GOARCH = "amd64"; $env:CGO_ENABLED = "0"
+    # Build from the shim directory so `go` finds its go.mod; the module path
+    # is not known here, so a relative package works from any checkout.
+    Set-Location $shimDir
     & $goExe.Source build -trimpath -ldflags "-X main.helperVersion=1 -s -w -buildid= -checklinkname=0" `
-      -o $staleHelper (Join-Path $shimDir "winhelper")
+      -o $staleHelper "./winhelper"
     if ($LASTEXITCODE -ne 0) { throw "cannot build the stale helper (go build exit $LASTEXITCODE)" }
   } finally {
     $env:GOOS = $savedGoos; $env:GOARCH = $savedGoarch; $env:CGO_ENABLED = $savedCgo
+    Set-Location $savedLocation
   }
   if (-not (Test-Path $staleHelper)) { throw "the stale helper build produced no file" }
   # A running service locks its binary, so stop it first and swap in the

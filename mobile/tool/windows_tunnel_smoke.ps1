@@ -83,7 +83,9 @@ function Get-TunnelConfig {
         stack        = "gvisor"
       })
     outbounds = @(@{ type = "direct"; tag = "direct" })
-    route     = @{ final = "direct" }
+    # The backend sends the same first rule: without it the DNS packet to the
+    # tun resolver is routed as ordinary traffic and the lookup times out.
+    route     = @{ rules = @(@{ action = "hijack-dns" }); final = "direct" }
   }
 }
 
@@ -143,8 +145,17 @@ try {
 
   Write-Output "== DNS through the tunnel"
   # example.org is not in the runner cache, so this really asks the tunnel.
-  $dns = Resolve-DnsName -Name example.org -Type A -ErrorAction Stop |
-    Where-Object { $_.IPAddress } | Select-Object -First 1
+  try {
+    $dns = Resolve-DnsName -Name example.org -Type A -ErrorAction Stop |
+      Where-Object { $_.IPAddress } | Select-Object -First 1
+  } catch {
+    Write-Output "dns servers at failure:"
+    Get-DnsClientServerAddress -ErrorAction SilentlyContinue |
+      Where-Object { $_.ServerAddresses } |
+      Format-Table InterfaceAlias, AddressFamily, ServerAddresses -AutoSize |
+      Out-String -Width 200 | Write-Output
+    throw
+  }
   if (-not $dns) { throw "DNS resolution returned no address" }
   Write-Output "dns: example.org -> $($dns.IPAddress)"
 

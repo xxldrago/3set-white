@@ -16,8 +16,8 @@ import "vpn_bridge.dart";
 /// token; the service accepts only a sanitized sing-box client config.
 ///
 /// That file has an explicit DACL: LocalSystem and Administrators own it, and
-/// normal users keep read access because the app runs as one of them. The
-/// token in `auth.token` stays closed to normal users.
+/// only the user who installed the helper keeps read access, because the app
+/// runs as that user. The token in `auth.token` stays closed to normal users.
 class WindowsVpnBridge implements VpnBridge {
   /// Creates the bridge; [client] and [installer] are test seams.
   WindowsVpnBridge({

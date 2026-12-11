@@ -13,10 +13,11 @@
 // exposes no shell or file operations.
 //
 // Access to the IPC files is limited by an explicit DACL: LocalSystem and
-// Administrators always own them, and BUILTIN\Users keeps read access to
-// endpoint.json, because the app runs as a normal user and needs the port and
-// the token. auth.token itself stays closed to normal users; the service needs
-// no further file permission.
+// Administrators always own them. Only the user who ran `install` (the user
+// who approved the UAC prompt, i.e. the app user) also gets read access to
+// endpoint.json, because the app runs as that user and needs the port and the
+// token. No other local account can read endpoint.json, and auth.token stays
+// closed to normal users.
 //
 // Usage:
 //
@@ -36,6 +37,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -47,13 +49,14 @@ import (
 )
 
 const (
-	serviceName  = "3setVpnHelper"
-	displayName  = "3set VPN helper"
-	description  = "Creates the 3set VPN tunnel (Wintun) on request from the 3set app."
-	dataDirName  = "3set-vpn"
-	tokenName    = "auth.token"
-	endpointName = "endpoint.json"
-	helperExe    = "3setvpnhelper.exe"
+	serviceName   = "3setVpnHelper"
+	displayName   = "3set VPN helper"
+	description   = "Creates the 3set VPN tunnel (Wintun) on request from the 3set app."
+	dataDirName   = "3set-vpn"
+	tokenName     = "auth.token"
+	endpointName  = "endpoint.json"
+	helperExe     = "3setvpnhelper.exe"
+	clientSIDName = "client.sid"
 )
 
 func programDataDir() string {
@@ -151,9 +154,9 @@ func install() error {
 		return err
 	}
 	// The directory holds the IPC token, so it must not inherit the permissive
-	// ProgramData ACL. Users keep traverse rights: the app runs as a normal user
-	// and reads endpoint.json by its full path.
-	if err := allowOnly(targetDir, windows.GENERIC_READ|windows.GENERIC_EXECUTE); err != nil {
+	// ProgramData ACL. Only the installer keeps traverse rights: the app runs
+	// as that user and reads endpoint.json by its full path.
+	if err := allowOnly(targetDir, installingUserSID(), windows.GENERIC_READ|windows.GENERIC_EXECUTE); err != nil {
 		return fmt.Errorf("restrict %s: %w", targetDir, err)
 	}
 
@@ -178,7 +181,14 @@ func install() error {
 	if err := ensureToken(targetDir); err != nil {
 		return err
 	}
-	if err := hardenFiles(targetDir); err != nil {
+	// Remember who installed the service. The running service reads this file
+	// on every start to grant endpoint.json to exactly that user.
+	if sid := installingUserSID(); sid != "" {
+		if err := os.WriteFile(filepath.Join(targetDir, clientSIDName), []byte(sid), 0o600); err != nil {
+			return err
+		}
+	}
+	if err := hardenFiles(targetDir, readClientSID()); err != nil {
 		return err
 	}
 
@@ -289,11 +299,32 @@ func ensureToken(dir string) error {
 
 // ---------- IPC file access ----------
 
+// installingUserSID returns the SID string of the account that ran
+// `install` (the token user of this elevation process), or "" on failure.
+func installingUserSID() string {
+	user, err := windows.GetCurrentProcessToken().GetTokenUser()
+	if err != nil || user == nil || user.User.Sid == nil {
+		return ""
+	}
+	return user.User.Sid.String()
+}
+
+// readClientSID returns the installer SID saved by `install`, or "" when
+// there is none. The service runs as LocalSystem, so its own token SID must
+// never be used as the app user.
+func readClientSID() string {
+	raw, err := os.ReadFile(filepath.Join(programDataDir(), clientSIDName))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(raw))
+}
+
 // allowOnly replaces the DACL of path with LocalSystem and Administrators full
-// control plus, when userMask is not 0, read-only access for BUILTIN\Users.
-// Inheritance is removed so a permissive parent directory cannot widen the file
-// again.
-func allowOnly(path string, userMask uint32) error {
+// control plus, when userSID is set and userMask is not 0, read access for
+// exactly that user. Inheritance is removed so a permissive parent directory
+// cannot widen the path again.
+func allowOnly(path, userSID string, userMask uint32) error {
 	entries := make([]windows.EXPLICIT_ACCESS, 0, 3)
 	add := func(sid *windows.SID, mask uint32) {
 		entries = append(entries, windows.EXPLICIT_ACCESS{
@@ -317,12 +348,12 @@ func allowOnly(path string, userMask uint32) error {
 	}
 	add(system, windows.GENERIC_ALL)
 	add(admins, windows.GENERIC_ALL)
-	if userMask != 0 {
-		users, err := windows.CreateWellKnownSid(windows.WinBuiltinUsersSid)
+	if userSID != "" && userMask != 0 {
+		user, err := windows.StringToSid(userSID)
 		if err != nil {
 			return err
 		}
-		add(users, userMask)
+		add(user, userMask)
 	}
 	dacl, err := windows.ACLFromEntries(entries, nil)
 	if err != nil {
@@ -334,14 +365,16 @@ func allowOnly(path string, userMask uint32) error {
 }
 
 // hardenFiles applies the token policy to the files that already exist:
-// auth.token stays with LocalSystem and Administrators only; endpoint.json adds
-// read access for normal users, because the app runs as one of them.
-func hardenFiles(dir string) error {
+// auth.token and client.sid stay with LocalSystem and Administrators only;
+// endpoint.json adds read access for the installer user (clientSID), because
+// the app runs as that user and needs the port and the token.
+func hardenFiles(dir, clientSID string) error {
 	files := []struct {
 		name     string
 		userMask uint32
 	}{
 		{tokenName, 0},
+		{clientSIDName, 0},
 		{endpointName, windows.GENERIC_READ},
 	}
 	for _, file := range files {
@@ -349,7 +382,7 @@ func hardenFiles(dir string) error {
 		if _, err := os.Stat(path); err != nil {
 			continue
 		}
-		if err := allowOnly(path, file.userMask); err != nil {
+		if err := allowOnly(path, clientSID, file.userMask); err != nil {
 			return fmt.Errorf("restrict %s: %w", file.name, err)
 		}
 	}
@@ -414,7 +447,7 @@ func (s *tunnelServer) serve() error {
 	}
 	// The service rewrites this file on every start, so the DACL is applied
 	// again here and not only in install.
-	if err := hardenFiles(programDataDir()); err != nil {
+	if err := hardenFiles(programDataDir(), readClientSID()); err != nil {
 		listener.Close()
 		return err
 	}

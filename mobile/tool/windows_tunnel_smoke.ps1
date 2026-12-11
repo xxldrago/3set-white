@@ -3,8 +3,9 @@
 # It runs on a real Windows machine with administrator rights (the CI runner):
 #   1. starts a real sing-box VPN server (Shadowsocks AEAD) on loopback,
 #   2. installs the LocalSystem helper service (same path as the app),
-#   3. checks the IPC file access and that a standard user (no administrator
-#      rights) can read endpoint.json and ping the service,
+#   3. checks the IPC file access and that the user who installed the helper
+#      (a standard account) can read endpoint.json and ping the service,
+#      while another standard account cannot read the token,
 #   3b. checks that a declined UAC prompt fails fast and keeps a live tunnel,
 #   4. starts a tunnel whose traffic leaves through that encrypted outbound,
 #   5. checks the adapter, the default route, DNS, traffic counters and that
@@ -35,6 +36,7 @@ $adapterName = "3set"
 $started = $false
 $installed = $false
 $plainCreated = $false
+$otherCreated = $false
 # Registry value the UAC check changes; $null means it was never touched.
 $consentAdminPrev = $null
 
@@ -230,9 +232,50 @@ try {
   $server = Start-TestVpnServer $singBox
   Write-Output "server: sing-box $singBoxVersion shadowsocks on 127.0.0.1:$ServerPort"
 
+  # Two standard accounts model the real users of the helper:
+  #   - `3setprobe` installs the service (the app user who approved UAC) and
+  #     must be able to read the endpoint and talk to the service;
+  #   - `3setother` never installed anything and must not read the token.
+  # The installer account is created before install, because `install` records
+  # the SID of the account that runs it. Running install as this standard
+  # account is what `Start-Process -Verb RunAs` does after the UAC approval:
+  # the elevated process still runs as that very user.
+  Write-Output "== create the standard installer and other local users"
+  $installerUser = "3setprobe"
+  $installerPass = "3s-Prb-" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "Qz9"
+  $installerSecure = ConvertTo-SecureString $installerPass -AsPlainText -Force
+  try {
+    $null = New-LocalUser -Name $installerUser -Password $installerSecure -PasswordNeverExpires `
+      -AccountNeverExpires -ErrorAction Stop
+  } catch {
+    throw "cannot create the installer user $($installerUser): $($_.Exception.Message)"
+  }
+  $plainCreated = $true
+  $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$installerUser", $installerSecure)
+
+  $otherUser = "3setother"
+  $otherPass = "3s-Oth-" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "Qz9"
+  $otherSecure = ConvertTo-SecureString $otherPass -AsPlainText -Force
+  try {
+    $null = New-LocalUser -Name $otherUser -Password $otherSecure -PasswordNeverExpires `
+      -AccountNeverExpires -ErrorAction Stop
+  } catch {
+    throw "cannot create the other standard user $($otherUser): $($_.Exception.Message)"
+  }
+  $otherCreated = $true
+  $otherCred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$otherUser", $otherSecure)
+
   Write-Output "== install the helper service as the app does"
-  & $helperExe install
-  if ($LASTEXITCODE -ne 0) { throw "helper install failed with exit code $LASTEXITCODE" }
+  # As the app: the standard user causes the elevation, the elevated helper
+  # process runs as that same standard user with an admin token. Here the
+  # smoke process is already elevated, so run install as the installer user
+  # with a full token via `runas /trustlevel`, which needs no UAC prompt.
+  # The argument must be one string: runas takes the quoted command line.
+  $runasArgs = "/trustlevel:`"0x20000`" `"$helperExe`" install"
+  $installRun = Start-Process -FilePath (Join-Path $env:SystemRoot "System32\runas.exe") `
+    -ArgumentList $runasArgs `
+    -Credential $cred -Wait -PassThru -WindowStyle Hidden
+  if ($installRun.ExitCode -ne 0) { throw "helper install failed with exit code $($installRun.ExitCode)" }
   $installed = $true
 
   $service = Get-Service -Name $serviceName -ErrorAction Stop
@@ -242,12 +285,20 @@ try {
   Write-Output "== IPC file access"
   $endpointPath = Join-Path $helperDir "endpoint.json"
   $tokenPath = Join-Path $helperDir "auth.token"
+  $sidPath = Join-Path $helperDir "client.sid"
+  # The only non-service reader allowed anywhere is the installer account.
+  $installerSid = (New-Object System.Security.Principal.NTAccount("$env:COMPUTERNAME\$installerUser")).Translate([System.Security.Principal.SecurityIdentifier]).Value
+  Write-Output "installer: $installerUser ($installerSid)"
   foreach ($entry in @(
-      @{ Path = $endpointPath; Label = "endpoint.json"; UsersAllowed = $true },
-      @{ Path = $tokenPath; Label = "auth.token"; UsersAllowed = $false }
+      @{ Path = $endpointPath; Label = "endpoint.json"; Sids = @($installerSid) },
+      @{ Path = $tokenPath; Label = "auth.token"; Sids = @() },
+      @{ Path = $sidPath; Label = "client.sid"; Sids = @() }
     )) {
     if (-not (Test-Path $entry.Path)) { throw "IPC file is missing: $($entry.Path)" }
-    $identities = (Get-Acl $entry.Path).Access | ForEach-Object { $_.IdentityReference.Value }
+    $grants = @((Get-Acl $entry.Path).Access | ForEach-Object {
+        "$($_.IdentityReference.Value)|$($_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value)"
+      })
+    $identities = $grants | ForEach-Object { ($_ -split '\|')[0] }
     Write-Output "$($entry.Label) acl: $($identities -join ', ')"
     if (-not ($identities | Where-Object { $_ -match 'SYSTEM' })) {
       throw "$($entry.Path) grants no access to LocalSystem"
@@ -255,31 +306,25 @@ try {
     if (-not ($identities | Where-Object { $_ -match 'Administrators' })) {
       throw "$($entry.Path) grants no access to Administrators"
     }
-    # BUILTIN\Users and NT AUTHORITY\Authenticated Users end with `Users`.
-    $wide = $identities | Where-Object { $_ -match '\\Users$|Everyone|Authenticated Users' }
-    if ($entry.UsersAllowed) {
-      if (-not $wide) { throw "$($entry.Label) is closed to normal users: the app could not connect" }
-    } elseif ($wide) {
-      throw "$($entry.Label) is readable by normal users: $($wide -join ', ')"
+    # BUILTIN\Users and NT AUTHORITY\Authenticated Users end with `Users`;
+    # either one would let every standard account read the token.
+    $wide = $grants | Where-Object { $_ -match '\\Users\||Everyone|Authenticated Users' }
+    if ($wide) { throw "$($entry.Label) is open to all local accounts: $($wide -join ', ')" }
+    $grantSids = @($grants | ForEach-Object { ($_ -split '\|')[1] })
+    foreach ($sid in $entry.Sids) {
+      if (-not ($grantSids -contains $sid)) {
+        throw "$($entry.Label) does not grant the installer user $sid"
+      }
+    }
+    foreach ($sid in $grantSids) {
+      # S-1-5-18 is LocalSystem, S-1-5-32-544 is BUILTIN\Administrators.
+      if ($sid -notin @("S-1-5-18", "S-1-5-32-544") -and $sid -notin $entry.Sids) {
+        throw "$($entry.Label) grants an unexpected account (SID $sid)"
+      }
     }
   }
 
-  # One standard account serves both checks below: reading the endpoint and
-  # hitting an elevation prompt that no one can approve.
-  Write-Output "== create a standard local user for the checks below"
-  $plainUser = "3setprobe"
-  $plainPass = "3s-Prb-" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "Qz9"
-  $secure = ConvertTo-SecureString $plainPass -AsPlainText -Force
-  try {
-    $null = New-LocalUser -Name $plainUser -Password $secure -PasswordNeverExpires `
-      -AccountNeverExpires -ErrorAction Stop
-  } catch {
-    throw "cannot create the standard user $($plainUser): $($_.Exception.Message)"
-  }
-  $plainCreated = $true
-  $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$plainUser", $secure)
-
-  Write-Output "== a standard user (no administrator rights) reads the endpoint"
+  Write-Output "== the installer user (the app user) reads the endpoint and pings the service"
   $reportPath = Join-Path $env:SystemRoot "Temp\3set-endpoint-probe.json"
   Remove-Item $reportPath -ErrorAction SilentlyContinue
   $probe = Join-Path $PSScriptRoot "windows_endpoint_probe.ps1"
@@ -287,17 +332,36 @@ try {
     -ArgumentList @("-NoProfile", "-File", $probe, "-Out", $reportPath) `
     -Credential $cred -Wait -PassThru -WindowStyle Hidden
   if (-not (Test-Path $reportPath)) {
-    throw "the standard-user probe wrote no report (exit $($probeRun.ExitCode))"
+    throw "the installer-user probe wrote no report (exit $($probeRun.ExitCode))"
   }
   $report = Get-Content $reportPath -Raw | ConvertFrom-Json
-  Write-Output "standard user: $($report.user) (administrator: $($report.isAdmin))"
+  Write-Output "installer user: $($report.user) (administrator: $($report.isAdmin))"
   if ($report.isAdmin) { throw "the probe ran with administrator rights, so the check proves nothing" }
   if (-not $report.ok) {
-    throw "a standard user cannot use the helper (stage $($report.stage)): $($report.error)"
+    throw "the installer user cannot use the helper (stage $($report.stage)): $($report.error)"
   }
   if ($report.tokenReadable) { throw "auth.token is readable by a standard user" }
   Remove-Item $reportPath -ErrorAction SilentlyContinue
-  Write-Output "standard user: read endpoint.json and pinged the helper"
+  Write-Output "installer user: read endpoint.json and pinged the helper"
+
+  Write-Output "== another standard user (not the installer) cannot read the token"
+  $otherReportPath = Join-Path $env:SystemRoot "Temp\3set-endpoint-probe-other.json"
+  Remove-Item $otherReportPath -ErrorAction SilentlyContinue
+  $otherRun = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
+    -ArgumentList @("-NoProfile", "-File", $probe, "-Out", $otherReportPath) `
+    -Credential $otherCred -Wait -PassThru -WindowStyle Hidden
+  if (-not (Test-Path $otherReportPath)) {
+    throw "the other-user probe wrote no report (exit $($otherRun.ExitCode))"
+  }
+  $otherReport = Get-Content $otherReportPath -Raw | ConvertFrom-Json
+  Remove-Item $otherReportPath -ErrorAction SilentlyContinue
+  Write-Output "other user: $($otherReport.user) (administrator: $($otherReport.isAdmin), stage: $($otherReport.stage))"
+  if ($otherReport.isAdmin) { throw "the other-user probe ran with administrator rights, so the check proves nothing" }
+  if ($otherReport.ok) { throw "another standard user could read endpoint.json and ping the helper" }
+  if ($otherReport.stage -ne "read") {
+    throw "another standard user failed at stage $($otherReport.stage), not at reading the endpoint: $($otherReport.error)"
+  }
+  Write-Output "other user: cannot read endpoint.json (stage $($otherReport.stage)): $($otherReport.error)"
 
   $endpoint = Read-Endpoint
   $ping = Send-HelperRequest $endpoint @{ cmd = "ping" }
@@ -439,9 +503,9 @@ try {
   Write-Output "proxy: request reached the VPN server over shadowsocks"
 
   Write-Output "== a declined UAC prompt fails fast and keeps the running tunnel"
-  # The app runs this exact elevation call when it cannot reach the service
-  # (see ElevatedHelperInstaller.install). No one approves the prompt here, so
-  # the call must fail quickly and leave the live tunnel untouched.
+  # Same command line as the app runs it (see ElevatedHelperInstaller). The
+  # probe runs as the installer user, who has no admin token here, so the
+  # elevation request is denied by the system exactly like a "No" click.
   #
   # Do not leave a real prompt on screen: on the headless CI runner nobody can
   # click it and the call would block. ConsentPromptBehaviorUser = 0 makes
@@ -526,7 +590,10 @@ try {
     Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
   }
   if ($plainCreated) {
-    try { Remove-LocalUser -Name $plainUser -ErrorAction Stop } catch { }
+    try { Remove-LocalUser -Name $installerUser -ErrorAction Stop } catch { }
+  }
+  if ($otherCreated) {
+    try { Remove-LocalUser -Name $otherUser -ErrorAction Stop } catch { }
   }
   if ($null -ne $consentAdminPrev) {
     try {

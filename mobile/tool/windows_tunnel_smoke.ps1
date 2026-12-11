@@ -117,11 +117,29 @@ try {
   } 30 "the Wintun adapter"
   Write-Output "adapter: $adapterName is Up"
 
-  Wait-Until {
-    $routes = Get-NetRoute -DestinationPrefix "0.0.0.0/0" -ErrorAction SilentlyContinue
-    $routes | Where-Object { $_.InterfaceAlias -eq $adapterName -and $_.NextHop -eq "0.0.0.0" }
-  } 30 "the default route through the tunnel"
-  Write-Output "route: 0.0.0.0/0 through $adapterName"
+  # sing-tun sets the gateway (172.19.0.2 for a /30) as the next hop, so match
+  # the interface only, not the next hop.
+  try {
+    Wait-Until {
+      $routes = Get-NetRoute -DestinationPrefix "0.0.0.0/0" -ErrorAction SilentlyContinue
+      $routes | Where-Object { $_.InterfaceAlias -eq $adapterName }
+    } 30 "the default route through the tunnel"
+  } catch {
+    Write-Output "routes at failure:"
+    Get-NetRoute -ErrorAction SilentlyContinue |
+      Sort-Object DestinationPrefix |
+      Format-Table DestinationPrefix, InterfaceAlias, NextHop, RouteMetric -AutoSize |
+      Out-String -Width 200 | Write-Output
+    Write-Output "addresses at failure:"
+    Get-NetIPAddress -ErrorAction SilentlyContinue |
+      Format-Table InterfaceAlias, IPAddress, PrefixLength -AutoSize |
+      Out-String -Width 200 | Write-Output
+    throw
+  }
+  $tunnelDefault = Get-NetRoute -DestinationPrefix "0.0.0.0/0" |
+    Where-Object { $_.InterfaceAlias -eq $adapterName } |
+    Select-Object -First 1
+  Write-Output "route: 0.0.0.0/0 through $adapterName (next hop $($tunnelDefault.NextHop), metric $($tunnelDefault.RouteMetric))"
 
   Write-Output "== DNS through the tunnel"
   # example.org is not in the runner cache, so this really asks the tunnel.

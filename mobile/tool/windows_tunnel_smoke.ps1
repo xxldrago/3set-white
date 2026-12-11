@@ -1,16 +1,24 @@
 # Live Windows smoke test for the VPN helper and the Wintun tunnel.
 #
 # It runs on a real Windows machine with administrator rights (the CI runner):
-#   1. installs the LocalSystem helper service (same path as the app),
-#   2. starts a real tunnel with the backend-shaped config,
-#   3. checks the adapter, the default route, DNS and traffic counters,
-#   4. checks that the kill switch keeps the system on the tunnel,
-#   5. stops the tunnel and checks that DNS and routing return to normal.
+#   1. starts a real sing-box VPN server (Shadowsocks AEAD) on loopback,
+#   2. installs the LocalSystem helper service (same path as the app),
+#   3. checks that the IPC token is readable by LocalSystem only,
+#   4. starts a tunnel whose traffic leaves through that encrypted outbound,
+#   5. checks the adapter, the default route, DNS, traffic counters and that
+#      the request really arrived at the VPN server,
+#   6. checks that the kill switch keeps the system on the tunnel,
+#   7. stops the tunnel and checks that DNS and routing return to normal.
 #
-# The outbound is `direct`, so no VPN credentials are needed: this exercises the
-# local datapath (adapter, routes, DNS hijack, firewall) of the real config.
+# The server is a real sing-box process, so this covers the encrypted outbound
+# and not only the local datapath: a `direct` outbound would leave the wire in
+# plaintext and the server log would stay empty. The server runs on the same
+# host because the test needs no external VPN account.
 param(
-  [string]$Bundle = "build/windows/x64/runner/Debug"
+  [string]$Bundle = "build/windows/x64/runner/Debug",
+  # Optional path to a sing-box.exe; when empty the release binary is fetched.
+  [string]$ServerExe = "",
+  [int]$ServerPort = 18388
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,6 +28,15 @@ $serviceName = "3setVpnHelper"
 $adapterName = "3set"
 $started = $false
 $installed = $false
+
+# The test VPN server. The password is a throw-away value for this local
+# server only; it is not a product secret.
+$singBoxVersion = "1.14.4"
+$serverPassword = "3set-smoke-test-only"
+$serverLog = Join-Path $env:TEMP "3set-vpn-smoke-server.log"
+$serverErrorLog = Join-Path $env:TEMP "3set-vpn-smoke-server.err"
+$clientLog = Join-Path $helperDir "singbox.log"
+$server = $null
 
 function Read-Endpoint {
   $path = Join-Path $helperDir "endpoint.json"
@@ -61,17 +78,87 @@ function Wait-Until([scriptblock]$condition, [int]$seconds, [string]$what) {
   throw "timed out waiting for $what"
 }
 
-function Get-TunnelConfig {
-  # Same shape the backend sends to the mobile clients, with a direct outbound.
-  return @{
-    log   = @{ level = "debug"; output = (Join-Path $helperDir "singbox.log") }
-    dns   = @{
-      # No detour: sing-box rejects a detour to an empty direct outbound.
-      servers  = @(@{ type = "tcp"; tag = "cf"; server = "1.1.1.1"; server_port = 53 })
+function Get-SingBoxExe {
+  if ($ServerExe) {
+    if (-not (Test-Path $ServerExe)) { throw "sing-box server not found: $ServerExe" }
+    return (Resolve-Path $ServerExe).Path
+  }
+  $dir = Join-Path $env:TEMP "sing-box-$singBoxVersion-windows-amd64"
+  $exe = Join-Path $dir "sing-box.exe"
+  if (Test-Path $exe) { return $exe }
+  $zip = Join-Path $env:TEMP "sing-box-$singBoxVersion-windows-amd64.zip"
+  $uri = "https://github.com/SagerNet/sing-box/releases/download/v$singBoxVersion/sing-box-$singBoxVersion-windows-amd64.zip"
+  Write-Output "downloading $uri"
+  Invoke-WebRequest -Uri $uri -OutFile $zip -UseBasicParsing
+  # Git Bash has no unzip and GNU tar cannot read a zip; use PowerShell here.
+  Expand-Archive -Path $zip -DestinationPath $env:TEMP -Force
+  if (-not (Test-Path $exe)) { throw "sing-box.exe is missing after unpacking $zip" }
+  return $exe
+}
+
+function Start-TestVpnServer([string]$exe) {
+  $configPath = Join-Path $env:TEMP "3set-vpn-smoke-server.json"
+  # A plain Shadowsocks AEAD inbound: a real encrypted protocol over TCP, so
+  # the client outbound cannot silently fall back to a plaintext transport.
+  $config = @{
+    log      = @{ level = "debug"; output = $serverLog }
+    # The server keeps its own resolver, so its dials never enter the tunnel.
+    dns      = @{
+      servers  = @(@{ type = "udp"; tag = "local"; server = "1.1.1.1" })
       strategy = "ipv4_only"
-      final    = "cf"
+      final    = "local"
     }
     inbounds = @(@{
+        type        = "shadowsocks"
+        tag         = "ss-in"
+        listen      = "127.0.0.1"
+        listen_port = $ServerPort
+        method      = "chacha20-ietf-poly1305"
+        password    = $serverPassword
+      })
+    outbounds = @(@{ type = "direct"; tag = "direct" })
+    route     = @{ final = "direct"; default_domain_resolver = "local" }
+  }
+  # A BOM would make sing-box reject the file, so write UTF-8 without one.
+  $json = $config | ConvertTo-Json -Depth 20
+  [System.IO.File]::WriteAllText($configPath, $json, (New-Object System.Text.UTF8Encoding($false)))
+  Remove-Item $serverLog, $serverErrorLog -ErrorAction SilentlyContinue
+
+  $process = Start-Process -FilePath $exe -ArgumentList @("run", "-c", $configPath) `
+    -PassThru -WindowStyle Hidden -RedirectStandardError $serverErrorLog
+  Wait-Until {
+    if ($process.HasExited) {
+      $reason = if (Test-Path $serverErrorLog) { Get-Content $serverErrorLog -Raw } else { "" }
+      throw "sing-box server exited with code $($process.ExitCode): $reason"
+    }
+    try {
+      $probe = New-Object System.Net.Sockets.TcpClient
+      $probe.Connect("127.0.0.1", $ServerPort)
+      $probe.Close()
+      $true
+    } catch { $false }
+  } 30 "the test VPN server to listen on 127.0.0.1:$ServerPort"
+  return $process
+}
+
+function Get-TunnelConfig {
+  # Same shape the backend sends to the mobile clients (lib/mobile-config.ts),
+  # but the paid outbound is the local test VPN server: the route has no
+  # direct target, so every packet must leave encrypted through it.
+  return @{
+    log       = @{ level = "debug"; output = $clientLog }
+    dns       = @{
+      servers  = @(
+        # Direct resolver for dial fields, exactly like the backend config:
+        # a detoured one would resolve the VPN server through itself.
+        @{ type = "tcp"; tag = "cf-v4-direct"; server = "1.1.1.1"; server_port = 53 },
+        @{ type = "tcp"; tag = "cf-v4-1"; server = "1.1.1.1"; server_port = 53; detour = "proxy" },
+        @{ type = "tcp"; tag = "cf-v4-2"; server = "1.0.0.1"; server_port = 53; detour = "proxy" }
+      )
+      strategy = "ipv4_only"
+      final    = "cf-v4-1"
+    }
+    inbounds  = @(@{
         type         = "tun"
         tag          = "tun-in"
         address      = @("172.19.0.1/30")
@@ -82,14 +169,47 @@ function Get-TunnelConfig {
         strict_route = $true
         stack        = "gvisor"
       })
-    outbounds = @(@{ type = "direct"; tag = "direct" })
-    # Same first rule as the backend. `port = 53` is required: without it the
-    # rule also matches TCP and sing-box treats HTTPS as DNS-over-TCP.
-    route     = @{ rules = @(@{ action = "hijack-dns"; port = 53 }); final = "direct" }
+    outbounds = @(
+      @{ type = "direct"; tag = "direct" },
+      @{
+        type        = "shadowsocks"
+        tag         = "proxy"
+        server      = "127.0.0.1"
+        server_port = $ServerPort
+        method      = "chacha20-ietf-poly1305"
+        password    = $serverPassword
+      }
+    )
+    # Same rules as the backend. `port = 53` is required: without it the
+    # hijack-dns rule also matches TCP and sing-box treats HTTPS as DNS.
+    route     = @{
+      rules                   = @(@{ action = "hijack-dns"; port = 53 }, @{ outbound = "proxy" })
+      final                   = "proxy"
+      default_domain_resolver = "cf-v4-direct"
+    }
+  }
+}
+
+function Show-Logs {
+  foreach ($path in @($clientLog, $serverLog, $serverErrorLog)) {
+    if (Test-Path $path) {
+      Write-Output "=== $path (last 40 lines)"
+      Get-Content $path | Select-Object -Last 40 | Write-Output
+    }
+  }
+  $helperLog = Join-Path $helperDir "helper.log"
+  if (Test-Path $helperLog) {
+    Write-Output "=== $helperLog (last 20 lines)"
+    Get-Content $helperLog | Select-Object -Last 20 | Write-Output
   }
 }
 
 try {
+  Write-Output "== start the test VPN server (real encrypted outbound)"
+  $singBox = Get-SingBoxExe
+  $server = Start-TestVpnServer $singBox
+  Write-Output "server: sing-box $singBoxVersion shadowsocks on 127.0.0.1:$ServerPort"
+
   Write-Output "== install the helper service as the app does"
   & $helperExe install
   if ($LASTEXITCODE -ne 0) { throw "helper install failed with exit code $LASTEXITCODE" }
@@ -99,6 +219,22 @@ try {
   Wait-Until { (Get-Service -Name $serviceName).Status -eq "Running" } 30 "the helper service to run"
   Write-Output "service: $($service.Name) $((Get-Service -Name $serviceName).Status)"
 
+  Write-Output "== IPC files: token readable by LocalSystem, not by every user"
+  $endpointPath = Join-Path $helperDir "endpoint.json"
+  $tokenPath = Join-Path $helperDir "auth.token"
+  foreach ($path in @($endpointPath, $tokenPath)) {
+    if (-not (Test-Path $path)) { throw "IPC file is missing: $path" }
+    $identities = (Get-Acl $path).Access | ForEach-Object { $_.IdentityReference.Value }
+    Write-Output "$([System.IO.Path]::GetFileName($path)) acl: $($identities -join ', ')"
+    if (-not ($identities | Where-Object { $_ -match 'SYSTEM' })) {
+      throw "$path grants no access to LocalSystem"
+    }
+    # BUILTIN\Users and NT AUTHORITY\Authenticated Users end with `Users`;
+    # either one would let every local account read the token.
+    $wide = $identities | Where-Object { $_ -match '\\Users$|Everyone|Authenticated Users|INTERACTIVE|SERVICE$' }
+    if ($wide) { throw "$path is readable by other local accounts: $($wide -join ', ')" }
+  }
+
   $endpoint = Read-Endpoint
   $ping = Send-HelperRequest $endpoint @{ cmd = "ping" }
   if (-not $ping.ok) { throw "helper ping failed: $($ping | ConvertTo-Json -Compress)" }
@@ -107,8 +243,7 @@ try {
   Write-Output "== start the tunnel"
   $start = Send-HelperRequest $endpoint @{ cmd = "start"; config = (Get-TunnelConfig) }
   if (-not $start.ok) {
-    $log = Join-Path $helperDir "helper.log"
-    if (Test-Path $log) { Write-Output "helper log:"; Get-Content $log | Select-Object -Last 20 }
+    Show-Logs
     throw "tunnel start failed: $($start | ConvertTo-Json -Compress)"
   }
   $started = $true
@@ -143,7 +278,7 @@ try {
     Select-Object -First 1
   Write-Output "route: 0.0.0.0/0 through $adapterName (next hop $($tunnelDefault.NextHop), metric $($tunnelDefault.RouteMetric))"
 
-  Write-Output "== DNS through the tunnel"
+  Write-Output "== DNS through the encrypted outbound"
   # example.org is not in the runner cache, so this really asks the tunnel.
   try {
     $dns = Resolve-DnsName -Name example.org -Type A -ErrorAction Stop |
@@ -154,21 +289,18 @@ try {
       Where-Object { $_.ServerAddresses } |
       Format-Table InterfaceAlias, AddressFamily, ServerAddresses -AutoSize |
       Out-String -Width 200 | Write-Output
+    Show-Logs
     throw
   }
   if (-not $dns) { throw "DNS resolution returned no address" }
   Write-Output "dns: example.org -> $($dns.IPAddress)"
 
-  Write-Output "== traffic through the tunnel"
+  Write-Output "== traffic through the tunnel and the VPN server"
   $before = Send-HelperRequest $endpoint @{ cmd = "traffic" }
   try {
     $response = Invoke-WebRequest -Uri "https://example.com" -UseBasicParsing -TimeoutSec 30
   } catch {
-    $boxLog = Join-Path $helperDir "singbox.log"
-    if (Test-Path $boxLog) {
-      Write-Output "sing-box log at failure:"
-      Get-Content $boxLog | Select-Object -Last 40 | Write-Output
-    }
+    Show-Logs
     throw
   }
   if ($response.StatusCode -ne 200) { throw "HTTPS request returned $($response.StatusCode)" }
@@ -179,6 +311,28 @@ try {
     throw "download counter did not grow: $($before.down) -> $($after.down)"
   }
   Write-Output "traffic: down $($after.down) bytes, up $($after.up) bytes"
+
+  # The client log proves which outbound carried the request; the server log
+  # proves the encrypted server really received it.
+  $clientLines = if (Test-Path $clientLog) { Get-Content $clientLog } else { @() }
+  if (-not ($clientLines | Select-String -Pattern 'shadowsocks\[proxy\]' -Quiet)) {
+    Show-Logs
+    throw "the sing-box client log has no shadowsocks[proxy] outbound connection"
+  }
+  if (-not ($clientLines | Select-String -Pattern 'example\.com' -Quiet)) {
+    Show-Logs
+    throw "the sing-box client log has no connection to example.com"
+  }
+  if ($clientLines | Select-String -Pattern 'outbound/direct\[direct\]: outbound connection to example\.com' -Quiet) {
+    Show-Logs
+    throw "example.com left through the direct outbound, not through the VPN server"
+  }
+  $serverLines = if (Test-Path $serverLog) { Get-Content $serverLog } else { @() }
+  if (-not ($serverLines | Select-String -Pattern 'example\.com' -Quiet)) {
+    Show-Logs
+    throw "the VPN server saw no request for example.com: the traffic was not proxied"
+  }
+  Write-Output "proxy: request reached the VPN server over shadowsocks"
 
   Write-Output "== kill switch: no default route outside the tunnel"
   $defaults = Get-NetRoute -DestinationPrefix "0.0.0.0/0" -ErrorAction Stop
@@ -214,6 +368,9 @@ try {
       Send-HelperRequest $endpoint @{ cmd = "stop" } | Out-Null
     }
   } catch { }
+  if ($server -and -not $server.HasExited) {
+    Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+  }
   if ($installed) {
     try { & $helperExe uninstall | Out-Null } catch { }
   }

@@ -14,6 +14,10 @@ import "vpn_bridge.dart";
 /// The service listens on a loopback TCP port and writes its port and a random
 /// token to `%ProgramData%\3set-vpn\endpoint.json`. Every request carries the
 /// token; the service accepts only a sanitized sing-box client config.
+///
+/// That file is not world-readable: its DACL allows LocalSystem,
+/// Administrators and the user who installed the service (this app runs as
+/// that user), so another local account cannot start or stop the tunnel.
 class WindowsVpnBridge implements VpnBridge {
   /// Creates the bridge; [client] and [installer] are test seams.
   WindowsVpnBridge({

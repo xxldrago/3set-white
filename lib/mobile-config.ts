@@ -52,7 +52,12 @@ export interface MobileConfig {
   endpoints: ServerOutbound[];
   outbounds: ServerOutbound[];
   /** First rule hijacks DNS; the second selects the paid outbound. */
-  route: { rules?: Array<{ action?: string; outbound?: string; port?: number }>; final: string };
+  route: {
+    rules?: Array<{ action?: string; outbound?: string; port?: number }>;
+    final: string;
+    /** Resolver for dial fields (the server's own domain), never for user traffic. */
+    default_domain_resolver?: string;
+  };
 }
 
 /** Smoke-proven TUN values (20-RESEARCH.md §1/§9, CheckConfig accepted). */
@@ -125,6 +130,17 @@ export function buildMobileConfig(server: unknown): MobileConfig {
     dns: {
       servers: [
         {
+          // sing-box 1.14 rejects a config whose dial fields (for example the
+          // VPN server's own domain) have no resolver. That lookup must stay
+          // outside the tunnel: with the detoured resolver the client waits on
+          // a server it cannot reach yet. User lookups still use `final`
+          // (cf-v4-1, detoured) — measured with the real sing-box 1.14.4.
+          type: "tcp",
+          tag: "cf-v4-direct",
+          server: "1.1.1.1",
+          server_port: 53,
+        },
+        {
           type: "tcp",
           tag: "cf-v4-1",
           server: "1.1.1.1",
@@ -151,7 +167,11 @@ export function buildMobileConfig(server: unknown): MobileConfig {
     // matches TCP, and sing-box then treats every HTTPS stream as DNS-over-TCP
     // and the connection hangs (seen on the Windows tunnel).
     route: chosenTag
-      ? { rules: [{ action: "hijack-dns", port: 53 }, { outbound: chosenTag }], final: chosenTag }
+      ? {
+          rules: [{ action: "hijack-dns", port: 53 }, { outbound: chosenTag }],
+          final: chosenTag,
+          default_domain_resolver: "cf-v4-direct",
+        }
       : { final: "direct" },
   };
 }

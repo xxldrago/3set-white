@@ -208,10 +208,12 @@ describe('complete TUN config + minimal metadata (D-01 / D-08)', () => {
       route: Record<string, unknown>;
     };
     expect(config.log).toEqual({ level: 'error' });
-    // D-01: exactly two new-format IPv4 UDP resolvers, both detoured through
-    // the paid outbound, ipv4_only strategy, no legacy `address` key.
+    // D-01: two new-format IPv4 resolvers detoured through the paid outbound,
+    // plus one direct resolver for dial fields, ipv4_only strategy, no legacy
+    // `address` key.
     expect(config.dns).toEqual({
       servers: [
+        { type: 'tcp', tag: 'cf-v4-direct', server: '1.1.1.1', server_port: 53 },
         { type: 'tcp', tag: 'cf-v4-1', server: '1.1.1.1', server_port: 53, detour: tagOf(VLESS) },
         { type: 'tcp', tag: 'cf-v4-2', server: '1.0.0.1', server_port: 53, detour: tagOf(VLESS) },
       ],
@@ -240,6 +242,8 @@ describe('complete TUN config + minimal metadata (D-01 / D-08)', () => {
     expect(config.route).toEqual({
       rules: [{ action: 'hijack-dns', port: 53 }, { outbound: tagOf(VLESS) }],
       final: tagOf(VLESS),
+      // sing-box 1.14 refuses a proxy outbound without a dial resolver.
+      default_domain_resolver: 'cf-v4-direct',
     });
     // A condition-less hijack-dns rule also swallows TCP and hangs HTTPS.
     expect((config.route.rules as Array<Record<string, unknown>>)[0]).toMatchObject({
@@ -284,6 +288,7 @@ describe('complete TUN config + minimal metadata (D-01 / D-08)', () => {
     expect(config.route).toEqual({
       rules: [{ action: 'hijack-dns', port: 53 }, { outbound: tagOf(WG) }],
       final: tagOf(WG),
+      default_domain_resolver: 'cf-v4-direct',
     });
     expect(config.route.final).not.toBe('direct');
   });
@@ -379,11 +384,15 @@ describe('pure builder vectors (D-08 / never-throw)', () => {
     const tag = tagOf(VLESS);
 
     expect(config.dns.servers).toEqual([
+      { type: 'tcp', tag: 'cf-v4-direct', server: '1.1.1.1', server_port: 53 },
       { type: 'tcp', tag: 'cf-v4-1', server: '1.1.1.1', server_port: 53, detour: tag },
       { type: 'tcp', tag: 'cf-v4-2', server: '1.0.0.1', server_port: 53, detour: tag },
     ]);
     expect(config.dns.strategy).toBe('ipv4_only');
     expect(config.dns.final).toBe('cf-v4-1');
+    // Dial fields resolve outside the tunnel; a detoured resolver here made the
+    // client wait on a server it had not reached yet (loop, measured).
+    expect(config.route.default_domain_resolver).toBe('cf-v4-direct');
     expect(config.inbounds[0].dns_address).toEqual(['172.18.0.2']);
     expect(config.route.rules?.[0]).toEqual({ action: 'hijack-dns', port: 53 });
     expect(config.route.rules?.[1]).toEqual({ outbound: tag });
@@ -405,7 +414,7 @@ describe('pure builder vectors (D-08 / never-throw)', () => {
     // the real libbox.CheckConfig + OutboundManager.Outbound resolution in
     // 23-SECURITY-FIX.md), so DNS stays inside the paid tunnel instead of
     // leaking out through `direct` on the device's local network.
-    expect(config.dns.servers.map((srv) => srv.detour)).toEqual([
+    expect(config.dns.servers.filter((srv) => srv.tag !== 'cf-v4-direct').map((srv) => srv.detour)).toEqual([
       tag,
       tag,
     ]);
@@ -417,7 +426,8 @@ describe('pure builder vectors (D-08 / never-throw)', () => {
 
   it('preserves the paid-outbound DNS detour for non-WireGuard servers (WR-05)', () => {
     const config = buildMobileConfig(server(VLESS));
-    for (const dns of config.dns.servers) {
+    // cf-v4-direct is not a paid detour: it only resolves dial fields.
+    for (const dns of config.dns.servers.filter((srv) => srv.tag !== 'cf-v4-direct')) {
       expect(dns.detour).toBe(tagOf(VLESS));
     }
   });

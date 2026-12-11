@@ -313,9 +313,11 @@ jobs:
           }
           Write-Output "Embedded SQLite: sqlite3.dll $( (Get-Item $sqlite).Length ) bytes"
 
-      # Real tunnel on a real Windows host: installs the LocalSystem service,
-      # creates the Wintun adapter, checks routes, DNS, traffic counters and the
-      # kill-switch route, then stops and verifies the network returns.
+      # Real tunnel on a real Windows host: starts a local sing-box VPN server
+      # (Shadowsocks, so the outbound is really encrypted), installs the
+      # LocalSystem service, creates the Wintun adapter, checks the token ACL,
+      # routes, DNS, traffic counters, that the request reached the VPN server,
+      # and the kill-switch route, then stops and verifies the network returns.
       - name: Smoke-test the Windows tunnel
         shell: pwsh
         working-directory: mobile

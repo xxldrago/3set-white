@@ -52,7 +52,7 @@ export interface MobileConfig {
   endpoints: ServerOutbound[];
   outbounds: ServerOutbound[];
   /** First rule hijacks DNS; the second selects the paid outbound. */
-  route: { rules?: Array<{ action?: string; outbound?: string }>; final: string };
+  route: { rules?: Array<{ action?: string; outbound?: string; port?: number }>; final: string };
 }
 
 /** Smoke-proven TUN values (20-RESEARCH.md §1/§9, CheckConfig accepted). */
@@ -147,8 +147,11 @@ export function buildMobileConfig(server: unknown): MobileConfig {
     outbounds,
     // hijack-dns must be the FIRST rule so the explicit 172.18.0.2 hijack
     // address is not swallowed by the ordinary paid-outbound rule.
+    // `port: 53` must guard the hijack: a condition-less hijack-dns rule also
+    // matches TCP, and sing-box then treats every HTTPS stream as DNS-over-TCP
+    // and the connection hangs (seen on the Windows tunnel).
     route: chosenTag
-      ? { rules: [{ action: "hijack-dns" }, { outbound: chosenTag }], final: chosenTag }
+      ? { rules: [{ action: "hijack-dns", port: 53 }, { outbound: chosenTag }], final: chosenTag }
       : { final: "direct" },
   };
 }

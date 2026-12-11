@@ -238,10 +238,14 @@ describe('complete TUN config + minimal metadata (D-01 / D-08)', () => {
     // CR-01 + D-01: hijack-dns is FIRST, the paid outbound follows it, and
     // the paid server remains the effective default (never a dead outbound).
     expect(config.route).toEqual({
-      rules: [{ action: 'hijack-dns' }, { outbound: tagOf(VLESS) }],
+      rules: [{ action: 'hijack-dns', port: 53 }, { outbound: tagOf(VLESS) }],
       final: tagOf(VLESS),
     });
-    expect((config.route.rules as Array<Record<string, unknown>>)[0].action).toBe('hijack-dns');
+    // A condition-less hijack-dns rule also swallows TCP and hangs HTTPS.
+    expect((config.route.rules as Array<Record<string, unknown>>)[0]).toMatchObject({
+      action: 'hijack-dns',
+      port: 53,
+    });
     expect(config.route.final).not.toBe('direct');
 
     const meta = body.server as Record<string, unknown>;
@@ -278,7 +282,7 @@ describe('complete TUN config + minimal metadata (D-01 / D-08)', () => {
     // CR-01: a WireGuard endpoint is routed through its own tag as default;
     // D-01: the DNS hijack rule still leads the route rules.
     expect(config.route).toEqual({
-      rules: [{ action: 'hijack-dns' }, { outbound: tagOf(WG) }],
+      rules: [{ action: 'hijack-dns', port: 53 }, { outbound: tagOf(WG) }],
       final: tagOf(WG),
     });
     expect(config.route.final).not.toBe('direct');
@@ -296,7 +300,7 @@ describe('route targets the selected server for every endpoint kind (CR-01)', ()
     const config = buildMobileConfig(server(link));
     const tag = tagOf(link);
     expect(config.route.rules).toEqual([
-      { action: 'hijack-dns' },
+      { action: 'hijack-dns', port: 53 },
       { outbound: tag },
     ]);
     expect(config.route.final).toBe(tag);
@@ -381,7 +385,7 @@ describe('pure builder vectors (D-08 / never-throw)', () => {
     expect(config.dns.strategy).toBe('ipv4_only');
     expect(config.dns.final).toBe('cf-v4-1');
     expect(config.inbounds[0].dns_address).toEqual(['172.18.0.2']);
-    expect(config.route.rules?.[0]).toEqual({ action: 'hijack-dns' });
+    expect(config.route.rules?.[0]).toEqual({ action: 'hijack-dns', port: 53 });
     expect(config.route.rules?.[1]).toEqual({ outbound: tag });
 
     // The IPv6 TUN address/route (kill switch) is retained, but no IPv6

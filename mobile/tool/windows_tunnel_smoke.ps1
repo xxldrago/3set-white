@@ -83,9 +83,9 @@ function Get-TunnelConfig {
         stack        = "gvisor"
       })
     outbounds = @(@{ type = "direct"; tag = "direct" })
-    # The backend sends the same first rule: without it the DNS packet to the
-    # tun resolver is routed as ordinary traffic and the lookup times out.
-    route     = @{ rules = @(@{ action = "hijack-dns" }); final = "direct" }
+    # Same first rule as the backend. `port = 53` is required: without it the
+    # rule also matches TCP and sing-box treats HTTPS as DNS-over-TCP.
+    route     = @{ rules = @(@{ action = "hijack-dns"; port = 53 }); final = "direct" }
   }
 }
 

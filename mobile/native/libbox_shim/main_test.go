@@ -48,7 +48,7 @@ func fullTUNConfig(t *testing.T) string {
 		},
 		"route": map[string]any{
 			"rules": []any{
-				map[string]any{"action": "hijack-dns"},
+				map[string]any{"action": "hijack-dns", "port": 53},
 				map[string]any{"outbound": "srv-smoke"},
 			},
 			"final": "srv-smoke",

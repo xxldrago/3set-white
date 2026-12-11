@@ -16,6 +16,7 @@ interface PartnerClientProps {
   referralLink: string | null;
   legalBaseUrl: string;
   activeKeys: number;
+  inviteeDays: number;
 }
 
 function ruPlural(n: number, one: string, few: string, many: string): string {
@@ -32,6 +33,7 @@ export default function PartnerClient({
   referralLink,
   legalBaseUrl,
   activeKeys,
+  inviteeDays,
 }: PartnerClientProps) {
   const [copied, setCopied] = useState(false);
   const [keys] = useState(activeKeys);
@@ -92,7 +94,10 @@ export default function PartnerClient({
   const headText =
     isPartner && summary
       ? t('admin.partnerSubtitle')
-      : t('home.refText', { m: '₽', friendDays: tp('home.refDay', 7) });
+      : t('home.refText', {
+          m: inviteeDays,
+          friendDays: tp('home.refDay', inviteeDays),
+        });
 
   return (
     <div className="auth-page">

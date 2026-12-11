@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PartnerClient from './PartnerClient';
 import { getSessionUser, type SessionUser } from '@/lib/session';
 import { getAdminRole } from '@/lib/admin-auth';
-import { getReferralSummary, type ReferralSummary } from '@/lib/referrals';
+import { getReferralSettings, getReferralSummary, type ReferralSummary } from '@/lib/referrals';
 import { logger } from '@/lib/logger';
 import { env } from '@/lib/env';
 import { prisma } from '@/lib/prisma';
@@ -52,6 +52,15 @@ export default async function PartnerPage() {
     // Cosmetic counter only — never fail the page on a count query.
   }
 
+  // Real referral policy (days granted to the invited account), so the copy
+  // never hardcodes a bonus that the settings no longer match.
+  let inviteeDays = 5;
+  try {
+    inviteeDays = (await getReferralSettings()).inviteeDays;
+  } catch {
+    // Cosmetic: fall back to the default copy.
+  }
+
   return (
     <PartnerClient
       isPartner={isPartner}
@@ -59,6 +68,7 @@ export default async function PartnerPage() {
       referralLink={referralLink}
       legalBaseUrl={env.LEGAL_BASE_URL}
       activeKeys={activeKeys}
+      inviteeDays={inviteeDays}
     />
   );
 }

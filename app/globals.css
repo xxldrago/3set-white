@@ -2454,6 +2454,12 @@ opacity:1;transform:none
 .auth-page .reveal{opacity:0;transform:translateY(20px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:var(--d,0ms)}
 .auth-page .reveal.in{opacity:1;transform:none}
 
+/* Numbered steps used inside the auth card (e.g. the partner program flow). */
+.auth-page .steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
+.auth-page .steps li{display:flex;gap:12px;align-items:flex-start;font-size:14px;color:var(--muted)}
+.auth-page .steps li .n{width:24px;height:24px;flex:none;border-radius:8px;display:grid;place-items:center;font-size:11.5px;font-weight:800;
+  color:var(--lime);background:rgba(183,255,69,.12);border:1px solid rgba(183,255,69,.25)}
+
 @media (max-width:1080px){
   .auth-page .page{grid-template-columns:1fr}
   .auth-page .brand-panel{display:none}

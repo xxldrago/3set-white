@@ -67,7 +67,7 @@ void main() {
     () async {
       final client = FakeHelperClient(<Map<String, Object?>>[
         <String, Object?>{"ok": false, "error": "unreachable"},
-        <String, Object?>{"ok": true},
+        <String, Object?>{"ok": true, "version": 2},
       ]);
       final installer = FakeInstaller(true);
       final bridge = WindowsVpnBridge(client: client, installer: installer);
@@ -103,11 +103,12 @@ void main() {
     expect(client.requests.where((r) => r["cmd"] == "start"), isEmpty);
   });
 
-  test("a working service needs no elevation attempt", () async {
-    // The first ping answers, so no UAC prompt can appear and a tunnel that is
-    // already up is never disturbed by a declined prompt.
+  test("a working current service needs no elevation attempt", () async {
+    // The first ping answers with the bundled version, so no UAC prompt can
+    // appear and a tunnel that is already up is never disturbed by a declined
+    // prompt.
     final client = FakeHelperClient(<Map<String, Object?>>[
-      <String, Object?>{"ok": true},
+      <String, Object?>{"ok": true, "version": 2},
     ]);
     final installer = FakeInstaller(false);
     final bridge = WindowsVpnBridge(client: client, installer: installer);
@@ -118,6 +119,55 @@ void main() {
     expect(installer.calls, 0);
     expect(client.requests.single["cmd"], "ping");
   });
+
+  test("prepare reinstalls a stale running helper", () async {
+    // Old helper pings fine but reports an older version: the upgrade must
+    // still run install so the new binary and ACL reach the machine.
+    final client = FakeHelperClient(<Map<String, Object?>>[
+      <String, Object?>{"ok": true, "version": 1},
+      <String, Object?>{"ok": true, "version": 2},
+    ]);
+    final installer = FakeInstaller(true);
+    final bridge = WindowsVpnBridge(client: client, installer: installer);
+    addTearDown(bridge.dispose);
+
+    await bridge.prepare();
+
+    expect(installer.calls, 1);
+    expect(client.requests.last["cmd"], "ping");
+  });
+
+  test("prepare reinstalls a helper that predates the version field", () async {
+    final client = FakeHelperClient(<Map<String, Object?>>[
+      <String, Object?>{"ok": true},
+      <String, Object?>{"ok": true, "version": 2},
+    ]);
+    final installer = FakeInstaller(true);
+    final bridge = WindowsVpnBridge(client: client, installer: installer);
+    addTearDown(bridge.dispose);
+
+    await bridge.prepare();
+
+    expect(installer.calls, 1);
+  });
+
+  test(
+    "a declined reinstall keeps using the reachable stale helper",
+    () async {
+      // The old helper answers, so a declined upgrade prompt must not break
+      // the VPN: prepare returns and the tunnel can still start.
+      final client = FakeHelperClient(<Map<String, Object?>>[
+        <String, Object?>{"ok": true, "version": 1},
+      ]);
+      final installer = FakeInstaller(false);
+      final bridge = WindowsVpnBridge(client: client, installer: installer);
+      addTearDown(bridge.dispose);
+
+      await bridge.prepare();
+
+      expect(installer.calls, 1);
+    },
+  );
 
   test("start sends the opaque config and stop reaches the helper", () async {
     final client = FakeHelperClient(<Map<String, Object?>>[

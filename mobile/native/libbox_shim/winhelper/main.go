@@ -66,6 +66,17 @@ const (
 	installerSIDEnv = "THREESET_INSTALLER_SID"
 )
 
+// helperVersion is the protocol version this helper speaks. The app compares
+// it with its bundled version in every `ping` reply and reinstalls when the
+// running helper is older (or predates this field). Bump it whenever the
+// helper or the ACL policy changes, so an upgraded app replaces a stale
+// running helper instead of silently keeping the old binary.
+//
+// build.sh overrides it with -ldflags "-X main.helperVersion=1" to build
+// the stale helper the Windows smoke test upgrades over. Go -X sets string
+// variables only, so the version is a string here.
+var helperVersion = "2"
+
 func programDataDir() string {
 	base := os.Getenv("ProgramData")
 	if base == "" {
@@ -442,6 +453,10 @@ type response struct {
 	Down      int64  `json:"down,omitempty"`
 	Up        int64  `json:"up,omitempty"`
 	Available bool   `json:"available,omitempty"`
+	// Version is the helper protocol version, set on every reply so the app
+	// can spot a stale helper that predates an upgrade. Old helpers never
+	// send it; the app treats a missing or smaller version as stale.
+	Version string `json:"version,omitempty"`
 }
 
 func newTunnelServer() (*tunnelServer, error) {
@@ -509,6 +524,9 @@ func (s *tunnelServer) handle(conn net.Conn) {
 }
 
 func (s *tunnelServer) reply(writer *bufio.Writer, res response) {
+	if res.Version == "" {
+		res.Version = helperVersion
+	}
 	encoded, _ := json.Marshal(res)
 	writer.Write(encoded)
 	writer.WriteByte('\n')

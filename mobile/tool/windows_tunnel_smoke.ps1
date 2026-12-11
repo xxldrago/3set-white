@@ -6,8 +6,10 @@
 #   3. checks the IPC file access and that the standard app user
 #      (`3setprobe`) can read endpoint.json and ping the service,
 #      while another standard account (`3setother`) cannot read the token,
-#   3b. upgrades an old installation whose service is running: it goes
-#       through the upgrade and checks the replacement and the new ACL,
+#   3b. upgrades an old installation whose service is running and reports a
+#       stale helper version (what `prepare()` does today when the ping
+#       version is too old): it then reinstalls and checks the new binary,
+#       the new ACL and the new version,
 #   3c. checks that a declined UAC prompt fails fast and keeps a live tunnel,
 #   4. starts a tunnel whose traffic leaves through that encrypted outbound,
 #   5. checks the adapter, the default route, DNS, traffic counters and that
@@ -367,75 +369,84 @@ try {
   }
   Write-Output "other user: cannot read endpoint.json (stage $($otherReport.stage)): $($otherReport.error)"
 
+  Write-Output "== ping version"
+  # The ping reply carries the helper protocol version. WindowsVpnBridge.
+  # bundledHelperVersion must match `var helperVersion` in winhelper/main.go;
+  # the upgrade check below also relies on 2 being the current version.
+  $versionEndpoint = Read-Endpoint
+  $versionReply = Send-HelperRequest $versionEndpoint @{ cmd = "ping" }
+  if ([string]$versionReply.version -ne "2") {
+    throw "the fresh helper reports version '$($versionReply.version)', want 2"
+  }
+  Write-Output "ping version: $($versionReply.version)"
+
   Write-Output "== upgrade keeps the running service and grants the app user the new ACL"
-  # An upgraded install must get the new helper and the new ACL. The old
-  # installation keeps a marker inside its binary file; the upgrade replaces
-  # it with a fresh copy. Mark the running helper file, then install again
-  # over the running service with the app SID. The marker must be gone, the
-  # client SID file must survive, and the ACL must still name only the
-  # installer user.
+  # An upgraded app must get the new helper binary and the new ACL. So this
+  # check swaps in a genuinely stale helper: version 1, built from the same
+  # sources with -ldflags "-X main.helperVersion=1". It proves three things:
+  #   - the stale helper really runs and reports version 1 (so prepare()
+  #     would see a stale helper and reinstall);
+  #   - the upgrade install replaces its binary and keeps client.sid;
+  #   - after the upgrade the helper reports the current version (2).
   $installedHelper = Join-Path $helperDir "3setvpnhelper.exe"
-  $marker = "3SET-UPGRADE-MARKER-OLD-000001"
-  $markerBytes = [System.Text.Encoding]::ASCII.GetBytes($marker)
-  # Plant the marker in the tail padding of the running helper. The old
-  # binary ends with debug data, not zeros, so find the last zero run.
-  $binary = [System.IO.File]::ReadAllBytes($installedHelper)
-  $markerAt = -1
-  for ($i = $binary.Length - $markerBytes.Length; $i -ge 0; $i--) {
-    $zeroes = $true
-    for ($j = 0; $j -lt $markerBytes.Length; $j++) {
-      if ($binary[$i + $j] -ne 0) { $zeroes = $false; break }
-    }
-    if ($zeroes) { $markerAt = $i; break }
+  $goExe = Get-Command go -ErrorAction SilentlyContinue
+  if (-not $goExe) { throw "go is not on PATH: the CI runner must install Go before the smoke test" }
+  $shimDir = Join-Path $PSScriptRoot "..\native\libbox_shim"
+  $staleHelper = Join-Path $env:TEMP "3setvpnhelper-stale.exe"
+  Remove-Item $staleHelper -ErrorAction SilentlyContinue
+  $savedGoos = $env:GOOS; $savedGoarch = $env:GOARCH; $savedCgo = $env:CGO_ENABLED
+  try {
+    $env:GOOS = "windows"; $env:GOARCH = "amd64"; $env:CGO_ENABLED = "0"
+    & $goExe.Source build -trimpath -ldflags "-X main.helperVersion=1 -s -w -buildid= -checklinkname=0" `
+      -o $staleHelper (Join-Path $shimDir "winhelper")
+    if ($LASTEXITCODE -ne 0) { throw "cannot build the stale helper (go build exit $LASTEXITCODE)" }
+  } finally {
+    $env:GOOS = $savedGoos; $env:GOARCH = $savedGoarch; $env:CGO_ENABLED = $savedCgo
   }
-  if ($markerAt -lt 0) {
-    throw "internal error: no zero padding at the end of the installed helper for the marker"
-  }
-  $binaryWithMarker = $binary.Clone()
-  # Replace the tail zero padding with the marker without changing length:
-  # the PE loader still runs, and the next install must replace these bytes.
-  for ($j = 0; $j -lt $markerBytes.Length; $j++) {
-    $binaryWithMarker[$markerAt + $j] = $markerBytes[$j]
-  }
-  # A running service locks its binary, so stop it first and write the memory
-  # image (already read above) back while the service is down. The fresh
-  # install then has to replace these marked bytes. The service can report
-  # Stopped while its process still exits, so also wait until no helper
-  # process holds the binary, and kill a straggler if one remains.
+  if (-not (Test-Path $staleHelper)) { throw "the stale helper build produced no file" }
+  # A running service locks its binary, so stop it first and swap in the
+  # stale binary while it is down. The service can report Stopped while its
+  # process still exits, so also wait until no helper process holds the file,
+  # and kill a straggler if one remains.
   Stop-Service -Name $serviceName -ErrorAction Stop
-  $null = Wait-Until { (Get-Service -Name $serviceName).Status -eq "Stopped" } 30 "the helper service to stop for the upgrade marker"
+  $null = Wait-Until { (Get-Service -Name $serviceName).Status -eq "Stopped" } 30 "the helper service to stop for the stale swap"
   $null = Wait-Until {
     -not (Get-Process -Name "3setvpnhelper" -ErrorAction SilentlyContinue)
   } 30 "the helper process to exit"
-  $markerWritten = $false
+  $staleSwapped = $false
   for ($attempt = 0; $attempt -lt 40; $attempt++) {
     try {
-      [System.IO.File]::WriteAllBytes($installedHelper, $binaryWithMarker)
-      $markerWritten = $true
+      Copy-Item $staleHelper $installedHelper -Force
+      $staleSwapped = $true
       break
     } catch [System.IO.IOException] {
       Start-Sleep -Milliseconds 250
     }
   }
-  if (-not $markerWritten) {
-    throw "cannot write the upgrade marker: the helper binary stays locked"
+  if (-not $staleSwapped) {
+    throw "cannot swap in the stale helper: the helper binary stays locked"
   }
   Start-Service -Name $serviceName -ErrorAction Stop
-  $null = Wait-Until { (Get-Service -Name $serviceName).Status -eq "Running" } 30 "the helper service to restart with the marked binary"
-  Write-Output "upgrade: old marker planted in the running helper"
+  $null = Wait-Until { (Get-Service -Name $serviceName).Status -eq "Running" } 30 "the helper service to restart with the stale binary"
+  $staleReply = Send-HelperRequest (Read-Endpoint) @{ cmd = "ping" }
+  if (-not $staleReply.ok) { throw "the stale helper does not answer ping" }
+  if ([string]$staleReply.version -ne "1") {
+    throw "the stale helper reports version '$($staleReply.version)', want 1: prepare() would not reinstall"
+  }
+  Write-Output "upgrade: stale helper (version 1) is running"
+  # This is the reinstall prepare() runs when the ping version is stale.
   & $helperExe install $installerSid
   if ($LASTEXITCODE -ne 0) { throw "upgrade install failed with exit code $LASTEXITCODE" }
   $null = Wait-Until { (Get-Service -Name $serviceName).Status -eq "Running" } 30 "the helper service to run after the upgrade"
-  $upgradedBinary = [System.IO.File]::ReadAllBytes($installedHelper)
-  $markerStillThere = $false
-  for ($i = $upgradedBinary.Length - $markerBytes.Length; $i -ge 0; $i--) {
-    $matches = $true
-    for ($j = 0; $j -lt $markerBytes.Length; $j++) {
-      if ($upgradedBinary[$i + $j] -ne $markerBytes[$j]) { $matches = $false; break }
+  $freshBytes = [System.IO.File]::ReadAllBytes($installedHelper)
+  $bundleBytes = [System.IO.File]::ReadAllBytes($helperExe)
+  $sameAsBundle = $freshBytes.Length -eq $bundleBytes.Length
+  if ($sameAsBundle) {
+    for ($i = 0; $i -lt $freshBytes.Length; $i++) {
+      if ($freshBytes[$i] -ne $bundleBytes[$i]) { $sameAsBundle = $false; break }
     }
-    if ($matches) { $markerStillThere = $true; break }
   }
-  if ($markerStillThere) { throw "the upgrade kept the old helper binary" }
+  if (-not $sameAsBundle) { throw "the upgrade kept the old helper binary" }
   $clientSidAfter = Get-Content (Join-Path $helperDir "client.sid") -Raw
   if ($clientSidAfter.Trim() -ne $installerSid) {
     throw "client.sid changed after the upgrade: '$clientSidAfter'"
@@ -445,6 +456,9 @@ try {
   $endpoint = Read-Endpoint
   $ping = Send-HelperRequest $endpoint @{ cmd = "ping" }
   if (-not $ping.ok) { throw "helper ping failed: $($ping | ConvertTo-Json -Compress)" }
+  if ([string]$ping.version -ne "2") {
+    throw "the upgraded helper reports version '$($ping.version)', want 2"
+  }
   Write-Output "ipc: ok on port $($endpoint.port)"
 
   Write-Output "== start the tunnel"

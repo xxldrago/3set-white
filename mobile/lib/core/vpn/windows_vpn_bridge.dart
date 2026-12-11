@@ -44,19 +44,40 @@ class WindowsVpnBridge implements VpnBridge {
   bool _running = false;
   bool _disposed = false;
 
+  /// The protocol version the bundled helper speaks. Every `ping` reply from a
+  /// helper built after this field exists carries `version`; an older helper
+  /// does not, and an upgraded app must replace it. Keep this in sync with
+  /// `var helperVersion` in `winhelper/main.go` and bump both together.
+  static const int bundledHelperVersion = 2;
+
   @override
   Stream<VpnBridgeEvent> get events => _events.stream;
 
-  /// Installs and starts the helper service when it is not reachable yet.
+  /// Installs the helper service when it is missing or stale, then waits till
+  /// it answers.
   ///
-  /// The first call shows a UAC prompt once. A declined prompt surfaces as
-  /// `permission_denied`; a missing helper binary as `vpn_unsupported`.
+  /// The first install shows a UAC prompt once. A declined prompt surfaces as
+  /// `permission_denied`; a missing helper binary as `vpn_unsupported`. An
+  /// upgraded app reinstalls once when the running helper is older than the
+  /// bundled one, so the new binary and the new ACL reach the machine.
   @override
   Future<void> prepare() async {
-    if (await _ping()) return;
+    final runningVersion = await _runningHelperVersion();
+    if (runningVersion != null &&
+        runningVersion >= WindowsVpnBridge.bundledHelperVersion) {
+      return;
+    }
+    if (runningVersion != null) {
+      _log("prepare", <String, Object?>{
+        "stale_helper_version": runningVersion,
+      });
+    }
 
     final installed = await _installer.install();
     if (!installed) {
+      // A declined prompt leaves a reachable stale helper untouched: keep
+      // using it. With no helper at all, this is a real permission problem.
+      if (runningVersion != null) return;
       throw const VpnBridgeException("permission_denied");
     }
     for (var attempt = 0; attempt < 20; attempt++) {
@@ -124,6 +145,23 @@ class WindowsVpnBridge implements VpnBridge {
       return reply["ok"] == true;
     } on Object {
       return false;
+    }
+  }
+
+  /// The running helper's protocol version, or null when it does not answer.
+  /// A reply without `version` comes from a helper that predates the field
+  /// and counts as version 0 (stale). The helper sends the version as a
+  /// string (Go `-X` can only set string variables), so accept both forms.
+  Future<int?> _runningHelperVersion() async {
+    try {
+      final reply = await _call(<String, Object?>{"cmd": "ping"});
+      if (reply["ok"] != true) return null;
+      final version = reply["version"];
+      if (version is num) return version.toInt();
+      if (version is String) return int.tryParse(version) ?? 0;
+      return 0;
+    } on Object {
+      return null;
     }
   }
 

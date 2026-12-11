@@ -64,7 +64,7 @@ function Wait-Until([scriptblock]$condition, [int]$seconds, [string]$what) {
 function Get-TunnelConfig {
   # Same shape the backend sends to the mobile clients, with a direct outbound.
   return @{
-    log   = @{ level = "error" }
+    log   = @{ level = "debug"; output = (Join-Path $helperDir "singbox.log") }
     dns   = @{
       # No detour: sing-box rejects a detour to an empty direct outbound.
       servers  = @(@{ type = "tcp"; tag = "cf"; server = "1.1.1.1"; server_port = 53 })
@@ -161,7 +161,16 @@ try {
 
   Write-Output "== traffic through the tunnel"
   $before = Send-HelperRequest $endpoint @{ cmd = "traffic" }
-  $response = Invoke-WebRequest -Uri "https://example.com" -UseBasicParsing -TimeoutSec 30
+  try {
+    $response = Invoke-WebRequest -Uri "https://example.com" -UseBasicParsing -TimeoutSec 30
+  } catch {
+    $boxLog = Join-Path $helperDir "singbox.log"
+    if (Test-Path $boxLog) {
+      Write-Output "sing-box log at failure:"
+      Get-Content $boxLog | Select-Object -Last 40 | Write-Output
+    }
+    throw
+  }
   if ($response.StatusCode -ne 200) { throw "HTTPS request returned $($response.StatusCode)" }
   Start-Sleep -Seconds 2
   $after = Send-HelperRequest $endpoint @{ cmd = "traffic" }

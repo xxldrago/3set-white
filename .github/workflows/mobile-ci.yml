@@ -420,3 +420,70 @@ jobs:
           codesign --verify --strict "$SHIM"
           codesign --verify --strict "$APP"
           echo "Embedded libbox shim: $(lipo -archs "$SHIM")"
+
+  # Builds the Linux desktop app with its libbox shim and its root helper, then
+  # proves the tunnel on a real Linux host: the service is installed naming a
+  # standard user as the app user, that user alone can read endpoint.json and
+  # open the helper socket, a real TUN comes up with the default route, and the
+  # network returns after stop (see tool/linux_tunnel_smoke.sh).
+  linux-debug-build:
+    name: "flutter build linux --debug"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      # The shim is built with cgo (c-shared) and the helper links libdl, so the
+      # runner needs Go and a C/C++ toolchain. Flutter's Linux target needs the
+      # GTK 3 headers.
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: mobile/native/libbox_shim/go.mod
+          cache-dependency-path: mobile/native/libbox_shim/go.sum
+
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libstdc++-12-dev gcc python3 iproute2
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build libbox shim and helper
+        shell: bash
+        working-directory: mobile/native/libbox_shim
+        run: |
+          ./build.sh linux amd64
+          test -s ../../build/linux-amd64/libboxshim.so
+          test -x ../../build/linux-amd64/3setvpnhelper
+
+      - name: Build Linux app
+        run: flutter build linux --debug
+
+      # linux/CMakeLists.txt only WARNS when the native files are absent, so
+      # this gate makes a silent skip fail the job.
+      - name: Verify the bundle ships the helper and the shim
+        run: |
+          BUNDLE=build/linux/x64/debug/bundle
+          for file in mobile 3setvpnhelper libboxshim.so; do
+            test -f "$BUNDLE/$file" || { echo "::error::$file is missing from $BUNDLE"; exit 1; }
+          done
+          ls -l "$BUNDLE"
+
+      - name: Smoke-test the Linux tunnel
+        timeout-minutes: 10
+        run: sudo ./tool/linux_tunnel_smoke.sh -Bundle build/linux/x64/debug/bundle

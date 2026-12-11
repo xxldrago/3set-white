@@ -181,6 +181,10 @@ ffi.DynamicLibrary openShimLibrary() {
     // the first directory of the default Windows DLL search path.
     return ffi.DynamicLibrary.open("libboxshim.dll");
   }
+  if (Platform.isLinux) {
+    // linux/CMakeLists.txt installs the shared object next to the executable.
+    return ffi.DynamicLibrary.open("libboxshim.so");
+  }
   if (Platform.isMacOS || Platform.isIOS) {
     // Neither app is linked against the shim; macos/embed_libbox_shim.sh and
     // ios/embed_libbox_shim.sh copy it into the bundle Frameworks directory,

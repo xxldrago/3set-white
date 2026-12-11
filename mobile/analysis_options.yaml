@@ -162,6 +162,7 @@ analyzer:
     - ios/**
     - macos/**
     - windows/**
+    - linux/**
   plugins:
     - custom_lint
   errors:

@@ -255,19 +255,47 @@ build_ios_simulator() {
   echo "iOS simulator ${arch}: ${out}"
 }
 
+# Linux desktop: the same shim built as libboxshim.so plus the root helper
+# service. The helper is a separate Go binary with cgo: it opens the shim with
+# dlopen and calls libbox_start_tun from the root systemd service, so sing-tun
+# creates the TUN device with the rights it needs.
+build_linux() {
+  local arch="${1:-amd64}"
+  local out_dir="${MOBILE_DIR}/build/linux-${arch}"
+  mkdir -p "${out_dir}"
+
+  local cc="${CC:-$(command -v gcc 2>/dev/null || true)}"
+  if [ -z "${cc}" ]; then
+    echo "SKIP Linux ${arch}: no C compiler (cgo needs gcc)." >&2
+    return 0
+  fi
+
+  go_build "${cc}" "${out_dir}/libboxshim.so" "" "" linux "${arch}" "" "${BUILD_TAGS}"
+
+  (
+    export GOOS="linux"
+    export GOARCH="${arch}"
+    CGO_ENABLED=1 CC="${cc}" \
+      go build -trimpath -tags "${BUILD_TAGS}" \
+        -ldflags "${LDFLAGS}" -o "${out_dir}/3setvpnhelper" "${SHIM_DIR}/linuxhelper"
+  )
+  echo "linux ${arch}: ${out_dir}/libboxshim.so ${out_dir}/3setvpnhelper"
+}
+
 case "${1:-host}" in
   host) build_host ;;
   android) build_android ;;
   ios) build_ios ;;
   ios-simulator) build_ios_simulator "${2:-}" ;;
   windows) build_windows "${2:-amd64}" ;;
+  linux) build_linux "${2:-amd64}" ;;
   all)
     build_host
     build_android
     build_ios
     ;;
   *)
-    echo "Usage: $0 {host|android|ios|ios-simulator [arch]|windows [amd64|arm64]|all}" >&2
+    echo "Usage: $0 {host|android|ios|ios-simulator [arch]|windows [amd64|arm64]|linux [amd64|arm64]|all}" >&2
     exit 2
     ;;
 esac

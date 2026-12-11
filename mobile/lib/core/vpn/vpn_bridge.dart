@@ -10,6 +10,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "../../utils/logger.dart";
 import "../ping/generated/libbox_bindings.dart";
 import "../ping/libbox_core.dart";
+import "linux_vpn_bridge.dart";
 import "windows_vpn_bridge.dart";
 
 /// Name of the single Flutter ↔ Kotlin VPN method channel.
@@ -370,10 +371,13 @@ class MethodChannelVpnBridge implements VpnBridge {
 
 /// Injectable bridge provider used by the connection FSM (plan 05).
 final Provider<VpnBridge> vpnBridgeProvider = Provider<VpnBridge>((ref) {
-  // Windows has no method channel: a LocalSystem service owns the Wintun
-  // adapter, so the app talks to that service instead.
-  final bridge =
-      Platform.isWindows ? WindowsVpnBridge() : MethodChannelVpnBridge();
+  // Neither Windows nor Linux has a method channel: a privileged service owns
+  // the TUN adapter, so the app talks to that service instead.
+  final bridge = Platform.isWindows
+      ? WindowsVpnBridge()
+      : Platform.isLinux
+      ? LinuxVpnBridge()
+      : MethodChannelVpnBridge();
   ref.onDispose(bridge.dispose);
   return bridge;
 });

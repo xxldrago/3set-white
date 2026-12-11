@@ -5,6 +5,7 @@
 #   2. installs the LocalSystem helper service (same path as the app),
 #   3. checks the IPC file access and that a standard user (no administrator
 #      rights) can read endpoint.json and ping the service,
+#   3b. checks that a declined UAC prompt fails fast and keeps a live tunnel,
 #   4. starts a tunnel whose traffic leaves through that encrypted outbound,
 #   5. checks the adapter, the default route, DNS, traffic counters and that
 #      the request really arrived at the VPN server,
@@ -33,6 +34,7 @@ $serviceName = "3setVpnHelper"
 $adapterName = "3set"
 $started = $false
 $installed = $false
+$plainCreated = $false
 
 # The test VPN server. The password is a throw-away value for this local
 # server only; it is not a product secret.
@@ -260,43 +262,40 @@ try {
     }
   }
 
-  Write-Output "== a standard user (no administrator rights) reads the endpoint"
+  # One standard account serves both checks below: reading the endpoint and
+  # hitting an elevation prompt that no one can approve.
+  Write-Output "== create a standard local user for the checks below"
   $plainUser = "3setprobe"
   $plainPass = "3s-Prb-" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "Qz9"
   $secure = ConvertTo-SecureString $plainPass -AsPlainText -Force
-  $plainCreated = $false
   try {
-    try {
-      $null = New-LocalUser -Name $plainUser -Password $secure -PasswordNeverExpires `
-        -AccountNeverExpires -ErrorAction Stop
-    } catch {
-      throw "cannot create the standard user $($plainUser): $($_.Exception.Message)"
-    }
-    $plainCreated = $true
-    $reportPath = Join-Path $env:SystemRoot "Temp\3set-endpoint-probe.json"
-    Remove-Item $reportPath -ErrorAction SilentlyContinue
-    $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$plainUser", $secure)
-    $probe = Join-Path $PSScriptRoot "windows_endpoint_probe.ps1"
-    $probeRun = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
-      -ArgumentList @("-NoProfile", "-File", $probe, "-Out", $reportPath) `
-      -Credential $cred -Wait -PassThru -WindowStyle Hidden
-    if (-not (Test-Path $reportPath)) {
-      throw "the standard-user probe wrote no report (exit $($probeRun.ExitCode))"
-    }
-    $report = Get-Content $reportPath -Raw | ConvertFrom-Json
-    Write-Output "standard user: $($report.user) (administrator: $($report.isAdmin))"
-    if ($report.isAdmin) { throw "the probe ran with administrator rights, so the check proves nothing" }
-    if (-not $report.ok) {
-      throw "a standard user cannot use the helper (stage $($report.stage)): $($report.error)"
-    }
-    if ($report.tokenReadable) { throw "auth.token is readable by a standard user" }
-    Remove-Item $reportPath -ErrorAction SilentlyContinue
-    Write-Output "standard user: read endpoint.json and pinged the helper"
-  } finally {
-    if ($plainCreated) {
-      try { Remove-LocalUser -Name $plainUser -ErrorAction Stop } catch { }
-    }
+    $null = New-LocalUser -Name $plainUser -Password $secure -PasswordNeverExpires `
+      -AccountNeverExpires -ErrorAction Stop
+  } catch {
+    throw "cannot create the standard user $($plainUser): $($_.Exception.Message)"
   }
+  $plainCreated = $true
+  $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$plainUser", $secure)
+
+  Write-Output "== a standard user (no administrator rights) reads the endpoint"
+  $reportPath = Join-Path $env:SystemRoot "Temp\3set-endpoint-probe.json"
+  Remove-Item $reportPath -ErrorAction SilentlyContinue
+  $probe = Join-Path $PSScriptRoot "windows_endpoint_probe.ps1"
+  $probeRun = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
+    -ArgumentList @("-NoProfile", "-File", $probe, "-Out", $reportPath) `
+    -Credential $cred -Wait -PassThru -WindowStyle Hidden
+  if (-not (Test-Path $reportPath)) {
+    throw "the standard-user probe wrote no report (exit $($probeRun.ExitCode))"
+  }
+  $report = Get-Content $reportPath -Raw | ConvertFrom-Json
+  Write-Output "standard user: $($report.user) (administrator: $($report.isAdmin))"
+  if ($report.isAdmin) { throw "the probe ran with administrator rights, so the check proves nothing" }
+  if (-not $report.ok) {
+    throw "a standard user cannot use the helper (stage $($report.stage)): $($report.error)"
+  }
+  if ($report.tokenReadable) { throw "auth.token is readable by a standard user" }
+  Remove-Item $reportPath -ErrorAction SilentlyContinue
+  Write-Output "standard user: read endpoint.json and pinged the helper"
 
   $endpoint = Read-Endpoint
   $ping = Send-HelperRequest $endpoint @{ cmd = "ping" }
@@ -437,6 +436,42 @@ try {
   }
   Write-Output "proxy: request reached the VPN server over shadowsocks"
 
+  Write-Output "== a declined UAC prompt fails fast and keeps the running tunnel"
+  # The app runs this exact elevation call when it cannot reach the service
+  # (see ElevatedHelperInstaller.install). No one approves the prompt here, so
+  # the call must fail quickly and leave the live tunnel untouched.
+  $uacReport = Join-Path $env:SystemRoot "Temp\3set-uac-probe.json"
+  Remove-Item $uacReport -ErrorAction SilentlyContinue
+  $uacProbe = Join-Path $PSScriptRoot "windows_uac_probe.ps1"
+  $uacRun = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
+    -ArgumentList @("-NoProfile", "-File", $uacProbe, "-Helper", $helperExe, "-Out", $uacReport) `
+    -Credential $cred -Wait -PassThru -WindowStyle Hidden
+  if (-not (Test-Path $uacReport)) {
+    throw "the UAC probe wrote no report (exit $($uacRun.ExitCode))"
+  }
+  $uac = Get-Content $uacReport -Raw | ConvertFrom-Json
+  Remove-Item $uacReport -ErrorAction SilentlyContinue
+  Write-Output "uac: $($uac.durationMs) ms, exit $($uac.exitCode), stdout '$($uac.stdout)', stderr '$($uac.stderr)'"
+  if ($uac.hung) { throw "the elevation call did not return in 60 s: the app would sit on a spinner" }
+  if ($uac.durationMs -gt 30000) { throw "the elevation call took $($uac.durationMs) ms: the app would look frozen" }
+  # The app maps an empty result to `permission_denied` ("Нужно разрешение VPN").
+  if ($uac.stdout -match '^\d+$') {
+    throw "the elevation call returned exit code $($uac.stdout): the prompt was not declined"
+  }
+  $stillPinging = Send-HelperRequest $endpoint @{ cmd = "ping" }
+  if (-not $stillPinging.ok) { throw "the helper stopped answering after the declined UAC prompt" }
+  $stillAdapter = Get-NetAdapter -Name $adapterName -ErrorAction SilentlyContinue
+  if (-not $stillAdapter -or $stillAdapter.Status -ne "Up") {
+    throw "the tunnel adapter went down after the declined UAC prompt"
+  }
+  $stillRoute = Get-NetRoute -DestinationPrefix "0.0.0.0/0" |
+    Where-Object { $_.InterfaceAlias -eq $adapterName }
+  if (-not $stillRoute) { throw "the tunnel default route disappeared after the declined UAC prompt" }
+  if ((Get-Service -Name $serviceName).Status -ne "Running") {
+    throw "the helper service stopped after the declined UAC prompt"
+  }
+  Write-Output "tunnel: still up after the declined UAC prompt"
+
   Write-Output "== kill switch: no default route outside the tunnel"
   $defaults = Get-NetRoute -DestinationPrefix "0.0.0.0/0" -ErrorAction Stop
   $physical = $defaults | Where-Object { $_.InterfaceAlias -ne $adapterName }
@@ -473,6 +508,9 @@ try {
   } catch { }
   if ($server -and -not $server.HasExited) {
     Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+  }
+  if ($plainCreated) {
+    try { Remove-LocalUser -Name $plainUser -ErrorAction Stop } catch { }
   }
   if ($installed) {
     try { & $helperExe uninstall | Out-Null } catch { }

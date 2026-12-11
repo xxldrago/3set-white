@@ -273,7 +273,18 @@ abstract interface class WindowsHelperInstaller {
 }
 
 /// Runs `3setvpnhelper.exe install` through `Start-Process -Verb RunAs`.
+///
+/// A declined prompt makes Start-Process write an error and print no exit
+/// code, so `install()` returns false and the caller shows the
+/// `permission_denied` toast. The elevation call is bounded: a shell that never
+/// returns is killed instead of leaving the app on a spinner.
 class ElevatedHelperInstaller implements WindowsHelperInstaller {
+  /// Creates the installer; [timeout] covers the whole UAC round trip.
+  ElevatedHelperInstaller({this.timeout = const Duration(minutes: 2)});
+
+  /// Upper bound for the elevation call, including the user's decision.
+  final Duration timeout;
+
   @override
   Future<bool> install() async {
     final helper = File(p.join(
@@ -286,13 +297,31 @@ class ElevatedHelperInstaller implements WindowsHelperInstaller {
     final script = "Start-Process -FilePath '${helper.path}' "
         "-ArgumentList 'install' -Verb RunAs -Wait -PassThru "
         "| Select-Object -ExpandProperty ExitCode";
-    final result = await Process.run(
-      "powershell",
-      <String>["-NoProfile", "-NonInteractive", "-Command", script],
-    );
-    if (result.exitCode != 0) return false;
-    final code = int.tryParse(result.stdout.toString().trim());
-    return code == 0;
+    final Process process;
+    try {
+      process = await Process.start(
+        "powershell",
+        <String>["-NoProfile", "-NonInteractive", "-Command", script],
+      );
+    } on ProcessException {
+      // No usable shell: the app reports the same stable code as a denial.
+      return false;
+    }
+    final stdoutText = process.stdout.transform(utf8.decoder).join();
+    final stderrText = process.stderr.transform(utf8.decoder).join();
+    final int exitCode;
+    try {
+      exitCode = await process.exitCode.timeout(timeout);
+    } on TimeoutException {
+      process.kill();
+      await stderrText;
+      return false;
+    }
+    final stdout = await stdoutText;
+    await stderrText;
+    if (exitCode != 0) return false;
+    // An empty result is a declined prompt, never a success.
+    return int.tryParse(stdout.trim()) == 0;
   }
 }
 

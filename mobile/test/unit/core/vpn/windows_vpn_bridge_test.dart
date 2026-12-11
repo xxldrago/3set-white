@@ -73,6 +73,23 @@ void main() {
     );
   });
 
+  test("a working service needs no elevation attempt", () async {
+    // The first ping answers, so no UAC prompt can appear and a tunnel that is
+    // already up is never disturbed by a declined prompt.
+    final client = FakeHelperClient(<Map<String, Object?>>[
+      <String, Object?>{"ok": true},
+    ]);
+    final installer = FakeInstaller(false);
+    final bridge =
+        WindowsVpnBridge(client: client, installer: installer);
+    addTearDown(bridge.dispose);
+
+    await bridge.prepare();
+
+    expect(installer.calls, 0);
+    expect(client.requests.single["cmd"], "ping");
+  });
+
   test("start sends the opaque config and stop reaches the helper", () async {
     final client = FakeHelperClient(<Map<String, Object?>>[
       <String, Object?>{"ok": true, "running": true},

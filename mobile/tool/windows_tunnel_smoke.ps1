@@ -37,7 +37,8 @@ $started = $false
 $installed = $false
 $plainCreated = $false
 $otherCreated = $false
-# Registry value the UAC check changes; $null means it was never touched.
+# Registry values the UAC checks change; $null means they were never touched.
+$consentUserPrev = $null
 $consentAdminPrev = $null
 
 # The test VPN server. The password is a throw-away value for this local
@@ -266,14 +267,21 @@ try {
   $otherCred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$otherUser", $otherSecure)
 
   Write-Output "== install the helper service as the app does"
-  # As the app: the standard user causes the elevation, the elevated helper
-  # process runs as that same standard user with an admin token. Here the
-  # smoke process is already elevated, so run install as the installer user
-  # with a full token via `runas /trustlevel`, which needs no UAC prompt.
-  # The argument must be one string: runas takes the quoted command line.
-  $runasArgs = "/trustlevel:`"0x20000`" `"$helperExe`" install"
-  $installRun = Start-Process -FilePath (Join-Path $env:SystemRoot "System32\runas.exe") `
-    -ArgumentList $runasArgs `
+  # As in production: the standard user causes the elevation, and the elevated
+  # helper process runs as that same standard user with an admin token. On
+  # this headless runner nobody can click a UAC prompt, so the elevation is
+  # granted by policy instead: ConsentPromptBehaviorAdmin = 0 auto-approves
+  # elevation requests, and Start-Process -Verb RunAs as the standard user
+  # gives the helper a full token whose user SID is the installer's. The old
+  # value is restored in the finally block. (/trustlevel cannot do this: it
+  # only lowers privileges, never elevates.)
+  $consentKey = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
+  $consentAdminPrev = (Get-ItemProperty $consentKey -Name ConsentPromptBehaviorAdmin -ErrorAction SilentlyContinue).ConsentPromptBehaviorAdmin
+  Set-ItemProperty $consentKey -Name ConsentPromptBehaviorAdmin -Value 0 -Type DWord -ErrorAction Stop
+  Write-Output "uac policy: ConsentPromptBehaviorAdmin = 0 (auto-approve), was '$consentAdminPrev'"
+  $elevateScript = "`$p = Start-Process -FilePath '$helperExe' -ArgumentList 'install' -Verb RunAs -Wait -PassThru; exit `$p.ExitCode"
+  $installRun = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
+    -ArgumentList @("-NoProfile", "-File", $elevateScript) `
     -Credential $cred -Wait -PassThru -WindowStyle Hidden
   if ($installRun.ExitCode -ne 0) { throw "helper install failed with exit code $($installRun.ExitCode)" }
   $installed = $true
@@ -514,9 +522,9 @@ try {
   # The old value is restored in the finally block.
   $consentKey = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
   try {
-    $consentAdminPrev = (Get-ItemProperty $consentKey -Name ConsentPromptBehaviorUser -ErrorAction SilentlyContinue).ConsentPromptBehaviorUser
+    $consentUserPrev = (Get-ItemProperty $consentKey -Name ConsentPromptBehaviorUser -ErrorAction SilentlyContinue).ConsentPromptBehaviorUser
     Set-ItemProperty $consentKey -Name ConsentPromptBehaviorUser -Value 0 -Type DWord -ErrorAction Stop
-    Write-Output "uac policy: ConsentPromptBehaviorUser = 0 (auto-deny), was '$consentAdminPrev'"
+    Write-Output "uac policy: ConsentPromptBehaviorUser = 0 (auto-deny), was '$consentUserPrev'"
   } catch {
     throw "cannot set the auto-deny UAC policy: $($_.Exception.Message)"
   }
@@ -595,10 +603,16 @@ try {
   if ($otherCreated) {
     try { Remove-LocalUser -Name $otherUser -ErrorAction Stop } catch { }
   }
+  if ($null -ne $consentUserPrev) {
+    try {
+      Set-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" `
+        -Name ConsentPromptBehaviorUser -Value ([int]$consentUserPrev) -Type DWord -ErrorAction Stop
+    } catch { }
+  }
   if ($null -ne $consentAdminPrev) {
     try {
       Set-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" `
-        -Name ConsentPromptBehaviorUser -Value ([int]$consentAdminPrev) -Type DWord -ErrorAction Stop
+        -Name ConsentPromptBehaviorAdmin -Value ([int]$consentAdminPrev) -Type DWord -ErrorAction Stop
     } catch { }
   }
   if ($installed) {

@@ -35,6 +35,8 @@ $adapterName = "3set"
 $started = $false
 $installed = $false
 $plainCreated = $false
+# Registry value the UAC check changes; $null means it was never touched.
+$consentAdminPrev = $null
 
 # The test VPN server. The password is a throw-away value for this local
 # server only; it is not a product secret.
@@ -440,6 +442,20 @@ try {
   # The app runs this exact elevation call when it cannot reach the service
   # (see ElevatedHelperInstaller.install). No one approves the prompt here, so
   # the call must fail quickly and leave the live tunnel untouched.
+  #
+  # Do not leave a real prompt on screen: on the headless CI runner nobody can
+  # click it and the call would block. ConsentPromptBehaviorUser = 0 makes
+  # Windows auto-deny every elevation request for a standard user instead, so
+  # Start-Process fails the same way it does after a user presses "No".
+  # The old value is restored in the finally block.
+  $consentKey = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
+  try {
+    $consentAdminPrev = (Get-ItemProperty $consentKey -Name ConsentPromptBehaviorUser -ErrorAction SilentlyContinue).ConsentPromptBehaviorUser
+    Set-ItemProperty $consentKey -Name ConsentPromptBehaviorUser -Value 0 -Type DWord -ErrorAction Stop
+    Write-Output "uac policy: ConsentPromptBehaviorUser = 0 (auto-deny), was '$consentAdminPrev'"
+  } catch {
+    throw "cannot set the auto-deny UAC policy: $($_.Exception.Message)"
+  }
   $uacReport = Join-Path $env:SystemRoot "Temp\3set-uac-probe.json"
   Remove-Item $uacReport -ErrorAction SilentlyContinue
   $uacProbe = Join-Path $PSScriptRoot "windows_uac_probe.ps1"
@@ -511,6 +527,12 @@ try {
   }
   if ($plainCreated) {
     try { Remove-LocalUser -Name $plainUser -ErrorAction Stop } catch { }
+  }
+  if ($null -ne $consentAdminPrev) {
+    try {
+      Set-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" `
+        -Name ConsentPromptBehaviorUser -Value ([int]$consentAdminPrev) -Type DWord -ErrorAction Stop
+    } catch { }
   }
   if ($installed) {
     try { & $helperExe uninstall | Out-Null } catch { }

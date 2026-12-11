@@ -279,11 +279,22 @@ try {
   $consentAdminPrev = (Get-ItemProperty $consentKey -Name ConsentPromptBehaviorAdmin -ErrorAction SilentlyContinue).ConsentPromptBehaviorAdmin
   Set-ItemProperty $consentKey -Name ConsentPromptBehaviorAdmin -Value 0 -Type DWord -ErrorAction Stop
   Write-Output "uac policy: ConsentPromptBehaviorAdmin = 0 (auto-approve), was '$consentAdminPrev'"
-  $elevateScript = "`$p = Start-Process -FilePath '$helperExe' -ArgumentList 'install' -Verb RunAs -Wait -PassThru; exit `$p.ExitCode"
+  $installReport = Join-Path $env:SystemRoot "Temp\3set-install-probe.json"
+  Remove-Item $installReport -ErrorAction SilentlyContinue
+  $installProbe = Join-Path $PSScriptRoot "windows_install_probe.ps1"
   $installRun = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
-    -ArgumentList @("-NoProfile", "-File", $elevateScript) `
+    -ArgumentList @("-NoProfile", "-File", $installProbe, "-Helper", $helperExe, "-Out", $installReport) `
     -Credential $cred -Wait -PassThru -WindowStyle Hidden
-  if ($installRun.ExitCode -ne 0) { throw "helper install failed with exit code $($installRun.ExitCode)" }
+  if (-not (Test-Path $installReport)) {
+    throw "the installer probe wrote no report (exit $($installRun.ExitCode))"
+  }
+  $installResult = Get-Content $installReport -Raw | ConvertFrom-Json
+  Remove-Item $installReport -ErrorAction SilentlyContinue
+  Write-Output "install as $($installResult.user): exit $($installResult.exitCode), stdout '$($installResult.stdout)', stderr '$($installResult.stderr)'"
+  if ($installResult.error) { throw "the installer probe failed: $($installResult.error)" }
+  if ($installResult.exitCode -ne 0 -or $installResult.stdout -ne "0") {
+    throw "helper install failed (shell exit $($installResult.exitCode), helper exit '$($installResult.stdout)')"
+  }
   $installed = $true
 
   $service = Get-Service -Name $serviceName -ErrorAction Stop

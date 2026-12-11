@@ -13,12 +13,16 @@
 # The server is a real sing-box process, so this covers the encrypted outbound
 # and not only the local datapath: a `direct` outbound would leave the wire in
 # plaintext and the server log would stay empty. The server runs on the same
-# host because the test needs no external VPN account.
+# host (no external VPN account is needed), so its own outbound is redirected
+# to a local target: any real internet dial from the server would enter the
+# client tunnel and loop back into the server.
 param(
   [string]$Bundle = "build/windows/x64/runner/Debug",
   # Optional path to a sing-box.exe; when empty the release binary is fetched.
   [string]$ServerExe = "",
-  [int]$ServerPort = 18388
+  [int]$ServerPort = 18388,
+  # Local target the test VPN server redirects every connection to.
+  [int]$TargetPort = 18443
 )
 
 $ErrorActionPreference = "Stop"
@@ -104,12 +108,6 @@ function Start-TestVpnServer([string]$exe) {
   # the client outbound cannot silently fall back to a plaintext transport.
   $config = @{
     log      = @{ level = "debug"; output = $serverLog }
-    # The server keeps its own resolver, so its dials never enter the tunnel.
-    dns      = @{
-      servers  = @(@{ type = "udp"; tag = "local"; server = "1.1.1.1" })
-      strategy = "ipv4_only"
-      final    = "local"
-    }
     inbounds = @(@{
         type        = "shadowsocks"
         tag         = "ss-in"
@@ -119,7 +117,19 @@ function Start-TestVpnServer([string]$exe) {
         password    = $serverPassword
       })
     outbounds = @(@{ type = "direct"; tag = "direct" })
-    route     = @{ final = "direct"; default_domain_resolver = "local" }
+    # The server shares this host with the tunnel, so it cannot reach the real
+    # internet without its packets re-entering the tunnel. Every request is
+    # therefore served by the local target, which still proves that the
+    # request left the client encrypted and arrived at this server.
+    route = @{
+      rules = @(@{
+          action           = "route"
+          outbound         = "direct"
+          override_address = "127.0.0.1"
+          override_port    = $TargetPort
+        })
+      final = "direct"
+    }
   }
   # A BOM would make sing-box reject the file, so write UTF-8 without one.
   $json = $config | ConvertTo-Json -Depth 20
@@ -158,7 +168,10 @@ function Get-TunnelConfig {
         @{ type = "tcp"; tag = "cf-v4-2"; server = "1.0.0.1"; server_port = 53; detour = "proxy" }
       )
       strategy = "ipv4_only"
-      final    = "cf-v4-1"
+      # The detoured servers keep the production shape, but the direct one is
+      # final here: the test VPN server lives on this host, so a detoured
+      # lookup would be sent back into it and deadlock.
+      final    = "cf-v4-direct"
     }
     inbounds  = @(@{
         type         = "tun"
@@ -280,8 +293,10 @@ try {
     Select-Object -First 1
   Write-Output "route: 0.0.0.0/0 through $adapterName (next hop $($tunnelDefault.NextHop), metric $($tunnelDefault.RouteMetric))"
 
-  Write-Output "== DNS through the encrypted outbound"
+  Write-Output "== DNS through the tunnel"
   # example.org is not in the runner cache, so this really asks the tunnel.
+  # The resolver itself is direct: the test VPN server shares this host, so a
+  # detoured lookup would be sent back into the server and deadlock.
   try {
     $dns = Resolve-DnsName -Name example.org -Type A -ErrorAction Stop |
       Where-Object { $_.IPAddress } | Select-Object -First 1
@@ -299,13 +314,47 @@ try {
 
   Write-Output "== traffic through the tunnel and the VPN server"
   $before = Send-HelperRequest $endpoint @{ cmd = "traffic" }
+  # 192.0.2.10 has no route on the runner, so this packet must enter the
+  # tunnel; the test VPN server redirects it to the local target below. The
+  # answer can only arrive when the encrypted outbound and the server worked.
+  $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $TargetPort)
+  $listener.Start()
+  $client = New-Object System.Net.Sockets.TcpClient
+  $client.ReceiveTimeout = 30000
   try {
-    $response = Invoke-WebRequest -Uri "https://example.com" -UseBasicParsing -TimeoutSec 30
-  } catch {
-    Show-Logs
-    throw
+    $connect = $client.ConnectAsync("192.0.2.10", 80)
+    if (-not $connect.Wait(20000)) {
+      Show-Logs
+      throw "the request did not enter the tunnel"
+    }
+    $client.GetStream().WriteByte(0x0A)
+    try {
+      $null = Wait-Until { $listener.Pending() } 40 "the proxy to reach the local target"
+    } catch {
+      Show-Logs
+      throw
+    }
+    $local = $listener.AcceptTcpClient()
+    try {
+      $targetStream = $local.GetStream()
+      $null = $targetStream.ReadByte()
+      $body = "3set-smoke-ok " + ("x" * 2000)
+      $bytes = [System.Text.Encoding]::ASCII.GetBytes($body)
+      $targetStream.Write($bytes, 0, $bytes.Length)
+      $targetStream.Flush()
+    } finally {
+      $local.Close()
+    }
+    $received = (New-Object System.IO.StreamReader($client.GetStream())).ReadToEnd()
+  } finally {
+    $client.Close()
+    $listener.Stop()
   }
-  if ($response.StatusCode -ne 200) { throw "HTTPS request returned $($response.StatusCode)" }
+  if ($received -notlike "3set-smoke-ok*") {
+    Show-Logs
+    throw "the proxied response did not arrive (got $($received.Length) bytes)"
+  }
+  Write-Output "proxy: the encrypted outbound carried the request and returned $($received.Length) bytes"
   Start-Sleep -Seconds 2
   $after = Send-HelperRequest $endpoint @{ cmd = "traffic" }
   if (-not $after.available) { throw "traffic counters are unavailable" }
@@ -321,18 +370,22 @@ try {
     Show-Logs
     throw "the sing-box client log has no shadowsocks[proxy] outbound connection"
   }
-  if (-not ($clientLines | Select-String -Pattern 'example\.com' -Quiet)) {
+  if (-not ($clientLines | Select-String -Pattern '192\.0\.2\.10' -Quiet)) {
     Show-Logs
-    throw "the sing-box client log has no connection to example.com"
+    throw "the sing-box client log has no connection to 192.0.2.10"
   }
-  if ($clientLines | Select-String -Pattern 'outbound/direct\[direct\]: outbound connection to example\.com' -Quiet) {
+  if ($clientLines | Select-String -Pattern 'outbound/direct\[direct\]: outbound connection to 192\.0\.2\.10' -Quiet) {
     Show-Logs
-    throw "example.com left through the direct outbound, not through the VPN server"
+    throw "192.0.2.10 left through the direct outbound, not through the VPN server"
   }
   $serverLines = if (Test-Path $serverLog) { Get-Content $serverLog } else { @() }
-  if (-not ($serverLines | Select-String -Pattern 'example\.com' -Quiet)) {
+  if (-not ($serverLines | Select-String -Pattern '192\.0\.2\.10' -Quiet)) {
     Show-Logs
-    throw "the VPN server saw no request for example.com: the traffic was not proxied"
+    throw "the VPN server saw no request for 192.0.2.10: the traffic was not proxied"
+  }
+  if (-not ($serverLines | Select-String -Pattern "127\.0\.0\.1:$TargetPort" -Quiet)) {
+    Show-Logs
+    throw "the VPN server did not carry the request to the local target"
   }
   Write-Output "proxy: request reached the VPN server over shadowsocks"
 

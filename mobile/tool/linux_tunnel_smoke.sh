@@ -46,6 +46,10 @@ HELPER="${BUNDLE}/3setvpnhelper"
 [ -x "${HELPER}" ] || fail "no 3setvpnhelper in ${BUNDLE}"
 [ -f "${BUNDLE}/libboxshim.so" ] || fail "no libboxshim.so in ${BUNDLE}"
 [ -f "${CLIENT}" ] || fail "no helper client at ${CLIENT}"
+# The probe users run the client as themselves, so it must live where everyone
+# can read it: CI checks the repository out under a private home directory.
+CLIENT_FOR_USERS=/tmp/3set-helper-client.py
+install -m 0644 "${CLIENT}" "${CLIENT_FOR_USERS}"
 
 # ---------- users ----------
 step "create the standard installer and other local users"
@@ -104,7 +108,7 @@ echo "auth.token owner: ${TOKEN_OWNER} mode ${TOKEN_MODE}"
 [ "${TOKEN_MODE}" = "600" ] || fail "auth.token mode is ${TOKEN_MODE}, expected 600"
 
 step "the installer user (the app user) reads the endpoint and pings the service"
-as_user "${PROBE_USER}" "python3 '${CLIENT}' '{\"cmd\":\"ping\"}'" >/tmp/3set-ping.json
+as_user "${PROBE_USER}" "python3 '${CLIENT_FOR_USERS}' '{\"cmd\":\"ping\"}'" >/tmp/3set-ping.json
 cat /tmp/3set-ping.json
 grep -q '"ok":true' /tmp/3set-ping.json || fail "the app user could not ping the helper"
 PING_VERSION="$(python3 -c 'import json,sys; print(json.load(open("/tmp/3set-ping.json")).get("version",""))')"
@@ -119,7 +123,7 @@ if as_user "${OTHER_USER}" "cat '${DATA_DIR}/auth.token'" >/dev/null 2>&1; then
   fail "the other user could read auth.token"
 fi
 echo "other user: cannot read auth.token"
-if as_user "${OTHER_USER}" "python3 '${CLIENT}' '{\"cmd\":\"ping\"}'" >/dev/null 2>&1; then
+if as_user "${OTHER_USER}" "python3 '${CLIENT_FOR_USERS}' '{\"cmd\":\"ping\"}'" >/dev/null 2>&1; then
   fail "the other user could connect to the helper socket"
 fi
 echo "other user: cannot connect to the helper socket"
@@ -148,7 +152,7 @@ cat >"${CONFIG}" <<'JSON'
   "route": {"rules": [], "final": "direct"}
 }
 JSON
-START_REPLY="$(as_user "${PROBE_USER}" "python3 '${CLIENT}' '$(python3 -c 'import json,sys; print(json.dumps({"cmd":"start","config":json.load(open(sys.argv[1]))}))' "${CONFIG}")'")"
+START_REPLY="$(as_user "${PROBE_USER}" "python3 '${CLIENT_FOR_USERS}' '$(python3 -c 'import json,sys; print(json.dumps({"cmd":"start","config":json.load(open(sys.argv[1]))}))' "${CONFIG}")'")"
 echo "start reply: ${START_REPLY}"
 grep -q '"ok":true' <<<"${START_REPLY}" || fail "the helper refused the config"
 
@@ -174,12 +178,12 @@ else
   fail "no route sends traffic into 3set"
 fi
 
-TRAFFIC="$(as_user "${PROBE_USER}" "python3 '${CLIENT}' '{\"cmd\":\"traffic\"}'")"
+TRAFFIC="$(as_user "${PROBE_USER}" "python3 '${CLIENT_FOR_USERS}' '{\"cmd\":\"traffic\"}'")"
 echo "traffic reply: ${TRAFFIC}"
 grep -q '"available":true' <<<"${TRAFFIC}" || fail "traffic counters are not available"
 
 step "stop the tunnel"
-STOP_REPLY="$(as_user "${PROBE_USER}" "python3 '${CLIENT}' '{\"cmd\":\"stop\"}'")"
+STOP_REPLY="$(as_user "${PROBE_USER}" "python3 '${CLIENT_FOR_USERS}' '{\"cmd\":\"stop\"}'")"
 echo "stop reply: ${STOP_REPLY}"
 for _ in $(seq 1 60); do
   ip link show 3set >/dev/null 2>&1 || break
@@ -194,5 +198,5 @@ if ip route show default | grep -q '3set'; then
 fi
 echo "after stop: network restored"
 
-rm -f "${CONFIG}" /tmp/3set-ping.json
+rm -f "${CONFIG}" /tmp/3set-ping.json "${CLIENT_FOR_USERS}"
 echo "SMOKE TEST PASSED"

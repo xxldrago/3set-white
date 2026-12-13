@@ -456,9 +456,10 @@ jobs:
       - name: Install Linux desktop dependencies
         run: |
           sudo apt-get update
+          # flutter_secure_storage_linux needs the libsecret headers.
           sudo apt-get install -y --no-install-recommends \
             clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
-            libstdc++-12-dev gcc python3 iproute2
+            libsecret-1-dev libstdc++-12-dev gcc python3 iproute2
 
       - name: Install dependencies
         run: flutter pub get

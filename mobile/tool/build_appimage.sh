@@ -69,7 +69,8 @@ else
 fi
 chmod +x "${TOOL}"
 # Unpack instead of running the AppImage: builds without FUSE in containers.
-"${TOOL}" --appimage-extract >/dev/null
+# Run the unpack in WORK: --appimage-extract writes ./squashfs-root to the cwd.
+( cd "${WORK}" && "${TOOL}" --appimage-extract >/dev/null )
 ARCH=x86_64 "${WORK}/squashfs-root/AppRun" --no-appstream "${APPDIR}" "${OUTPUT}"
 
 echo "AppImage: ${OUTPUT}"

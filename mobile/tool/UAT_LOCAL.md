@@ -1,17 +1,17 @@
-# Локальные UAT-тесты Android и iOS
+# Локальные UAT-тесты Android, iOS и macOS
 
 Скрипт `mobile/tool/run_uat_local.sh` поднимает на этой машине:
 
 - локальный бэкенд Next.js на `http://127.0.0.1:3200`;
 - мок Telegram Bot API на `127.0.0.1:3199` (`mobile/tool/telegram_stub.mjs`);
 - на Android — реверс порта `3200` через `adb reverse`;
-- на iOS-симуляторе — без `adb reverse`, приложение ходит на `http://localhost:3200`.
+- на iOS-симуляторе и в приложении macOS — без `adb reverse`, приложение ходит на `http://localhost:3200`.
 
 Секреты берутся из окружения или `.env.local`. Скрипт их не печатает. Для бота и Platega подставляются фиктивные значения, а все вызовы Telegram идут в мок.
 
 ## Что нужно заранее
 
-1. Android: эмулятор запущен и виден в `adb devices` (по умолчанию `emulator-5554`). iOS: симулятор загружен (`xcrun simctl boot ...`), устройство ищется автоматически или задаётся через `DEVICE` (UDID или имя).
+1. Android: эмулятор запущен и виден в `adb devices` (по умолчанию `emulator-5554`). iOS: симулятор загружен (`xcrun simctl boot ...`), устройство ищется автоматически или задаётся через `DEVICE` (UDID или имя). macOS: нужен Xcode и собранный desktop-таргет (собирается при первом запуске).
 2. В локальной базе из `DATABASE_URL` применены миграции: `npx prisma migrate deploy`.
 3. Собран бэкенд: `npm run build` (или есть свежая `.next`).
 4. В `.env.local` есть `DATABASE_URL`, `SESSION_SECRET`, `ARTEMIDA_API_KEY` и остальные обязательные переменные. Для `uat4` и `tun0` нужен рабочий `ARTEMIDA_API_KEY`.
@@ -46,7 +46,16 @@ DEVICE='iPhone 17 Pro' mobile/tool/uat_ios_test.sh uat2 uat2b uat3 uat4
 
 По умолчанию запускаются `uat2`, `uat2b`, `uat3`, `uat4`. Тесты `uat19` и `tun0` на iOS не запускаются. Скрипт вызывает `run_uat_local.sh` с `PLATFORM=ios`.
 
-Параметры Android: `DEVICE=emulator-5554`, `UAT_PORT=3200`, `STUB_PORT=3199`, `LOG_DIR=/tmp/uat-local-logs`. Параметры iOS: `DEVICE` (UDID или имя; по умолчанию первый загруженный симулятор), те же `UAT_PORT`, `STUB_PORT`, `LOG_DIR`.
+macOS — отдельный скрипт `mobile/tool/uat_macos_test.sh` (тесты `uat2`, `uat2b`, `uat3`, `uat4`):
+
+```bash
+mobile/tool/uat_macos_test.sh
+mobile/tool/uat_macos_test.sh uat2 uat2b uat3 uat4
+```
+
+Скрипт вызывает `run_uat_local.sh` с `PLATFORM=macos`. Тесты `uat19` и `tun0` на macOS не запускаются: у приложения macOS нет VPN-туннеля.
+
+Параметры Android: `DEVICE=emulator-5554`, `UAT_PORT=3200`, `STUB_PORT=3199`, `LOG_DIR=/tmp/uat-local-logs`. Параметры iOS: `DEVICE` (UDID или имя; по умолчанию первый загруженный симулятор), те же `UAT_PORT`, `STUB_PORT`, `LOG_DIR`. Параметры macOS: `UAT_PORT`, `STUB_PORT`, `LOG_DIR`.
 
 В конце скрипт печатает `Passed` и `Failed` по каждому тесту. Логи лежат в `/tmp/uat-local-logs`, их можно удалить после проверки.
 

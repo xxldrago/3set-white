@@ -1,28 +1,30 @@
 #!/usr/bin/env bash
-# Runs local UAT tests on an Android emulator/device or an iOS simulator against
-# a local backend and a local Telegram Bot API stub. Secrets are read from the
-# environment or .env.local and are never printed.
+# Runs local UAT tests on an Android emulator/device, an iOS simulator or the
+# macOS desktop app against a local backend and a local Telegram Bot API stub.
+# Secrets are read from the environment or .env.local and are never printed.
 #
 # Required for uat19/tun0: UAT_EMAIL, UAT_PASSWORD (an account with an active
 # key in the local database). Optional: UAT_TOKEN (otherwise the script logs
 # in through the local backend).
 #
 # Environment:
-#   PLATFORM=android|ios   Target platform (default: android).
-#   DEVICE=...             Android device id (default: emulator-5554) or iOS
-#                          simulator UDID/name (default: first booted simulator).
-#   UAT_PORT=3200          Local backend port.
-#   STUB_PORT=3199         Telegram stub port.
+#   PLATFORM=android|ios|macos   Target platform (default: android).
+#   DEVICE=...                   Android device id (default: emulator-5554),
+#                                iOS simulator UDID/name (default: first booted
+#                                simulator), or macos (fixed).
+#   UAT_PORT=3200                Local backend port.
+#   STUB_PORT=3199               Telegram stub port.
 #   LOG_DIR=/tmp/uat-local-logs
 #
-# On Android the script runs `adb reverse` for the backend port. On iOS the
-# simulator reaches the host directly with API_BASE_URL=http://localhost:PORT.
+# On Android the script runs `adb reverse` for the backend port. iOS and macOS
+# reach the host directly with API_BASE_URL=http://localhost:PORT.
 #
 # Tests: uat2, uat2b, uat3, uat4, uat19, tun0. uat19 and tun0 are Android-only.
 #
 # Usage:
 #   UAT_EMAIL=... UAT_PASSWORD=... mobile/tool/run_uat_local.sh [tests...]
 #   PLATFORM=ios DEVICE=<simulator-udid> mobile/tool/run_uat_local.sh uat2 uat2b uat3 uat4
+#   PLATFORM=macos mobile/tool/run_uat_local.sh uat2 uat2b uat3 uat4
 #   mobile/tool/run_uat_local.sh --help
 set -euo pipefail
 
@@ -31,8 +33,8 @@ cd "$ROOT"
 
 PLATFORM="${PLATFORM:-android}"
 case "$PLATFORM" in
-  android|ios) ;;
-  *) echo "Unknown PLATFORM: $PLATFORM (expected android or ios)" >&2; exit 2 ;;
+  android|ios|macos) ;;
+  *) echo "Unknown PLATFORM: $PLATFORM (expected android, ios or macos)" >&2; exit 2 ;;
 esac
 
 if [[ "$PLATFORM" == "ios" ]]; then
@@ -43,6 +45,8 @@ if [[ "$PLATFORM" == "ios" ]]; then
       exit 2
     fi
   fi
+elif [[ "$PLATFORM" == "macos" ]]; then
+  DEVICE=macos
 else
   DEVICE="${DEVICE:-emulator-5554}"
 fi
@@ -57,7 +61,7 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
   exit 0
 fi
 if [[ $# -eq 0 ]]; then
-  if [[ "$PLATFORM" == "ios" ]]; then
+  if [[ "$PLATFORM" == "ios" || "$PLATFORM" == "macos" ]]; then
     TESTS=(uat2 uat2b uat3 uat4)
   else
     TESTS=(uat3 uat4 uat19 tun0)
@@ -70,8 +74,8 @@ for t in "${TESTS[@]}"; do
   case "$t" in
     uat2|uat2b|uat3|uat4) ;;
     uat19|tun0)
-      if [[ "$PLATFORM" == "ios" ]]; then
-        echo "Test $t is Android-only and cannot run on the iOS simulator" >&2
+      if [[ "$PLATFORM" != "android" ]]; then
+        echo "Test $t is Android-only and cannot run on $PLATFORM" >&2
         exit 2
       fi
       ;;

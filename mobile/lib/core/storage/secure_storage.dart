@@ -34,6 +34,14 @@ class SecureStorage {
       accessibility: KeychainAccessibility.first_unlock_this_device,
       synchronizable: false,
     ),
+    // macOS: the data protection keychain needs the restricted
+    // keychain-access-groups entitlement (a provisioning profile). The app
+    // does not share items between apps, so use the login keychain instead.
+    mOptions: MacOsOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+      synchronizable: false,
+      usesDataProtectionKeychain: false,
+    ),
   );
 
   /// The one storage instance. Writes and reads never require biometrics;

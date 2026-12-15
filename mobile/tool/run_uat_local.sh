@@ -1,22 +1,51 @@
 #!/usr/bin/env bash
-# Runs local UAT tests on an Android emulator/device against a local backend
-# and a local Telegram Bot API stub. Secrets are read from the environment or
-# .env.local and are never printed.
+# Runs local UAT tests on an Android emulator/device or an iOS simulator against
+# a local backend and a local Telegram Bot API stub. Secrets are read from the
+# environment or .env.local and are never printed.
 #
 # Required for uat19/tun0: UAT_EMAIL, UAT_PASSWORD (an account with an active
 # key in the local database). Optional: UAT_TOKEN (otherwise the script logs
-# in through the local backend), DEVICE (default emulator-5554), UAT_PORT (3200).
+# in through the local backend).
+#
+# Environment:
+#   PLATFORM=android|ios   Target platform (default: android).
+#   DEVICE=...             Android device id (default: emulator-5554) or iOS
+#                          simulator UDID/name (default: first booted simulator).
+#   UAT_PORT=3200          Local backend port.
+#   STUB_PORT=3199         Telegram stub port.
+#   LOG_DIR=/tmp/uat-local-logs
+#
+# On Android the script runs `adb reverse` for the backend port. On iOS the
+# simulator reaches the host directly with API_BASE_URL=http://localhost:PORT.
+#
+# Tests: uat2, uat2b, uat3, uat4, uat19, tun0. uat19 and tun0 are Android-only.
 #
 # Usage:
-#   UAT_EMAIL=... UAT_PASSWORD=... mobile/tool/run_uat_local.sh [uat3] [uat4] [uat19] [tun0]
-#   mobile/tool/run_uat_local.sh            # runs all four tests
+#   UAT_EMAIL=... UAT_PASSWORD=... mobile/tool/run_uat_local.sh [tests...]
+#   PLATFORM=ios DEVICE=<simulator-udid> mobile/tool/run_uat_local.sh uat2 uat2b uat3 uat4
 #   mobile/tool/run_uat_local.sh --help
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
-DEVICE="${DEVICE:-emulator-5554}"
+PLATFORM="${PLATFORM:-android}"
+case "$PLATFORM" in
+  android|ios) ;;
+  *) echo "Unknown PLATFORM: $PLATFORM (expected android or ios)" >&2; exit 2 ;;
+esac
+
+if [[ "$PLATFORM" == "ios" ]]; then
+  if [[ -z "${DEVICE:-}" ]]; then
+    DEVICE="$(xcrun simctl list devices booted 2>/dev/null | grep -Eo '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -1 || true)"
+    if [[ -z "$DEVICE" ]]; then
+      echo "No booted iOS simulator found: boot one or set DEVICE" >&2
+      exit 2
+    fi
+  fi
+else
+  DEVICE="${DEVICE:-emulator-5554}"
+fi
 PORT="${UAT_PORT:-3200}"
 STUB_PORT="${STUB_PORT:-3199}"
 WEBHOOK_SECRET="uat18-local-secret" # hardcoded in uat4_telegram_local_test.dart
@@ -28,24 +57,36 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
   exit 0
 fi
 if [[ $# -eq 0 ]]; then
-  TESTS=(uat3 uat4 uat19 tun0)
+  if [[ "$PLATFORM" == "ios" ]]; then
+    TESTS=(uat2 uat2b uat3 uat4)
+  else
+    TESTS=(uat3 uat4 uat19 tun0)
+  fi
 else
   TESTS=("$@")
 fi
 
 for t in "${TESTS[@]}"; do
   case "$t" in
-    uat3|uat4|uat19|tun0) ;;
-    *) echo "Unknown test: $t (expected uat3, uat4, uat19 or tun0)" >&2; exit 2 ;;
+    uat2|uat2b|uat3|uat4) ;;
+    uat19|tun0)
+      if [[ "$PLATFORM" == "ios" ]]; then
+        echo "Test $t is Android-only and cannot run on the iOS simulator" >&2
+        exit 2
+      fi
+      ;;
+    *) echo "Unknown test: $t (expected uat2, uat2b, uat3, uat4, uat19 or tun0)" >&2; exit 2 ;;
   esac
 done
 
 # --- Tooling ---------------------------------------------------------------
-if [[ -z "${JAVA_HOME:-}" && -x /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home/bin/java ]]; then
-  export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
-fi
-if [[ -n "${JAVA_HOME:-}" ]]; then
-  export PATH="$JAVA_HOME/bin:$PATH"
+if [[ "$PLATFORM" == "android" ]]; then
+  if [[ -z "${JAVA_HOME:-}" && -x /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home/bin/java ]]; then
+    export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+  fi
+  if [[ -n "${JAVA_HOME:-}" ]]; then
+    export PATH="$JAVA_HOME/bin:$PATH"
+  fi
 fi
 
 # Read one value from .env.local without printing it.
@@ -101,7 +142,9 @@ NEXT_PID=""
 cleanup() {
   [[ -n "$NEXT_PID" ]] && kill "$NEXT_PID" 2>/dev/null || true
   [[ -n "$STUB_PID" ]] && kill "$STUB_PID" 2>/dev/null || true
-  adb -s "$DEVICE" reverse --remove "tcp:${PORT}" >/dev/null 2>&1 || true
+  if [[ "$PLATFORM" == "android" ]]; then
+    adb -s "$DEVICE" reverse --remove "tcp:${PORT}" >/dev/null 2>&1 || true
+  fi
 }
 trap cleanup EXIT INT TERM
 
@@ -122,7 +165,9 @@ if ! curl -s -o /dev/null "http://127.0.0.1:${PORT}/"; then
 fi
 echo "Backend ready on http://127.0.0.1:${PORT}; Telegram stub on 127.0.0.1:${STUB_PORT}"
 
-adb -s "$DEVICE" reverse "tcp:${PORT}" "tcp:${PORT}" >/dev/null
+if [[ "$PLATFORM" == "android" ]]; then
+  adb -s "$DEVICE" reverse "tcp:${PORT}" "tcp:${PORT}" >/dev/null
+fi
 
 # --- Helpers ---------------------------------------------------------------
 BASE="http://127.0.0.1:${PORT}"
@@ -133,6 +178,21 @@ FAILED=()
 run_flutter() {
   local file="$1"; shift
   (cd mobile && flutter test "integration_test/${file}" -d "$DEVICE" --dart-define="API_BASE_URL=${APP_BASE}" -r compact "$@")
+}
+
+# On Android, --no-uninstall keeps app data between launches (tokens for uat3).
+run_flutter_keep() {
+  if [[ "$PLATFORM" == "android" ]]; then
+    run_flutter "$@" --no-uninstall
+  else
+    run_flutter "$@"
+  fi
+}
+
+# UAT2b logs in and leaves a session in secure storage for UAT3.
+run_uat2b() {
+  ensure_fixture_user
+  run_flutter_keep uat2b_login_local_test.dart
 }
 
 # UAT2 test fixture: uat2b_login_local_test.dart logs in with this account.
@@ -164,12 +224,21 @@ record() {
 # --- Tests -----------------------------------------------------------------
 for t in "${TESTS[@]}"; do
   case "$t" in
-    uat3)
-      # UAT3 reads tokens saved by UAT2b; --no-uninstall keeps app data between runs.
-      ensure_fixture_user
-      run_flutter uat2b_login_local_test.dart --no-uninstall
+    uat2)
       rc=0
-      run_flutter uat3_restore_local_test.dart --no-uninstall || rc=$?
+      run_flutter uat2_auth_local_test.dart || rc=$?
+      record "uat2_auth_local_test.dart" "$rc"
+      ;;
+    uat2b)
+      rc=0
+      run_uat2b || rc=$?
+      record "uat2b_login_local_test.dart" "$rc"
+      ;;
+    uat3)
+      # UAT3 reads tokens saved by UAT2b.
+      run_uat2b || true
+      rc=0
+      run_flutter_keep uat3_restore_local_test.dart || rc=$?
       record "uat3_restore_local_test.dart" "$rc"
       ;;
     uat4)

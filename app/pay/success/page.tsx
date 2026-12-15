@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
 import { t } from '@/lib/i18n';
 import PaySuccessRedirect from './Redirect';
+import PaySuccessGoal from './PaySuccessGoal';
 
 // The bot username is a build-time public value (same one the Login Widget
 // uses); when it is unset the page falls back to the cabinet CTA only.
@@ -40,6 +41,7 @@ export default async function PaySuccessPage({
     <main className="flex flex-1 items-center justify-center bg-background px-6 py-12">
       <section className={CARD}>
         <PaySuccessRedirect toBot={fromBot} botUsername={BOT_USERNAME} />
+        <PaySuccessGoal />
         <span
           aria-hidden
           className="flex size-14 items-center justify-center rounded-full bg-lime/15 text-lime"

@@ -1,0 +1,963 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>3set · База знаний о VPN</title>
+<link>https://white.3set.online/blog/</link>
+<description>Статьи 3set о VPN, протоколах, блокировках, приватности и оплате.</description>
+<language>ru</language>
+<lastBuildDate>Tue, 15 Dec 2026 10:42:04 GMT</lastBuildDate>
+<atom:link href="https://white.3set.online/feed.xml" rel="self" type="application/rss+xml"/>
+<item>
+<title>Zapret Discord YouTube: как запустить</title>
+<link>https://white.3set.online/blog/zapret/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/zapret/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Пошаговая настройка zapret для обхода замедления YouTube и Discord: что делает и когда не поможет.</description>
+</item>
+<item>
+<title>Законно ли пользоваться VPN в России</title>
+<link>https://white.3set.online/blog/zakonno-li-polzovatsya-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/zakonno-li-polzovatsya-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что регулируется для обычного пользователя и бизнеса, чем реклама отличается от использования, какие мифы не соответствуют текущему тексту.</description>
+</item>
+<item>
+<title>Юбуст и ускорители YouTube: что делают и риски</title>
+<link>https://white.3set.online/blog/yubust-i-uskoryayushchie-rasshireniya-dlya-youtube/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/yubust-i-uskoryayushchie-rasshireniya-dlya-youtube/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Чем ускоритель отличается от VPN и DPI, какие обещания не стоит верить и как проверить результат.</description>
+</item>
+<item>
+<title>WARP и 1.1.1.1: что это и чем не является</title>
+<link>https://white.3set.online/blog/warp/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/warp/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Разница между DNS 1.1.1.1 и WARP, когда WARP помогает, почему регион и скорость не гарантируются.</description>
+</item>
+<item>
+<title>Все серверы VPN красные: причины и решение</title>
+<link>https://white.3set.online/blog/vse-servery-krasnye/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vse-servery-krasnye/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что означает красный статус, почему он бывает у всех серверов и как по очереди восстановить подключение.</description>
+</item>
+<item>
+<title>VPN за границей: госуслуги, банки, рабочие сервисы</title>
+<link>https://white.3set.online/blog/vpn-za-granicey/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-za-granicey/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что делать, если за границей не открываются российские сервисы: российский IP, VPN и ограничения банков и госуслуг.</description>
+</item>
+<item>
+<title>VPN в поездке: что подготовить до выезда</title>
+<link>https://white.3set.online/blog/vpn-v-poezdke/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-v-poezdke/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Чек-лист перед поездкой: приложения, 2FA, симка, сертификаты, VPN и резервные способы оплаты.</description>
+</item>
+<item>
+<title>Госуслуги просят выключить VPN: что делать</title>
+<link>https://white.3set.online/blog/vpn-ne-rabotaet-s-gosuslugami/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-ne-rabotaet-s-gosuslugami/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Приложение или сайт Госуслуг видит VPN: как исключить сервис, сменить сеть и войти без нарушения ограничений.</description>
+</item>
+<item>
+<title>VPN не работает: диагностика по шагам</title>
+<link>https://white.3set.online/blog/vpn-ne-rabotaet/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-ne-rabotaet/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Подписка не добавляется, серверы красные, подключено без интернета? Определите симптом и почините.</description>
+</item>
+<item>
+<title>VPN на роутере OpenWrt: клиент и маршрутизация</title>
+<link>https://white.3set.online/blog/vpn-na-routere-openwrt/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-na-routere-openwrt/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>OpenWrt и sing-box: что поставить, как направить нужный трафик и какие риски у перепрошивки.</description>
+</item>
+<item>
+<title>VPN на роутере не работает: что проверить</title>
+<link>https://white.3set.online/blog/vpn-na-routere-ne-rabotaet/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-na-routere-ne-rabotaet/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Подключилось, но нет интернета; не поднимается туннель; часть сайтов не открывается.</description>
+</item>
+<item>
+<title>VPN на роутере Keenetic: WireGuard и VLESS</title>
+<link>https://white.3set.online/blog/vpn-na-routere-keenetic/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-na-routere-keenetic/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Установка компонента, импорт .conf, политики по устройствам и что нужно для VLESS.</description>
+</item>
+<item>
+<title>VPN на роутере: зачем нужен и как выбрать</title>
+<link>https://white.3set.online/blog/vpn-na-routere/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-na-routere/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Один туннель на всю сеть: когда роутер лучше приложения, какой нужен и почему скорость падает.</description>
+</item>
+<item>
+<title>VPN медленный: как ускорить соединение</title>
+<link>https://white.3set.online/blog/vpn-medlennyy/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-medlennyy/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как измерить baseline, выбрать сервер и протокол, убрать помехи и понять, когда тормозит не VPN.</description>
+</item>
+<item>
+<title>VPN и торренты: что реально скрывает</title>
+<link>https://white.3set.online/blog/vpn-i-torrenty/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-i-torrenty/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Торренты и VPN: от чего защищает IP-адрес сервера, что остаётся видимым и почему важны kill switch и раздача.</description>
+</item>
+<item>
+<title>VPN и скорость: ускоряет или замедляет интернет</title>
+<link>https://white.3set.online/blog/vpn-i-skorost-interneta/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-i-skorost-interneta/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Когда VPN теряет скорость, когда может убрать замедление сервиса и как измерить разницу честно, а не на глаз.</description>
+</item>
+<item>
+<title>Netflix и VPN: почему блокирует и что известно</title>
+<link>https://white.3set.online/blog/vpn-i-netflix/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-i-netflix/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Почему киносервисы блокируют VPN, как определяют регион и почему доступ к другому каталогу не гарантирован и нарушает условия.</description>
+</item>
+<item>
+<title>Почему VPN не работает при белых списках</title>
+<link>https://white.3set.online/blog/vpn-i-belye-spiski/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-i-belye-spiski/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Фильтр работает до туннеля: как отличить блокировку VPN-сервера, протокола, UDP, перегруза и ограничений внутри сети.</description>
+</item>
+<item>
+<title>VPN для YouTube: что делать при замедлении</title>
+<link>https://white.3set.online/blog/vpn-dlya-youtube/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-youtube/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Почему YouTube тормозит даже с VPN и как проверить маршрут, сервер и настройки за 5 минут.</description>
+</item>
+<item>
+<title>VPN для WhatsApp: сообщения, звонки, что проверить</title>
+<link>https://white.3set.online/blog/vpn-dlya-whatsapp/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-whatsapp/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Если WhatsApp не открывается или рвутся звонки: поможет ли VPN, что проверить и когда проблема не в сети.</description>
+</item>
+<item>
+<title>VPN для удалённых сотрудников: безопасность в чужих сетях</title>
+<link>https://white.3set.online/blog/vpn-dlya-udalennyh-sotrudnikov/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-udalennyh-sotrudnikov/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что защищает VPN на удалёнке, а что остаётся на стороне компании: устройства, MDM, пароли и политика.</description>
+</item>
+<item>
+<title>Twitch не грузит: VPN, буферизация, регион</title>
+<link>https://white.3set.online/blog/vpn-dlya-twitch/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-twitch/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Twitch буферизует или пишет о регионе: что проверить со скоростью, сервером VPN и настройками качества.</description>
+</item>
+<item>
+<title>VPN для TikTok: как смотреть и что проверить</title>
+<link>https://white.3set.online/blog/vpn-dlya-tiktok/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-tiktok/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как проверить VPN, регион, DNS, приложение и аккаунт для TikTok без модов, обещаний и запрещённых манипуляций.</description>
+</item>
+<item>
+<title>VPN для Telegram: что выбрать и проверить</title>
+<link>https://white.3set.online/blog/vpn-dlya-telegram/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-telegram/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>VPN или MTProto-прокси для Telegram: что работает, как проверить голос и сообщения, где границы promises.</description>
+</item>
+<item>
+<title>VPN для студентов: учёба, общежитие, кампус</title>
+<link>https://white.3set.online/blog/vpn-dlya-studentov/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-studentov/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Кампусный Wi-Fi, общежитие и онлайн-учёба: когда VPN нужен, сколько устройств хватит и что не стоит делать.</description>
+</item>
+<item>
+<title>VPN для стриминга: ТВ, Twitch, музыка</title>
+<link>https://white.3set.online/blog/vpn-dlya-striminga/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-striminga/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как VPN влияет на стриминг: Smart TV, Twitch, Spotify и киносервисы. Что работает, что блокируется и что не обещает никто.</description>
+</item>
+<item>
+<title>VPN на Steam Deck: что можно настроить</title>
+<link>https://white.3set.online/blog/vpn-dlya-steam-deck/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-steam-deck/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Steam Deck под Linux: приложение VPN, режим раздельного туннелирования и что не работает как на консоли.</description>
+</item>
+<item>
+<title>Spotify и VPN: регион, каталог, что проверить</title>
+<link>https://white.3set.online/blog/vpn-dlya-spotify/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-spotify/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Почему Spotify показывает каталог страны аккаунта, а не VPN, и что это значит для оплаты и поездок.</description>
+</item>
+<item>
+<title>VPN на Smart TV: Samsung, LG, Android TV</title>
+<link>https://white.3set.online/blog/vpn-dlya-smart-tv/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-smart-tv/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Где VPN ставится приложением, где нужен роутер или стик, и что делать, если ТВ подключился, но видео не грузится.</description>
+</item>
+<item>
+<title>VPN для семьи: сколько устройств и как делить подписку</title>
+<link>https://white.3set.online/blog/vpn-dlya-semi/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-semi/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Одновременные подключения, роутер и перенос на новый телефон: как распределить тариф 3set на семью.</description>
+</item>
+<item>
+<title>VPN для работы: удалёнка, офисная сеть, безопасность</title>
+<link>https://white.3set.online/blog/vpn-dlya-raboty/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-raboty/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Какой VPN нужен для удалённой работы, чем он отличается от корпоративного и что проверить, если рабочие сервисы не открываются.</description>
+</item>
+<item>
+<title>VPN для офиса: роутер и общая сеть</title>
+<link>https://white.3set.online/blog/vpn-dlya-ofisa/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-ofisa/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как покрыть офис VPN через роутер: какое оборудование, что проверить и когда лучше ключи на устройства.</description>
+</item>
+<item>
+<title>Нейросети, белые списки и видео через VPN: что проверить</title>
+<link>https://white.3set.online/blog/vpn-dlya-neyrosetey-i-video/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-neyrosetey-i-video/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Почему Claude, Gemini и YouTube могут не работать даже с включённым VPN: три разные причины, пошаговая проверка и без гарантий обхода.</description>
+</item>
+<item>
+<title>VPN для мобильных игр: поможет ли на 4G</title>
+<link>https://white.3set.online/blog/vpn-dlya-mobilnyh-igr/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-mobilnyh-igr/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Лаги в мобильных играх: когда виноват оператор, когда VPN, и что проверить без покупки «ускорителя».</description>
+</item>
+<item>
+<title>VPN на PS5, Xbox и Switch: что работает</title>
+<link>https://white.3set.online/blog/vpn-dlya-konsoley/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-konsoley/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>На консолях нет VPN-приложения: варианты через роутер, раздачу с ПК, Smart DNS и что проверить с NAT, MTU и пингом.</description>
+</item>
+<item>
+<title>VPN для команды: ключи, лимиты, ответственность</title>
+<link>https://white.3set.online/blog/vpn-dlya-komandy/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-komandy/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как раздать VPN сотрудникам: сколько устройств, кому давать ключ, как не передавать его дальше и что делать при увольнении.</description>
+</item>
+<item>
+<title>VPN для Instagram: как открыть и что проверить</title>
+<link>https://white.3set.online/blog/vpn-dlya-instagram/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-instagram/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Если Instagram не открывается, как проверить VPN, сервер, DNS, регион и аккаунт без модов и обещаний.</description>
+</item>
+<item>
+<title>VPN для игр: пинг, маршрутизация и ограничения</title>
+<link>https://white.3set.online/blog/vpn-dlya-igr/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-igr/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Когда VPN может помочь в играх, как измерить ping/jitter/loss, выбрать сервер и чего не обещать.</description>
+</item>
+<item>
+<title>VPN для эмиграции: жить за границей и не потерять доступ</title>
+<link>https://white.3set.online/blog/vpn-dlya-emigracii/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-emigracii/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что настроить при переезде: российские сервисы, рабочие сайты, банки, налоги и безопасность в долгосрочной жизни за границей.</description>
+</item>
+<item>
+<title>VPN для Discord: голос, сообщения и что проверить</title>
+<link>https://white.3set.online/blog/vpn-dlya-discord/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-discord/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Почему Discord не открывается или не работает голос: VPN, DPI-обход, UDP, сервер и пошаговая проверка.</description>
+</item>
+<item>
+<title>VPN для Gemini и ChatGPT: доступ и проверки</title>
+<link>https://white.3set.online/blog/vpn-dlya-chatgpt-gemini/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-chatgpt-gemini/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как проверить VPN, регион, аккаунт, DNS и ограничения ChatGPT/Gemini, не обещая гарантированный доступ.</description>
+</item>
+<item>
+<title>VPN для бизнеса: команда, офис, роутер</title>
+<link>https://white.3set.online/blog/vpn-dlya-biznesa/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-biznesa/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Сценарии для компании: сотрудники, роутер в офисе, лимит устройств и что важно проверить перед покупкой.</description>
+</item>
+<item>
+<title>VPN на Android TV: установка и проверка</title>
+<link>https://white.3set.online/blog/vpn-dlya-android-tv/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-android-tv/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как поставить VPN на Android TV и приставку, что делать, если приложение не поддерживает пульт, и когда лучше роутер.</description>
+</item>
+<item>
+<title>VPN для агентств и фрилансеров: клиенты и подрядчики</title>
+<link>https://white.3set.online/blog/vpn-dlya-agentstv-i-frilanserov/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-dlya-agentstv-i-frilanserov/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как не смешивать доступы клиентов и подрядчиков: отдельные устройства, ключи и ответственность.</description>
+</item>
+<item>
+<title>VPN без скачивания: что реально работает</title>
+<link>https://white.3set.online/blog/vpn-bez-skachivaniya/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vpn-bez-skachivaniya/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Веб-прокси, браузерные VPN-расширения и встроенный VPN браузера: ограничения, риски и альтернативы.</description>
+</item>
+<item>
+<title>Возврат денег за VPN: что делать вместо возврата</title>
+<link>https://white.3set.online/blog/vernut-dengi-za-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/vernut-dengi-za-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Возврат у 3set не производится. Что можно сделать вместо него: проверить на пробном периоде, сменить тариф, перенести ключ, отменить продление, получить бонусные дни.</description>
+</item>
+<item>
+<title>Веб-прокси: как открыть сайт онлайн</title>
+<link>https://white.3set.online/blog/veb-proksi/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/veb-proksi/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Когда веб-прокси подходит, что видит владелец, какие есть риски, ограничения и безопасные альтернативы.</description>
+</item>
+<item>
+<title>v2rayTun: настройка, подписка и проверка</title>
+<link>https://white.3set.online/blog/v2raytun/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/v2raytun/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как безопасно установить v2rayTun, импортировать ключ или подписку, выбрать сервер и проверить подключение.</description>
+</item>
+<item>
+<title>Утечки VPN: DNS, IP, WebRTC, IPv6</title>
+<link>https://white.3set.online/blog/utechki-dns-ip-webrtc/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/utechki-dns-ip-webrtc/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как проверить, куда уходят DNS-запросы, не видно ли реальный IP через WebRTC и не идёт ли IPv6 мимо туннеля.</description>
+</item>
+<item>
+<title>Ускорители интернета для телефона: что они делают</title>
+<link>https://white.3set.online/blog/uskoritel-interneta-dlya-telefona/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/uskoritel-interneta-dlya-telefona/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Android и iPhone: какие «бустеры» реальны, какие только реклама, где настройки и когда виноват оператор.</description>
+</item>
+<item>
+<title>Ускорители интернета для ПК: Windows, macOS, Linux</title>
+<link>https://white.3set.online/blog/uskoritel-interneta-dlya-pk/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/uskoritel-interneta-dlya-pk/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что проверить на компьютере: драйверы Wi-Fi, DNS, фоновые загрузки, браузер, VPN. Без обещаний волшебной кнопки.</description>
+</item>
+<item>
+<title>Ускоритель интернета VPN: что реально ускоряет</title>
+<link>https://white.3set.online/blog/uskoritel-interneta/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/uskoritel-interneta/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Ускоритель интернета в виде VPN: когда VPN правда убирает замедление, когда снижает скорость и что проверить до установки.</description>
+</item>
+<item>
+<title>YouTube грузится медленно: что проверить</title>
+<link>https://white.3set.online/blog/uskorenie-youtube/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/uskorenie-youtube/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Буферизация YouTube: качество, устройство, браузер, сеть и VPN. Пошаговая проверка без обещаний магического ускорения.</description>
+</item>
+<item>
+<title>Wi-Fi тормозит: каналы, диапазоны, роутер</title>
+<link>https://white.3set.online/blog/uskorenie-wifi/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/uskorenie-wifi/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как выбрать 2.4 или 5 ГГц, канал, место роутера и проверить реальный эффект без покупки «усилителя скорости».</description>
+</item>
+<item>
+<title>Способы оплаты VPN: карта, СБП или крипта</title>
+<link>https://white.3set.online/blog/sposoby-oplaty-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/sposoby-oplaty-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Чем отличаются оплата картой РФ, СБП и криптовалютой: скорость, риски, возврат и документы. Без выбора «лучшего» способа.</description>
+</item>
+<item>
+<title>SLA и поддержка 3set: сроки ответа и каналы</title>
+<link>https://white.3set.online/blog/sla-i-podderzhka-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/sla-i-podderzhka-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Поддержка 3set отвечает за 1 рабочий день в Telegram, email или кабинете. Формального SLA и гарантии аптайма нет; аптайм по статусу 99.98%; компенсация бонусными днями.</description>
+</item>
+<item>
+<title>Сколько устройств нужно бизнесу для VPN</title>
+<link>https://white.3set.online/blog/skolko-ustroystv-dlya-biznesa/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/skolko-ustroystv-dlya-biznesa/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как посчитать одновременные подключения на команду и когда выгоднее роутер, а не десяток ключей.</description>
+</item>
+<item>
+<title>Сколько стоит VPN: тарифы и полная цена</title>
+<link>https://white.3set.online/blog/skolko-stoit-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/skolko-stoit-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Тарифы 3set, состав подписки, период оплаты, модели VPN, собственный сервер и затраты, которые не стоит упускать.</description>
+</item>
+<item>
+<title>Штраф за VPN в России: что правда</title>
+<link>https://white.3set.online/blog/shtraf-za-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/shtraf-za-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>За сам VPN, за рекламу, за противоправные действия и за оказание услуг: что разделено в текущих source formulations.</description>
+</item>
+<item>
+<title>Сертификаты Минцифры: почему банк не открывается</title>
+<link>https://white.3set.online/blog/sertifikaty-mincifry/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/sertifikaty-mincifry/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>«Соединение не защищено» на сайте банка за границей: почему нужен российский корневой сертификат и чем помочь.</description>
+</item>
+<item>
+<title>Роутер режет скорость: VPN или канал</title>
+<link>https://white.3set.online/blog/router-ogranichivaet-skorost/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/router-ogranichivaet-skorost/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Где теряется скорость: CPU роутера, протокол, MTU, путь до сервера или Wi-Fi.</description>
+</item>
+<item>
+<title>Российский IP из-за границы: как получить</title>
+<link>https://white.3set.online/blog/rossiyskiy-ip-za-granicey/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/rossiyskiy-ip-za-granicey/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Зачем российский IP нужен, чем отличаются VPN, proxy, роутер и сервер, и что проверить перед использованием.</description>
+</item>
+<item>
+<title>Блокировки РКН: как это работает</title>
+<link>https://white.3set.online/blog/rkn-blokirovki/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/rkn-blokirovki/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Реестр, ТСПУ, блокировка, замедление и блокировка сервисов: почему результаты отличаются у пользователей и что проверить.</description>
+</item>
+<item>
+<title>Риски «ускорителей» интернета: реклама и малварь</title>
+<link>https://white.3set.online/blog/riski-uskoriteley-interneta/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/riski-uskoriteley-interneta/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как отличить полезную настройку от пустышки: разрешения, реклама, подписки и слитые сборки. Что проверить перед установкой.</description>
+</item>
+<item>
+<title>Реклама VPN: что запрещено и штрафы</title>
+<link>https://white.3set.online/blog/reklama-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/reklama-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Использование не равно рекламе; баннеры, промо, призывы, штрафы и human-review checklist по reviewed source formulations.</description>
+</item>
+<item>
+<title>Раздельное туннелирование: пустить приложение мимо VPN</title>
+<link>https://white.3set.online/blog/razdelnoe-tunnelirovanie/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/razdelnoe-tunnelirovanie/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как исключить банк и Госуслуги из VPN на Android и что доступно на iPhone: приложения, домены и режим «Для России».</description>
+</item>
+<item>
+<title>VPN-расширение для браузера: как выбрать</title>
+<link>https://white.3set.online/blog/rasshirenie-vpn-dlya-brauzera/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/rasshirenie-vpn-dlya-brauzera/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что покрывает браузерное расширение, критерии выбора, риски и чем оно отличается от системного VPN на всех устройствах.</description>
+</item>
+<item>
+<title>Пробный период VPN: как проверить до оплаты</title>
+<link>https://white.3set.online/blog/probnyy-period/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/probnyy-period/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Пробный период 3set — 1 день на 2 устройства. Что проверить за это время, как не попасть на автопродление и почему возврат не производится.</description>
+</item>
+<item>
+<title>Приватность с VPN: что скрывает и что нет</title>
+<link>https://white.3set.online/blog/privatnost-v-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/privatnost-v-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Честно о VPN: IP и провайдер против fingerprint, аккаунтов и GPS. Что проверить и чего не ждать.</description>
+</item>
+<item>
+<title>Подписка не добавляется в VPN: что делать</title>
+<link>https://white.3set.online/blog/podpiska-ne-dobavlyaetsya/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/podpiska-ne-dobavlyaetsya/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Почему клиент не принимает подписку, как проверить ссылку, сеть, версию, конфликты и добавить её заново.</description>
+</item>
+<item>
+<title>Оплата прошла, а подписка не активировалась</title>
+<link>https://white.3set.online/blog/podpiska-ne-aktivirovalas/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/podpiska-ne-aktivirovalas/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Деньги списались, но ключ не пришёл: где искать, что приложить в поддержку и когда ждать зачисления.</description>
+</item>
+<item>
+<title>VPN подключён, но интернета нет: что делать</title>
+<link>https://white.3set.online/blog/podklyucheno-no-interneta/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/podklyucheno-no-interneta/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Проверка IP, DNS, маршрутизации, kill switch и split tunneling, если туннель включён, но сайты не открываются.</description>
+</item>
+<item>
+<title>Почему интернет медленный: 10 причин и что проверить</title>
+<link>https://white.3set.online/blog/pochemu-internet-medlennyy/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/pochemu-internet-medlennyy/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Тариф, Wi-Fi, устройство, DNS, оператор, сервер сайта или VPN: как по шагам найти узкое место без выдуманных скоростей.</description>
+</item>
+<item>
+<title>Высокий пинг в играх: причины и что делать</title>
+<link>https://white.3set.online/blog/ping-v-igrakh/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/ping-v-igrakh/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Пинг, jitter и потери пакетов: чем отличаются от скорости, что проверить, когда сервер игры далеко и помогает ли VPN.</description>
+</item>
+<item>
+<title>Перенос подписки VPN на новый телефон</title>
+<link>https://white.3set.online/blog/perenos-podpiski-na-drugoe-ustroystvo/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/perenos-podpiski-na-drugoe-ustroystvo/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как перейти на новое устройство, не потеряв доступ: отключить старое, импортировать ключ и проверить соединение.</description>
+</item>
+<item>
+<title>Отключения мобильного интернета: что делать</title>
+<link>https://white.3set.online/blog/otklyucheniya-mobilnogo-interneta/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/otklyucheniya-mobilnogo-interneta/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Подготовка заранее и пошаговые действия при отключении мобильной сети, белых списках и потере доступа.</description>
+</item>
+<item>
+<title>Оплата VPN криптовалютой: USDT и TON</title>
+<link>https://white.3set.online/blog/oplata-vpn-kriptovalyutoy/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/oplata-vpn-kriptovalyutoy/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как оплатить подписку криптовалютой, как не отправить деньги в неправильную сеть и почему платёж необратим.</description>
+</item>
+<item>
+<title>Оплата VPN картой РФ: что проверить</title>
+<link>https://white.3set.online/blog/oplata-vpn-kartoy/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/oplata-vpn-kartoy/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>МИР, Visa/MC российских банков: как оплатить подписку, что делать при отказе и почему банк может блокировать платёж.</description>
+</item>
+<item>
+<title>Оплата VPN для бизнеса: способы, чек и документы</title>
+<link>https://white.3set.online/blog/oplata-vpn-dlya-biznesa/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/oplata-vpn-dlya-biznesa/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как оплатить 3set для команды картой, через СБП или криптой, что делать с чеком и почему счёт и закрывающие документы не выдаются.</description>
+</item>
+<item>
+<title>Оплата VPN и подписка: как платить и управлять</title>
+<link>https://white.3set.online/blog/oplata-i-podpiska-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/oplata-i-podpiska-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Способы оплаты, активация ключа, автопродление и отмена подписки 3set: короткий маршрут по шагам без скрытых условий.</description>
+</item>
+<item>
+<title>Оператор режет скорость: троттлинг и лимиты</title>
+<link>https://white.3set.online/blog/operator-rezhet-skorost/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/operator-rezhet-skorost/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Почему к вечеру интернет медленнее, как отличить загрузку сети от троттлинга и что проверить в тарифе.</description>
+</item>
+<item>
+<title>Не проходит оплата VPN: что проверить</title>
+<link>https://white.3set.online/blog/ne-prohodit-oplata-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/ne-prohodit-oplata-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Платёж отклонён банком, висит или пропал: причины, безопасные шаги и чего не делать.</description>
+</item>
+<item>
+<title>Прокси для Telegram (MTProto): что это и риски</title>
+<link>https://white.3set.online/blog/mtproto-proksi/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/mtproto-proksi/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Чем MTProto-прокси отличается от VPN, как подключить, почему публичные прокси умирают и что не стоит через них вводить.</description>
+</item>
+<item>
+<title>VPN на Linux: клиенты и проверка</title>
+<link>https://white.3set.online/blog/linux/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/linux/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Клиенты Hiddify/Amnezia/sing-box/Xray, TUN или proxy, импорт подписки, DNS и проверка IP на Linux.</description>
+</item>
+<item>
+<title>Корпоративный VPN или коммерческий: что выбрать</title>
+<link>https://white.3set.online/blog/korporativnyy-vpn-ili-vpn-dlya-sotrudnikov/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/korporativnyy-vpn-ili-vpn-dlya-sotrudnikov/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Чем корпоративный VPN отличается от 3set: доступ к внутренней сети, защита трафика и офисный роутер. Без подмены понятий.</description>
+</item>
+<item>
+<title>Кому VPN не подходит: честные ограничения</title>
+<link>https://white.3set.online/blog/komu-ne-podhodit-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/komu-ne-podhodit-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Когда VPN не нужен, не поможет или станет хуже: банки, игры, слабый канал, лимиты и корпоративные политики.</description>
+</item>
+<item>
+<title>Клиент, сервис или ключ: в чём разница</title>
+<link>https://white.3set.online/blog/klient-ili-servis/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/klient-ili-servis/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что именно покупается за VPN: клиент, сервис, сервер, ключ, подписка и протокол — и где обычно возникают ошибки.</description>
+</item>
+<item>
+<title>Kill switch в VPN: как включить и проверить</title>
+<link>https://white.3set.online/blog/kill-switch/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kill-switch/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что делает kill switch, чем отличается от Always-on, как проверить обрывом сети и что включить на Android.</description>
+</item>
+<item>
+<title>Karing: профили, подписки, маршрутизация</title>
+<link>https://white.3set.online/blog/karing/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/karing/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как настроить Karing, добавить подписку, проверить серверы, маршрутизацию и подключение на поддерживаемом устройстве.</description>
+</item>
+<item>
+<title>Какой роутер нужен для VPN: требования</title>
+<link>https://white.3set.online/blog/kakoy-router-dlya-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kakoy-router-dlya-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>CPU, память, прошивка и VPN-клиент: что важно помимо Wi-Fi и как не переплатить за гигабит, который не нужен.</description>
+</item>
+<item>
+<title>Какой протокол VPN выбрать в 2026</title>
+<link>https://white.3set.online/blog/kakoy-protokol-vybrat/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kakoy-protokol-vybrat/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>VLESS Reality, Hysteria2, WireGuard, Shadowsocks и AmneziaWG: критерии, сценарии, ограничения и проверка на своей сети.</description>
+</item>
+<item>
+<title>VPN-клиенты: как выбрать приложение</title>
+<link>https://white.3set.online/blog/kakie-vpn-klienty/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kakie-vpn-klienty/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Happ, Hiddify, v2rayTun, Karing и Amnezia: чем различаются клиенты, как добавить подписку и проверить подключение.</description>
+</item>
+<item>
+<title>Как выдать сотруднику VPN-доступ</title>
+<link>https://white.3set.online/blog/kak-vydat-vpn-sotrudniku/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kak-vydat-vpn-sotrudniku/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Пошагово: какой ключ, что объяснить, как установить и проверить, что записать в учёт.</description>
+</item>
+<item>
+<title>Как выбрать VPN для российских сервисов</title>
+<link>https://white.3set.online/blog/kak-vybrat-vpn-dlya-rossiyskih-servisov/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kak-vybrat-vpn-dlya-rossiyskih-servisov/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Российский IP, раздельное туннелирование или простое выключение: как выбрать режим под банк, госуслуги и маркетплейсы.</description>
+</item>
+<item>
+<title>Как выбрать тариф VPN: 2, 3 или 10 устройств</title>
+<link>https://white.3set.online/blog/kak-vybrat-tarif-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kak-vybrat-tarif-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Старт, Оптимум или Максимум: как посчитать одновременные устройства, зачем роутер и что проверить до оплаты.</description>
+</item>
+<item>
+<title>Как проверить VPN: IP, DNS, утечки</title>
+<link>https://white.3set.online/blog/kak-proverit-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kak-proverit-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Проверка внешнего IP, DNS leak, WebRTC, скорости, региона и реального сервиса после подключения VPN.</description>
+</item>
+<item>
+<title>Как проверить скорость интернета и не обмануться</title>
+<link>https://white.3set.online/blog/kak-proverit-skorost-interneta/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kak-proverit-skorost-interneta/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Speedtest, пинг и потери: что измерять, на каком устройстве, сколько раз и почему один замер ничего не доказывает.</description>
+</item>
+<item>
+<title>Как добавить ключ VPN в клиент</title>
+<link>https://white.3set.online/blog/kak-polzovatsya-klyuchom/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kak-polzovatsya-klyuchom/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Купить подписку, получить ключ или ссылку, импортировать в Happ, Hiddify или другой клиент и проверить соединение.</description>
+</item>
+<item>
+<title>Как отозвать VPN-доступ у сотрудника</title>
+<link>https://white.3set.online/blog/kak-otozvat-dostup-sotrudnika/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kak-otozvat-dostup-sotrudnika/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что сделать при увольнении или потере устройства: отключить ключ, проверить устройства и не оставить доступ.</description>
+</item>
+<item>
+<title>Как отменить подписку VPN и автопродление</title>
+<link>https://white.3set.online/blog/kak-otmenit-podpisku/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kak-otmenit-podpisku/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Где отключается подписка на VPN, что будет с доступом после отмены и как не потерять деньги при пробном периоде.</description>
+</item>
+<item>
+<title>Как оплатить VPN из России: способы и риски</title>
+<link>https://white.3set.online/blog/kak-oplatit-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kak-oplatit-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Какие способы оплаты из РФ доступны, что проверять перед покупкой и чем отличаются подписки 3set. Без обещаний гарантии доступа.</description>
+</item>
+<item>
+<title>Как работать при белых списках</title>
+<link>https://white.3set.online/blog/kak-oboyti-belye-spiski/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kak-oboyti-belye-spiski/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что помогает при ограниченной мобильной сети, что не гарантировано и какие способы не следует использовать.</description>
+</item>
+<item>
+<title>Как настроить VPN на роутере: пошагово</title>
+<link>https://white.3set.online/blog/kak-nastroit-vpn-na-routere/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kak-nastroit-vpn-na-routere/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Общий порядок: компонент, импорт конфигурации, политика по устройствам, проверка IP и скорости, откат.</description>
+</item>
+<item>
+<title>Как мы сравниваем VPN: методология 3set</title>
+<link>https://white.3set.online/blog/kak-my-sravnivaem-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/kak-my-sravnivaem-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Какие критерии использует 3set при сравнении VPN и почему мы не публикуем «ТОП-10» без проверки.</description>
+</item>
+<item>
+<title>Игровой VPN и ускорители пинга: что правда</title>
+<link>https://white.3set.online/blog/igrovoy-vpn-mify/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/igrovoy-vpn-mify/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>«Снизит пинг на 80%»: как проверить ускоритель, почему метрики приложения врут и когда VPN действительно помогает.</description>
+</item>
+<item>
+<title>Hysteria2: что это и когда выбирать</title>
+<link>https://white.3set.online/blog/hysteria2/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/hysteria2/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Hysteria2 поверх QUIC/UDP: когда помогает, чем отличается от VLESS Reality и WireGuard, как проверить.</description>
+</item>
+<item>
+<title>Hiddify: настройка на ПК и телефоне</title>
+<link>https://white.3set.online/blog/hiddify/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/hiddify/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Импорт ключа или подписки, выбор сервера, TUN/proxy и пошаговое исправление типичных ошибок Hiddify.</description>
+</item>
+<item>
+<title>Happ VPN: настройка и частые ошибки</title>
+<link>https://white.3set.online/blog/happ/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/happ/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как добавить подписку, выбрать сервер и что делать, если Happ пишет «не удалось подключиться».</description>
+</item>
+<item>
+<title>Госуслуги из-за границы: как зайти</title>
+<link>https://white.3set.online/blog/gosuslugi-za-granicey/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/gosuslugi-za-granicey/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что проверить при доступе к Госуслугам из-за границы: VPN, вход, подтверждения, регион и безопасность.</description>
+</item>
+<item>
+<title>GoodbyeDPI: настройка на Windows</title>
+<link>https://white.3set.online/blog/goodbyedpi/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/goodbyedpi/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как разобраться с GoodbyeDPI, официальным источником, конфликтами VPN и результатом, не используя случайные сборки.</description>
+</item>
+<item>
+<title>FAQ VPN за границей: банки, госуслуги, сертификаты</title>
+<link>https://white.3set.online/blog/faq-vpn-za-granicey/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/faq-vpn-za-granicey/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Короткие ответы: нужен ли российский IP, почему банк не открывается, что с Госуслугами и сертификатами.</description>
+</item>
+<item>
+<title>FAQ VPN на роутере</title>
+<link>https://white.3set.online/blog/faq-vpn-na-routere/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/faq-vpn-na-routere/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Короткие ответы: нужен ли роутер, какой протокол, почему медленно и входит ли роутер в тариф.</description>
+</item>
+<item>
+<title>FAQ VPN для стриминга: ТВ, Twitch, Spotify</title>
+<link>https://white.3set.online/blog/faq-vpn-dlya-striminga/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/faq-vpn-dlya-striminga/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Короткие ответы: будет ли VPN на Samsung TV, почему Netflix блокирует, нужен ли Smart DNS и хватит ли скорости.</description>
+</item>
+<item>
+<title>FAQ VPN для игр: консоли, пинг, голос</title>
+<link>https://white.3set.online/blog/faq-vpn-dlya-igr/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/faq-vpn-dlya-igr/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Короткие ответы: снижает ли VPN пинг, можно ли VPN на PS5, что важнее скорости и как проверить эффект.</description>
+</item>
+<item>
+<title>FAQ VPN для бизнеса: тарифы, документы, SLA</title>
+<link>https://white.3set.online/blog/faq-vpn-dlya-biznesa/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/faq-vpn-dlya-biznesa/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Короткие ответы: сколько устройств, нужен ли роутер, можно ли счёт, есть ли SLA и заменяет ли 3set корпоративный VPN.</description>
+</item>
+<item>
+<title>FAQ приватности VPN</title>
+<link>https://white.3set.online/blog/faq-privatnosti-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/faq-privatnosti-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Короткие ответы: делает ли VPN анонимным, где утечки, нужен ли kill switch и защищает ли от fingerprinting.</description>
+</item>
+<item>
+<title>FAQ покупки VPN: оплата, устройства, возврат</title>
+<link>https://white.3set.online/blog/faq-pokupki/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/faq-pokupki/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Короткие ответы перед покупкой подписки 3set: сколько устройств, как оплатить, что с возвратом и как подключиться.</description>
+</item>
+<item>
+<title>DNS и VPN: как проверить утечки и адрес</title>
+<link>https://white.3set.online/blog/dns-i-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/dns-i-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как проверить DNS при включённом VPN, найти утечки и понять, когда настройка DNS не помогает. Без выдуманных результатов тестов.</description>
+</item>
+<item>
+<title>DNS для ускорения интернета: что это даёт</title>
+<link>https://white.3set.online/blog/dns-dlya-uskoreniya-interneta/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/dns-dlya-uskoreniya-interneta/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как DNS влияет на открытие сайтов, чем публичный резолвер отличается от провайдерского и как проверить эффект.</description>
+</item>
+<item>
+<title>Что VPN не скрывает: fingerprint, аккаунты, GPS</title>
+<link>https://white.3set.online/blog/chto-vpn-ne-skryvaet/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/chto-vpn-ne-skryvaet/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>VPN меняет IP, но браузер остаётся узнаваемым, вход в аккаунт раскрывает вас, а GPS не зависит от туннеля.</description>
+</item>
+<item>
+<title>Что такое VPN: как работает защищённый туннель</title>
+<link>https://white.3set.online/blog/chto-takoe-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/chto-takoe-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как VPN создаёт защищённый туннель, что он скрывает от провайдера, чего не гарантирует и чем отличается от прокси.</description>
+</item>
+<item>
+<title>Что такое прокси и чем отличается от VPN</title>
+<link>https://white.3set.online/blog/chto-takoe-proksi/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/chto-takoe-proksi/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>HTTP, HTTPS, SOCKS5, MTProto и reverse proxy; что шифруется, какой трафик маршрутизируется и где риски.</description>
+</item>
+<item>
+<title>DPI и ТСПУ: как фильтруют трафик</title>
+<link>https://white.3set.online/blog/chto-takoe-dpi/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/chto-takoe-dpi/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Deep Packet Inspection, ТСПУ, блокировка и замедление: как анализ трафика отличается от VPN и прокси.</description>
+</item>
+<item>
+<title>Чек и документы за VPN: что приходит и чего нет</title>
+<link>https://white.3set.online/blog/chek-i-dokumenty-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/chek-i-dokumenty-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Чек приходит на email после оплаты. Счёт и закрывающие документы 3set не выдаёт. Что сохранять бухгалтерии и что делать, если чек не пришёл.</description>
+</item>
+<item>
+<title>Браузерные ускорители: расширения, кэш, вкладки</title>
+<link>https://white.3set.online/blog/brauzernye-uskoriteli/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/brauzernye-uskoriteli/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Что делает расширение-ускоритель, почему браузер тормозит и как проверить эффект без установки десятка плагинов.</description>
+</item>
+<item>
+<title>Безопасность VPN в бизнесе: ключи, устройства, люди</title>
+<link>https://white.3set.online/blog/bezopasnost-vpn-v-biznese/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/bezopasnost-vpn-v-biznese/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Гигиена доступа: кому давать ключ, как хранить, когда отзывать и почему VPN не заменяет пароли и MDM.</description>
+</item>
+<item>
+<title>Безопасность в поездке: Wi-Fi, банки, устройства</title>
+<link>https://white.3set.online/blog/bezopasnost-v-poezdke/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/bezopasnost-v-poezdke/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Чужие сети, публичные компьютеры, 2FA и потеря телефона: как не потерять деньги и доступ за границей.</description>
+</item>
+<item>
+<title>Бесплатные ключи VPN: в чём риск</title>
+<link>https://white.3set.online/blog/besplatnye-klyuchi-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/besplatnye-klyuchi-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Почему бесплатные ключи могут быть ненадёжными, какие есть риски и как проверять источник без публикации ключей.</description>
+</item>
+<item>
+<title>Белые списки МТС: что известно и что проверить</title>
+<link>https://white.3set.online/blog/belye-spiski-mts/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/belye-spiski-mts/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Как ведёт себя МТС при белых списках, какие сервисы обычно доступны и как проверить свой регион без обещаний.</description>
+</item>
+<item>
+<title>Белые списки Мегафон: что известно и что проверить</title>
+<link>https://white.3set.online/blog/belye-spiski-megafon/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/belye-spiski-megafon/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Региональные отличия Мегафона при белых списках, доступные сервисы, мобильная сеть и Wi-Fi: что проверить самому.</description>
+</item>
+<item>
+<title>Белые списки интернета: что это и что делать</title>
+<link>https://white.3set.online/blog/belye-spiski/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/belye-spiski/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Почему при отключениях не работает даже часть «белых» сайтов и что реально помогает.</description>
+</item>
+<item>
+<title>Банк за границей: почему не открывается</title>
+<link>https://white.3set.online/blog/banki-za-granicey/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/banki-za-granicey/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Онлайн-банк из-за границы: иностранный IP, VPN, сертификаты, SMS и что проверить по шагам без обхода проверок.</description>
+</item>
+<item>
+<title>Автопродление VPN: как отключить</title>
+<link>https://white.3set.online/blog/avtoprodlenie-vpn/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/avtoprodlenie-vpn/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Почему списали деньги за продление, где отключить автоплатёж и что будет с доступом после отмены.</description>
+</item>
+<item>
+<title>Антизапрет: как настроить и проверить</title>
+<link>https://white.3set.online/blog/antizapret/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/antizapret/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>PAC, OpenVPN и браузерное расширение Антизапрета: что маршрутизируется, что проверить и где границы.</description>
+</item>
+<item>
+<title>AmneziaWG (Amnezia WG): чем отличается от WireGuard</title>
+<link>https://white.3set.online/blog/amneziawg/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/amneziawg/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Amnezia WG — форк WireGuard с маскировкой пакетов. Что он добавляет, где помогает в России, где не сработает и как проверить на своём устройстве.</description>
+</item>
+<item>
+<title>Amnezia VPN: установка, ключ и проверка</title>
+<link>https://white.3set.online/blog/amnezia/</link>
+<guid isPermaLink="true">https://white.3set.online/blog/amnezia/</guid>
+<pubDate>Tue, 15 Dec 2026 10:42:04 GMT</pubDate>
+<description>Amnezia VPN: как установить, добавить ключ и проверить соединение. Что важно знать о совместимости и ограничениях клиента.</description>
+</item>
+</channel>
+</rss>

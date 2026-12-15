@@ -32,6 +32,11 @@ p{color:var(--muted);margin:0 0 28px}
 .footer{border-top:1px solid var(--line);padding:18px 24px;text-align:center;color:var(--dim);font-size:12.5px}
 .footer a{margin:0 8px}
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="3set">
 </head>
 <body>
 <header class="topbar">
@@ -68,5 +73,24 @@ p{color:var(--muted);margin:0 0 28px}
     ym(114976901, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
 </script>
 <noscript><div><img src="https://mc.yandex.ru/watch/114976901" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<script>
+(function(){
+  if(window.__3setGoals)return;window.__3setGoals=1;
+  function g(n){try{if(typeof window.ym==="function")window.ym(114976901,"reachGoal",n)}catch(e){}}
+  var tool=0;
+  document.addEventListener("click",function(e){
+    var t=e.target;
+    var a=t.closest&&t.closest("a[href]");
+    if(a){var h=a.getAttribute("href")||"";
+      if(h.indexOf("/#pricing")===0||h==="#pricing")g("pricing_click");
+      if(h.indexOf("dash.3set.online")!==-1)g("partner_cabinet_click");
+      if(h.indexOf("t.me/")!==-1)g("telegram_click");
+    }
+    if(!tool&&t.closest&&t.closest(".tt-opt")){tool=1;g("tariff_tool_use")}
+    if(t.closest&&t.closest('[data-modal="connect"],.btn-connect'))g("connect_click");
+  },!0);
+})();
+</script>
+<script>(function(){try{window.ym(114976901,"reachGoal","error_404")}catch(e){}})();</script>
 </body>
 </html>

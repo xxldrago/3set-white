@@ -1,0 +1,21 @@
+{
+  "name": "3set · VPN",
+  "short_name": "3set",
+  "description": "VPN для работы, поездок и офиса: тарифы, настройка, статьи.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0e1512",
+  "theme_color": "#0e1512",
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Тарифы", "url": "/#pricing" },
+    { "name": "Блог", "url": "/blog/" }
+  ]
+}

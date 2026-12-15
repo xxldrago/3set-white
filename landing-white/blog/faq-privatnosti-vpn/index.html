@@ -2,7 +2,6 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-    <meta name="yandex-verification" content="c614b509f317fa0a" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FAQ приватности VPN — 3set.online</title>
 <meta name="description" content="Короткие ответы: делает ли VPN анонимным, где утечки, нужен ли kill switch и защищает ли от fingerprinting.">
@@ -426,10 +425,12 @@ table.tbl td strong { color: var(--fg); }
   "description": "Короткие ответы: делает ли VPN анонимным, где утечки, нужен ли kill switch и защищает ли от fingerprinting.",
   "url": "https://white.3set.online/blog/faq-privatnosti-vpn/",
   "inLanguage": "ru",
-  "dateModified": "2026-12-07",
+  "dateModified": "2026-12-15",
   "publisher": { "@type": "Organization", "name": "3set.online", "url": "https://white.3set.online/" }
 }
 </script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://white.3set.online/"}, {"@type": "ListItem", "position": 2, "name": "Блог", "item": "https://white.3set.online/blog/"}, {"@type": "ListItem", "position": 3, "name": "Частые вопросы о приватности VPN"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "VPN делает меня анонимным?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. Он скрывает IP, но не аккаунты и отпечаток."}}, {"@type": "Question", "name": "VPN скрывает от провайдера?", "acceptedAnswer": {"@type": "Answer", "text": "Содержимое в туннеле, но факт VPN виден."}}, {"@type": "Question", "name": "VPN заменяет 2FA?", "acceptedAnswer": {"@type": "Answer", "text": "Нет."}}, {"@type": "Question", "name": "Что может утечь?", "acceptedAnswer": {"@type": "Answer", "text": "IP, DNS, WebRTC, IPv6."}}, {"@type": "Question", "name": "Как проверить?", "acceptedAnswer": {"@type": "Answer", "text": "Тестами IP, DNS, WebRTC и IPv6: Utechki DNS IP Webrtc ."}}, {"@type": "Question", "name": "Почему DNS моего провайдера?", "acceptedAnswer": {"@type": "Answer", "text": "Приложение не перехватило DNS."}}, {"@type": "Question", "name": "Что это?", "acceptedAnswer": {"@type": "Answer", "text": "Блокировка интернета при обрыве VPN."}}, {"@type": "Question", "name": "Always-on то же самое?", "acceptedAnswer": {"@type": "Answer", "text": "Нет."}}, {"@type": "Question", "name": "Как проверить?", "acceptedAnswer": {"@type": "Answer", "text": "Отключить сеть при включённом VPN и посмотреть, не появится ли реальный IP."}}, {"@type": "Question", "name": "VPN защищает от fingerprinting?", "acceptedAnswer": {"@type": "Answer", "text": "Нет."}}, {"@type": "Question", "name": "Что помогает?", "acceptedAnswer": {"@type": "Answer", "text": "Браузер с защитой, разделение профилей, меньше входов в аккаунты."}}, {"@type": "Question", "name": "VPN скрывает торренты?", "acceptedAnswer": {"@type": "Answer", "text": "Скрывает IP от пиров."}}, {"@type": "Question", "name": "Это легально?", "acceptedAnswer": {"@type": "Answer", "text": "Зависит от контента и страны."}}]}</script>
 </head>
 <body>
 
@@ -525,9 +526,9 @@ table.tbl td strong { color: var(--fg); }
       <details class="ssot">
         <summary>Откуда цифры в блоке выше · единый источник фактов</summary>
         <ul>
-          <li><code>41 сервер</code> — владелец: администратор; источник: ARTEMIDA_API + администратор; проверено: 2026-12-07; обновляется при добавлении/снятии сервера.</li>
-          <li><code>99.98% аптайм за 90 дней</code> — владелец: администратор; проверено: 2026-12-07; обновляется ежемесячно.</li>
-          <li><code>3 протокола в стеке</code> — VLESS Reality, Shadowsocks, WireGuard; владелец: администратор; проверено: 2026-12-07; обновляется при смене стека.</li>
+          <li><code>41 сервер</code> — владелец: администратор; источник: ARTEMIDA_API + администратор; проверено: 2026-12-15; обновляется при добавлении/снятии сервера.</li>
+          <li><code>99.98% аптайм за 90 дней</code> — владелец: администратор; проверено: 2026-12-15; обновляется ежемесячно.</li>
+          <li><code>3 протокола в стеке</code> — VLESS Reality, Shadowsocks, WireGuard; владелец: администратор; проверено: 2026-12-15; обновляется при смене стека.</li>
         </ul>
       </details>
         <div class="card fact"><div class="v" data-count="99.98" data-decimals="2" data-suffix="%">0</div><div class="l">Аптайм за 90 дней</div></div>
@@ -767,16 +768,5 @@ table.tbl td strong { color: var(--fg); }
   });
 })();
 </script>
-<script type="text/javascript">
-    (function(m,e,t,r,i,k,a){
-        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-        m[i].l=1*new Date();
-        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
-    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114976901', 'ym');
-
-    ym(114976901, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
-</script>
-<noscript><div><img src="https://mc.yandex.ru/watch/114976901" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 </body>
 </html>

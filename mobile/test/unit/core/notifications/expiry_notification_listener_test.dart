@@ -85,6 +85,19 @@ Future<void> _settle() async {
   }
 }
 
+/// Builds an expiry far enough ahead that T-7, T-3 and T-1 are all in the
+/// future whatever the wall clock says.
+String _futureExpiry(int daysFromNow) {
+  final utc = DateTime.now().toUtc();
+  final at = DateTime.utc(
+    utc.year,
+    utc.month,
+    utc.day,
+    12,
+  ).add(Duration(days: daysFromNow));
+  return at.toIso8601String();
+}
+
 ProviderContainer _container(FakeDispatcher dispatcher, ExpiryHolder holder) {
   return ProviderContainer(
     overrides: [
@@ -102,7 +115,7 @@ void main() {
 
   test("does not schedule until plugin initialization completes", () async {
     final dispatcher = FakeDispatcher(gateInitialization: true);
-    final holder = ExpiryHolder()..expiry = "2026-12-20T12:00:00.000Z";
+    final holder = ExpiryHolder()..expiry = _futureExpiry(30);
     final container = _container(dispatcher, holder);
     addTearDown(container.dispose);
 
@@ -125,7 +138,7 @@ void main() {
 
   test("a transient schedule failure leaves the attempt retryable", () async {
     final dispatcher = FakeDispatcher(failFirstSchedule: true);
-    final holder = ExpiryHolder()..expiry = "2026-12-20T12:00:00.000Z";
+    final holder = ExpiryHolder()..expiry = _futureExpiry(30);
     final container = _container(dispatcher, holder);
     addTearDown(container.dispose);
 
@@ -137,7 +150,7 @@ void main() {
 
     // A later emission of a different expiry re-enters apply() and schedules
     // T-7/T-3/T-1 again, each time after cancelling the old ids.
-    holder.expiry = "2026-12-25T12:00:00.000Z";
+    holder.expiry = _futureExpiry(60);
     // A second mounted consumer is what keeps the autoDispose subscription
     // alive across invalidation in a real app.
     final probe = container.listen<AsyncValue<SubscriptionStatus>>(

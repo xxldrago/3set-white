@@ -78,6 +78,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     _logger.i('Starting session restore');
 
     final hasTokens = await _tokenStore.hasTokens();
+    // The provider can be disposed while storage or the network is busy.
+    if (!ref.mounted) return;
     if (!hasTokens) {
       _logger.i('No stored tokens, setting unauthenticated');
       state = AsyncData(const AuthState.unauthenticated());
@@ -88,12 +90,14 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
     try {
       final response = await _dioClient.dio.get(Endpoints.subscription);
+      if (!ref.mounted) return;
 
       if (response.statusCode == 200) {
         final user = User.fromJson(response.data['user'] as Map<String, dynamic>);
         final accessToken = await _tokenStore.getAccessTokenNoBiometric();
         final refreshToken = await _tokenStore.getRefreshToken();
 
+        if (!ref.mounted) return;
         if (accessToken != null && refreshToken != null) {
           final tokens = TokenPair(
             accessToken: accessToken,
@@ -104,6 +108,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
           // Backend token pairs do not carry userId; persist it from the
           // validated subscription payload so the fast path stays valid.
           await _tokenStore.saveTokenPair(tokens);
+          if (!ref.mounted) return;
           _logger.i('Session restored for user ${user.id}');
           state = AsyncData(AuthState.authenticated(tokens: tokens, user: user));
           return;
@@ -138,6 +143,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// Reports a restore deferred for lack of network and retries it as soon as
   /// a real connection appears. Stored tokens are never touched.
   void _deferRestore() {
+    if (!ref.mounted) return;
     _logger.w('Session restore deferred: no connection');
     state = AsyncData(const AuthState.offline());
     _restoreRetry ??= ref
@@ -153,6 +159,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
   /// Reports an unexpected restore failure without ending the session.
   void _deferUnexpected() {
+    if (!ref.mounted) return;
     _logger.w('Session restore deferred: unexpected failure');
     state = AsyncData(AuthState.error(authNotice('internal')));
   }
@@ -167,6 +174,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   Future<void> _endSession() async {
     _logger.w('Session rejected, clearing stored tokens');
     await _tokenStore.clearAll();
+    // The notifier may be disposed while tokens are being cleared.
+    if (!ref.mounted) return;
     state = AsyncData(const AuthState.unauthenticated());
   }
 
@@ -176,6 +185,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// a network failure keeps the stored tokens so the next launch can retry.
   Future<void> _tryRefreshAndRestore() async {
     final refreshToken = await _tokenStore.getRefreshToken();
+    if (!ref.mounted) return;
     if (refreshToken == null || refreshToken.isEmpty) {
       await _endSession();
       return;
@@ -188,6 +198,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
         data: {'refreshToken': refreshToken},
       );
 
+      if (!ref.mounted) return;
       if (response.statusCode == 200) {
         final tokenPair = TokenPair.fromJson(response.data as Map<String, dynamic>);
         await _tokenStore.saveTokenPair(tokenPair);
@@ -195,6 +206,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
         // Validate new tokens
         final dio = DioClient.create().dio;
         final subResponse = await dio.get(Endpoints.subscription);
+        if (!ref.mounted) return;
 
         if (subResponse.statusCode == 200) {
           final user = User.fromJson(subResponse.data['user'] as Map<String, dynamic>);

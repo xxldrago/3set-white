@@ -1,0 +1,73 @@
+{
+  "artifact_type": "language_scan",
+  "schema_version": 1,
+  "summary": "Punctuation scan (soft) pass: 55/122 authored units contain 63 restricted constructions.",
+  "mode": "soft",
+  "text_sha256": "02fb447531f6ed7e12d19b08a7e918ccee824b70ceed5da86f654f03e703e4c2",
+  "verdict": "pass",
+  "style_attention": false,
+  "style_note": "Frequency is advisory. Judge decorative repetition in context; preserve required grammar, quotations, names and functional lists.",
+  "metrics": {
+    "eligible_units": 122,
+    "restricted_units": 55,
+    "restricted_constructions": 63,
+    "restricted_unit_ratio": 0.4508,
+    "restricted_construction_ratio": 0.5164,
+    "maximum_restricted_unit_ratio": 0.2,
+    "maximum_restricted_construction_ratio": 0.3,
+    "strict_heading_violations": 0
+  },
+  "heading_violations": [],
+  "malformed_quote_units": [],
+  "examples": [
+    {
+      "text": "Белые списки интернета: что это и что делать",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Мобильный интернет вроде бы есть: индикатор показывает сеть, сообщения в одном приложении доходят.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Похоже на белые списки: мобильный оператор пропускает только разрешённые сервисы, а остальные соединения отсекает на своей стороне.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Это не обязательно сбой телефона или приложения: искать настройку в смартфоне обычно бесполезно.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Официально перечень называют реестром социально значимых сервисов: его формирует Минцифры, а операторы настраивают доступ к перечисленным ресурсам.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Два уточнения понадобятся дальше: это не полное отключение интернета и не то же самое, что блокировки Роскомнадзора.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Первое: часть сервисов всё же работает.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Второе: дело не в запрете конкретных сайтов.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    }
+  ],
+  "repair_instruction": null
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "final_sha256": "6efae4ad7d78c588d96660b0b68d0974544a719b5d9c5e68eedce0f90fbfe430",
+  "final_filename": "final.md",
+  "assets": [],
+  "companion_artifacts": [
+    {
+      "artifact_type": "seo_execution_report",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/outputs/seo-report.md",
+      "sha256": "d7c9e288be435cd63717914c18a43a814675149a4e131c0f1fd9125b02362a79",
+      "size_bytes": 3434
+    },
+    {
+      "artifact_type": "seo_execution_report",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/outputs/seo-coverage.json",
+      "sha256": "a84ce981f2d22201ac3b3302e38ec6b5df54560ee80be15a479dac2eeb149c1c",
+      "size_bytes": 16427
+    }
+  ],
+  "asset_dependencies": {
+    "local_paths": [],
+    "remote_urls": [],
+    "missing_local_paths": [],
+    "unread_stylesheets": [],
+    "local_files_checked": true,
+    "base_href": null
+  },
+  "limitations": []
+}

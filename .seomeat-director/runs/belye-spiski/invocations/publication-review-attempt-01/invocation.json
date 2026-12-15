@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "run_id": "belye-spiski",
+  "node_id": "publication-review",
+  "module": {
+    "id": "publication-reviewer",
+    "kind": "ai",
+    "description": "Independently review current publication content, or an immutable existing baseline in audit scope, using deterministic evidence and focused factual checks.",
+    "instructions_path": "/Users/alekseimikhalkin/.config/opencode/seomeat-killer-copywriters/director/references/modules/publication-reviewer.md"
+  },
+  "objective": "Independently judge the delivered text against the user request, editorial brief and supporting source passages. Check usable requested examples and procedural roles; code scans supply measurements, not a quality verdict.",
+  "input_artifacts": {
+    "user_request": {
+      "artifact_type": "user_request",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/inputs/request.md",
+      "sha256": "7c7b9d21d97d6bb10e3d474540eae584d619301c446341f8189f6fd8d1ab7aa1",
+      "size_bytes": 3585,
+      "producer": "runtime",
+      "summary": "Original user request.",
+      "created_at": "2026-12-07T10:29:24+00:00"
+    },
+    "edited_content": {
+      "artifact_type": "edited_content",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/artifacts/014-edit/result.md",
+      "sha256": "6efae4ad7d78c588d96660b0b68d0974544a719b5d9c5e68eedce0f90fbfe430",
+      "size_bytes": 19130,
+      "producer": "edit",
+      "summary": "edited_content with 1502 words.",
+      "created_at": "2026-12-07T12:20:31+00:00",
+      "assets": [],
+      "asset_dependencies": {
+        "local_paths": [],
+        "remote_urls": [],
+        "missing_local_paths": [],
+        "unread_stylesheets": [],
+        "local_files_checked": true,
+        "base_href": null
+      },
+      "delivery_limitations": []
+    },
+    "semantic_brief": {
+      "artifact_type": "semantic_brief",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/artifacts/008-semantic/result.json",
+      "sha256": "35a05773f4cc8c834f8ff54bf3c6129a1734483fcfe22d49b7aced05079d45ca",
+      "size_bytes": 12273,
+      "producer": "semantic",
+      "summary": "Pillar article for /blog/belye-spiski/ that defines internet white lists as a mobile-network allowlist mode, explains the operator-side mechanism, separates the term from full shutdowns and Roskomnadzor blocklists, hedges region-dependent unreliability as observation, gives practical actions, and closes a three-question FAQ with cluster links.",
+      "created_at": "2026-12-07T10:33:46+00:00"
+    },
+    "content_blueprint": {
+      "artifact_type": "content_blueprint",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/artifacts/009-architecture/result.json",
+      "sha256": "3586a804f6af3a2ecac583b0660ee91d7d4ee6e2a3c8a3ecbb910fc403943715",
+      "size_bytes": 27164,
+      "producer": "architecture",
+      "summary": "Восьмиблочная архитектура информационной pillar-статьи для /blog/belye-spiski/: краткое определение, механизм на стороне оператора, отрицательные определения, наблюдаемая нестабильность, практические действия, ограничение VPN, FAQ о границах материала и навигация по кластеру. Девять принятых концепций закреплены за одним основным блоком каждая; у блоков разные читательские задачи, неравный вес и редакционные заметки о подаче. Данные не выдумываются: спорное наблюдение про Мегафон либо хеджируется, либо опускается.",
+      "created_at": "2026-12-07T10:37:02+00:00",
+      "normalizations": [
+        {
+          "field": "concept_coverage",
+          "raw_shape": "object",
+          "canonical_shape": "array"
+        }
+      ]
+    },
+    "architecture_review": {
+      "artifact_type": "architecture_review",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/artifacts/010-architecture-review/result.json",
+      "sha256": "6187c7d659b80874ce8a69c2505d06a29b0e0db7e8d3eee0c38c28f5b88a9c79",
+      "size_bytes": 13763,
+      "producer": "architecture-review",
+      "summary": "Проверены 8 H2-блоков и все 28 неупорядоченных пар: ни одна пара не требует слияния, у всех пар разные читательские задачи. Все 9 принятых концепций (c01-c09) закрыты основным блоком; вторичные упоминания в b01 и b05 остаются оговорками, а не вторыми разборами. Арифметика объёма сходится: блоки 1360-1650 слов плюс вход 70-90 дают 1430-1740; метаданные 44/89 символов корректно исключены. Замечания: две ссылки переиспользуются в разных блоках, а VPN-ссылка из брифа не попала в FAQ-блок b07.",
+      "created_at": "2026-12-07T10:44:16+00:00"
+    },
+    "evidence_pack": {
+      "artifact_type": "evidence_pack",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/artifacts/011-research/result.json",
+      "sha256": "5b33b7eb62208761f0e1096fa2df37374376ee811a2cea5367d8898450ebe7cd",
+      "size_bytes": 102951,
+      "producer": "research",
+      "summary": "Исследование по восьмиблочному блюпринту статьи «Белые списки интернета: что это и что делать»: определение и рамки режима, механизм на стороне оператора, отличие от полного отключения и блокировок, наблюдаемая нестабильность, практические действия, ограничение VPN, FAQ о географии и сроках, проверка внутренних ссылок. Собрано 23 источника (официальные заявления Минцифры в пересказе Интерфакса, страница МегаФона, РИА Новости, публикации Теплицы, независимые замеры Taucloud и технического проекта Friskes/vpn-infra, Коммерсантъ, Интерфакс, практические материалы Т2, МТС и ТАСС). Проверка 7 декабря 2026: /router/ на 3set.online доступен, три требуемых /blog/-URL вернули 404, поэтому их содержание и аннотации не подтверждены. Официальная страница digital.gov.ru отдаётся только через JavaScript, поэтому её тезис сверен по цитате в Интерфаксе. Публичные цитаты и ссылки для читателя не включались: политика цитирования — internal_evidence_only.",
+      "created_at": "2026-12-07T11:17:26+00:00",
+      "normalizations": [
+        {
+          "field": "block_coverage",
+          "raw_shape": "object",
+          "canonical_shape": "array"
+        }
+      ]
+    },
+    "term_locks": {
+      "artifact_type": "term_locks",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/artifacts/016-term-locks.json",
+      "sha256": "dc171fb6c258ca36e361226bbf5ace4a02c60c908a03bf159ebf090ca7de69bc",
+      "size_bytes": 251,
+      "producer": "checkpoint:edit",
+      "summary": "Locked 0 accepted phrase realizations.",
+      "created_at": "2026-12-07T12:20:31+00:00"
+    },
+    "lexical_scan": {
+      "artifact_type": "lexical_scan",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/artifacts/017-lexical-scan.json",
+      "sha256": "37cca4fdf7543787c71bfcd806f818a79ae525a7b35d05c9daeaa4b14dc4b6cf",
+      "size_bytes": 78908,
+      "producer": "checkpoint:edit",
+      "summary": "Deterministically matched 32 of 34 accepted phrases.",
+      "created_at": "2026-12-07T12:20:31+00:00"
+    },
+    "language_scan": {
+      "artifact_type": "language_scan",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/artifacts/015-language-scan.json",
+      "sha256": "e46ad597b9107b56af45e59430b1dd530503904a0b8f736ca99c5d4a9e390fab",
+      "size_bytes": 3137,
+      "producer": "checkpoint:edit",
+      "summary": "Punctuation scan (soft) pass: 53/114 authored units contain 61 restricted constructions.",
+      "created_at": "2026-12-07T12:20:31+00:00"
+    },
+    "source_bundle": {
+      "artifact_type": "source_bundle",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/inputs/source-bundle.json",
+      "sha256": "fdca46b282adaa6c28e37baec44e19b135e7e93d05ff4a5d2c0b40a6cc96bd8f",
+      "size_bytes": 126,
+      "producer": "runtime",
+      "summary": "Registered 0 sources.",
+      "created_at": "2026-12-07T10:29:24+00:00"
+    },
+    "research_source_bundle": {
+      "artifact_type": "research_source_bundle",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/inputs/research-source-bundle.json",
+      "sha256": "e914b4875f099190a18c272cb34a510acc36837dee5fc35ef8a999635fdf0d4d",
+      "size_bytes": 144,
+      "producer": "runtime:source-router",
+      "summary": "Role-scoped source view with 0 sources.",
+      "created_at": "2026-12-07T10:29:24+00:00"
+    },
+    "context_source_bundle": {
+      "artifact_type": "context_source_bundle",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/inputs/context-source-bundle.json",
+      "sha256": "8f51bff84bdc41c01168557296abeadfde45abc76990f7e98e28acf976f8dd74",
+      "size_bytes": 143,
+      "producer": "runtime:source-router",
+      "summary": "Role-scoped source view with 0 sources.",
+      "created_at": "2026-12-07T10:29:24+00:00"
+    },
+    "quality_checklist": {
+      "artifact_type": "quality_checklist",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/inputs/quality-checklist.json",
+      "sha256": "f183b6c70c41df6ea178db32bfbc0232e493bc5e4cdd65bde248a24d83fb73ee",
+      "size_bytes": 6765,
+      "producer": "runtime",
+      "summary": "Mandatory director checkpoints for this run.",
+      "created_at": "2026-12-07T10:29:24+00:00"
+    }
+  },
+  "repair_issue_ids": [],
+  "repair_issues": [],
+  "repair_intent": null,
+  "output": {
+    "artifact_type": "quality_review",
+    "format": "json",
+    "filename": "quality-review.json",
+    "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/invocations/publication-review-attempt-01/quality-review.json"
+  },
+  "execution_rules": {
+    "fresh_context": true,
+    "read_only_declared_inputs": true,
+    "do_not_manage_run_pack": true,
+    "return_concise_summary": true,
+    "repair_in_place": false,
+    "preserve_unaffected_content_and_stable_ids": false
+  },
+  "language_policy": {
+    "language": "ru",
+    "punctuation_usage": "soft",
+    "selection_status": "default_soft"
+  }
+}

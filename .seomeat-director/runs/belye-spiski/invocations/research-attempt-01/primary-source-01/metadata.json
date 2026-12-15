@@ -1,0 +1,54 @@
+{
+  "status": "fetched",
+  "requested_url": "https://digital.gov.ru/official-position/belyj-spisok-ispolzuetsya-tolko-pri-ogranichenii-mobilnogo-interneta",
+  "final_url": "https://digital.gov.ru/official-position/belyj-spisok-ispolzuetsya-tolko-pri-ogranichenii-mobilnogo-interneta",
+  "requested_at": "2026-12-07T10:48:09.313055+00:00",
+  "http_status": 200,
+  "redirects": [],
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-length": "774",
+    "date": "Mon, 07 Dec 2026 10:48:09 GMT",
+    "last-modified": "Tue, 17 Nov 2026 09:42:04 GMT",
+    "etag": "\"6afc216c-306\""
+  },
+  "max_bytes": 2097152,
+  "timeout_seconds": 20,
+  "response_complete": true,
+  "response_sha256": "ede971297856c928a8151e498331bc9213a6d6b75b867950af615392f4a9d815",
+  "response_hash_scope": "HTTP entity bytes before content decoding; only complete responses have response_sha256",
+  "observed_response_bytes": 774,
+  "errors": [],
+  "rule": "A fresh HTTP request is evidence acquisition, not proof of freshness, factual support or publication readiness. Read the relevant passage and linked primary evidence; failed/incomplete retrieval remains unverified.",
+  "response_file": {
+    "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/invocations/research-attempt-01/primary-source-01/response.bin",
+    "sha256": "ede971297856c928a8151e498331bc9213a6d6b75b867950af615392f4a9d815",
+    "size_bytes": 774
+  },
+  "extraction": {
+    "format": "html_reading_view",
+    "scope": {
+      "kind": "whole_document",
+      "ambiguous": false,
+      "excluded_page_context_units": 0
+    },
+    "warnings": [],
+    "included_disclosures": 0,
+    "limit": "No JavaScript execution or image OCR. Raw HTTP response is preserved separately."
+  },
+  "readable_body": {
+    "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/invocations/research-attempt-01/primary-source-01/readable.md",
+    "sha256": "9cd1aaba5f19caf124a66900c91c16a36a7be064127a0b1d8d3131929762a232",
+    "size_bytes": 164
+  },
+  "links_file": {
+    "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/invocations/research-attempt-01/primary-source-01/links.json",
+    "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "size_bytes": 3,
+    "link_count": 0
+  },
+  "read_command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -X utf8 /Users/alekseimikhalkin/.config/opencode/seomeat-killer-copywriters/director/scripts/read_input.py /Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/invocations/research-attempt-01/primary-source-01/readable.md --sha256 9cd1aaba5f19caf124a66900c91c16a36a7be064127a0b1d8d3131929762a232",
+  "completed_at": "2026-12-07T10:48:09.862277+00:00",
+  "elapsed_seconds": 0.549,
+  "metadata_path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/invocations/research-attempt-01/primary-source-01/metadata.json"
+}

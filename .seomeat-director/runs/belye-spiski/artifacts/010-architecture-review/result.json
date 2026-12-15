@@ -1,0 +1,262 @@
+{
+  "artifact_type": "architecture_review",
+  "schema_version": 1,
+  "summary": "Проверены 8 H2-блоков и все 28 неупорядоченных пар: ни одна пара не требует слияния, у всех пар разные читательские задачи. Все 9 принятых концепций (c01-c09) закрыты основным блоком; вторичные упоминания в b01 и b05 остаются оговорками, а не вторыми разборами. Арифметика объёма сходится: блоки 1360-1650 слов плюс вход 70-90 дают 1430-1740; метаданные 44/89 символов корректно исключены. Замечания: две ссылки переиспользуются в разных блоках, а VPN-ссылка из брифа не попала в FAQ-блок b07.",
+  "verdict": "pass_with_warnings",
+  "accepted_concept_coverage": {
+    "accepted_concept_count": 9,
+    "covered_by_primary_block_count": 9,
+    "uncovered_concept_ids": [],
+    "entries": [
+      {
+        "concept_id": "c01-allowlist-definition",
+        "primary_block_ids": [
+          "b01-korotko"
+        ],
+        "status": "covered"
+      },
+      {
+        "concept_id": "c02-network-mechanism",
+        "primary_block_ids": [
+          "b02-mechanism"
+        ],
+        "status": "covered"
+      },
+      {
+        "concept_id": "c03-not-total-shutdown",
+        "primary_block_ids": [
+          "b03-chego-net"
+        ],
+        "status": "covered"
+      },
+      {
+        "concept_id": "c04-not-roskomnadzor-blocklist",
+        "primary_block_ids": [
+          "b03-chego-net"
+        ],
+        "status": "covered"
+      },
+      {
+        "concept_id": "c05-variance-and-observations",
+        "primary_block_ids": [
+          "b04-variance"
+        ],
+        "status": "covered"
+      },
+      {
+        "concept_id": "c06-practical-actions",
+        "primary_block_ids": [
+          "b05-actions"
+        ],
+        "status": "covered"
+      },
+      {
+        "concept_id": "c07-vpn-limitation",
+        "primary_block_ids": [
+          "b06-vpn"
+        ],
+        "status": "covered"
+      },
+      {
+        "concept_id": "c08-regional-temporal-bound",
+        "primary_block_ids": [
+          "b07-faq"
+        ],
+        "status": "covered"
+      },
+      {
+        "concept_id": "c09-pillar-navigation",
+        "primary_block_ids": [
+          "b08-next"
+        ],
+        "status": "covered"
+      }
+    ]
+  },
+  "h2_pair_review": {
+    "block_count": 8,
+    "expected_pair_count": 28,
+    "pairs": [
+      {
+        "block_a": "b01-korotko",
+        "block_b": "b02-mechanism",
+        "decision": "distinct",
+        "reason": "b01 отвечает на вопрос «что это» за 15-20 секунд (c01), b02 объясняет, где оператор отсекает трафик (c02); общий у них только предмет, а не читательская задача."
+      },
+      {
+        "block_a": "b01-korotko",
+        "block_b": "b03-chego-net",
+        "decision": "distinct",
+        "reason": "b01 только анонсирует два уточнения одной фразой, b03 раскрывает различия с шатдауном и блоклистом (c03, c04); граница «анонс против разбора» уже задана блюпринтом."
+      },
+      {
+        "block_a": "b01-korotko",
+        "block_b": "b04-variance",
+        "decision": "distinct",
+        "reason": "b01 даёт определение (c01), b04 объясняет наблюдаемую нестабильность (c05); вопросы «что это» и «почему разрешённое не открывается» разные."
+      },
+      {
+        "block_a": "b01-korotko",
+        "block_b": "b05-actions",
+        "decision": "distinct",
+        "reason": "b01 заканчивается мостиком к действиям, b05 даёт полный план (c06); анонс не заменяет чек-лист."
+      },
+      {
+        "block_a": "b01-korotko",
+        "block_b": "b06-vpn",
+        "decision": "distinct",
+        "reason": "b01 упоминает VPN одной оговоркой, b06 разбирает ограничение (c07); это разные вопросы «что это» и «поможет ли VPN»."
+      },
+      {
+        "block_a": "b01-korotko",
+        "block_b": "b07-faq",
+        "decision": "distinct",
+        "reason": "b01 определяет режим (c01), b07 фиксирует границы материала по географии и срокам (c08); общего ответа нет."
+      },
+      {
+        "block_a": "b01-korotko",
+        "block_b": "b08-next",
+        "decision": "distinct",
+        "reason": "b01 ориентирует в теме (c01), b08 маршрутизирует к следующим материалам (c09); разные задачи."
+      },
+      {
+        "block_a": "b02-mechanism",
+        "block_b": "b03-chego-net",
+        "decision": "distinct",
+        "reason": "b02 объясняет механизм allowlist (c02), b03 отделяет его от шатдауна и блоклиста (c03, c04); объяснение и различение понятий не пересекаются."
+      },
+      {
+        "block_a": "b02-mechanism",
+        "block_b": "b04-variance",
+        "decision": "distinct",
+        "reason": "b02 описывает отсечение на стороне сети, b04 объясняет региональную и станционную вариативность (c05); b04 не переопределяет механизм."
+      },
+      {
+        "block_a": "b02-mechanism",
+        "block_b": "b05-actions",
+        "decision": "distinct",
+        "reason": "b02 объясняет, где теряется трафик, b05 даёт действия (c06); понимание не равно плану."
+      },
+      {
+        "block_a": "b02-mechanism",
+        "block_b": "b06-vpn",
+        "decision": "distinct",
+        "reason": "b02 даёт механизм, b06 применяет его к VPN-туннелю (c07) и отвечает на другой вопрос; b06 не повторяет перечень разрешённых сервисов."
+      },
+      {
+        "block_a": "b02-mechanism",
+        "block_b": "b07-faq",
+        "decision": "distinct",
+        "reason": "b02 о механизме, b07 о границах статьи (c08); разные уровни рассмотрения."
+      },
+      {
+        "block_a": "b02-mechanism",
+        "block_b": "b08-next",
+        "decision": "distinct",
+        "reason": "b02 объясняет (c02), b08 навигирует (c09); общей читательской задачи нет."
+      },
+      {
+        "block_a": "b03-chego-net",
+        "block_b": "b04-variance",
+        "decision": "distinct",
+        "reason": "b03 отделяет понятия (c03, c04), b04 объясняет, почему разрешённое работает нестабильно (c05); отрицательные определения не отвечают на вопрос о причинах."
+      },
+      {
+        "block_a": "b03-chego-net",
+        "block_b": "b05-actions",
+        "decision": "distinct",
+        "reason": "b03 уточняет понятия, b05 даёт действия (c06); разные ответы."
+      },
+      {
+        "block_a": "b03-chego-net",
+        "block_b": "b06-vpn",
+        "decision": "distinct",
+        "reason": "b03 о том, чем режим не является, b06 об ограничении VPN (c07); темы не пересекаются."
+      },
+      {
+        "block_a": "b03-chego-net",
+        "block_b": "b07-faq",
+        "decision": "distinct",
+        "reason": "b03 различает режимы, b07 фиксирует юрисдикцию и сроки (c08); концептуальные границы не равны охвату материала."
+      },
+      {
+        "block_a": "b03-chego-net",
+        "block_b": "b08-next",
+        "decision": "distinct",
+        "reason": "b03 объясняет (c03, c04), b08 навигирует (c09); разные задачи."
+      },
+      {
+        "block_a": "b04-variance",
+        "block_b": "b05-actions",
+        "decision": "distinct",
+        "reason": "b04 объясняет вариативность (c05), b05 даёт план (c06); план не повторяет причины."
+      },
+      {
+        "block_a": "b04-variance",
+        "block_b": "b06-vpn",
+        "decision": "distinct",
+        "reason": "b04 о различиях по регионам, станциям и операторам, b06 о недоступности VPN-сервера (c07); оба про сбои, но вопросы и ответы разные."
+      },
+      {
+        "block_a": "b04-variance",
+        "block_b": "b07-faq",
+        "decision": "distinct",
+        "reason": "b04 описывает наблюдаемые различия внутри режима (c05), b07 фиксирует «Россия, 2026, без прогноза» (c08); региональное наблюдение не равно оговорке об охвате."
+      },
+      {
+        "block_a": "b04-variance",
+        "block_b": "b08-next",
+        "decision": "distinct",
+        "reason": "b04 объясняет (c05), b08 навигирует (c09); разные задачи."
+      },
+      {
+        "block_a": "b05-actions",
+        "block_b": "b06-vpn",
+        "decision": "distinct",
+        "reason": "b05 оставляет одну оговорку про VPN, b06 разбирает её (c07); граница задана блюпринтом, полный разбор не дублируется."
+      },
+      {
+        "block_a": "b05-actions",
+        "block_b": "b07-faq",
+        "decision": "distinct",
+        "reason": "b05 даёт действия (c06), b07 закрывает вопросы о географии и сроках (c08); общей задачи нет."
+      },
+      {
+        "block_a": "b05-actions",
+        "block_b": "b08-next",
+        "decision": "distinct",
+        "reason": "b05 содержит шаг настройки роутера со ссылкой /router/, b08 даёт хаб-навигацию (c09); общий URL не делает блоки дублями, но аннотация b08 не должна повторять шаг b05."
+      },
+      {
+        "block_a": "b06-vpn",
+        "block_b": "b07-faq",
+        "decision": "distinct",
+        "reason": "b06 разбирает VPN-ограничение (c07), b07 отвечает о России 2026 и сроках (c08); разные вопросы."
+      },
+      {
+        "block_a": "b06-vpn",
+        "block_b": "b08-next",
+        "decision": "distinct",
+        "reason": "b06 контекстно ссылается на VPN-разбор, b08 собирает навигацию (c09); один URL при разных задачах, аннотация b08 должна быть самостоятельной."
+      },
+      {
+        "block_a": "b07-faq",
+        "block_b": "b08-next",
+        "decision": "distinct",
+        "reason": "b07 закрывает границы материала (c08), b08 выбирает следующий материал (c09); разные задачи."
+      }
+    ],
+    "conflicting_pairs": []
+  },
+  "issues": [],
+  "warnings": [
+    "Две ссылки повторяются в разных блоках: /router/ в b05 и b08, /blog/vpn-i-belye-spiski/ в b06 и b08. Это не H2-дублирование, но аннотации b08 должны быть самостоятельными, чтобы не повторить шаг b05 и разбор b06.",
+    "Семантический бриф помечает /blog/vpn-i-belye-spiski/ как ссылку в теле и FAQ; блюпринт закрывает её в b06 (тело) и b08 (навигация), но не в b07 «Частые вопросы». Вопрос про VPN вынесен из FAQ в отдельный H2 b06, поэтому b07 содержит только вопросы о географии и сроках."
+  ],
+  "limitations": [
+    "Нет SEO-TZ, объёмных и зонных таблиц, конкурентного контекста и baseline: соответствие внешней фразовой или объёмной цели проверить нельзя; overall_body_words - редакционная оценка, а не цель из источников.",
+    "Пунктуационный профиль soft: строгая проверка заголовков на тире, двоеточия, точки с запятой и декоративные кавычки не применялась; кавычки в b04 допустимы в soft-режиме.",
+    "Содержимое целевых страниц навигации (/blog/vpn-i-belye-spiski/, /blog/kak-oboyti-belye-spiski/, /blog/otklyucheniya-mobilnogo-interneta/, /router/) в этом ране не проверялось; аннотации b08 ограничены известным из assignment.",
+    "Верхнеуровневые поля (title, h1, opening_job) не оценивались: это зона architect checkpoint, а не H2-архитектуры."
+  ]
+}

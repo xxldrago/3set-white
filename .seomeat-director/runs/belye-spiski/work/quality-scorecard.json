@@ -1,0 +1,217 @@
+{
+  "artifact_type": "quality_scorecard",
+  "schema_version": 1,
+  "summary": "Pillar-статья «Белые списки интернета: что это и что делать» для /blog/belye-spiski/ прошла полный маршрут article: семантика → архитектура → ревью структуры → ресёрч → черновик → редактура → независимое ревью публикации. Независимый ревьюер: pass_with_warnings, 5 мелких замечаний, блокирующих дефектов нет. Все 4 обязательные внутренние ссылки на месте; 3 из них ведут на ещё не опубликованные /blog/-страницы (404 на 07.12.2026), /router/ доступен. Оценки округлены вниз до шага 5 от оценок независимого ревьюера.",
+  "delivery_status": "publication_ready_with_limits",
+  "criteria": [
+    {
+      "id": "task_and_intent",
+      "applicable": true,
+      "score": 90,
+      "target": 95,
+      "status": "partial",
+      "evidence": [
+        "TZ выполнен: H1, 8 H2 по структуре запроса, FAQ, все перечисленные ссылки",
+        "Ревьюер (raw 93): задача запроса решена, определение и границы на первом экране"
+      ],
+      "remaining": "Нет внешнего SEO-TZ, стайлгайда и объёмного задания — часть критериев оценена по общим нормам.",
+      "continue_work": false
+    },
+    {
+      "id": "semantic_coverage",
+      "applicable": true,
+      "score": 90,
+      "target": 90,
+      "status": "achieved",
+      "evidence": [
+        "Semantic brief: 9 концепций, tz_coverage.coverage_complete=true",
+        "Ревьюер (raw 92): все 9 концепций покрыты, 0 блокирующих остатков"
+      ],
+      "remaining": "",
+      "continue_work": false
+    },
+    {
+      "id": "lexical_seo_closure",
+      "applicable": true,
+      "score": 90,
+      "target": 90,
+      "status": "achieved",
+      "evidence": [
+        "34 фразы семантического брифа: 32 детерминированно покрыты, 2 остаточные группы рассмотрены ревьюером (advisory 0, blocking 0)",
+        "Внешних SEO-зон нет: SEO-TZ в поставке отсутствовал, объем/зоны не заданы"
+      ],
+      "remaining": "",
+      "continue_work": false
+    },
+    {
+      "id": "architecture_quality",
+      "applicable": true,
+      "score": 90,
+      "target": 90,
+      "status": "achieved",
+      "evidence": [
+        "Blueprint review: 28/28 неупорядоченных пар H2 признаны distinct, 0 конфликтующих пар",
+        "9/9 концепций закреплены за одним основным блоком"
+      ],
+      "remaining": "",
+      "continue_work": false
+    },
+    {
+      "id": "research_quality",
+      "applicable": true,
+      "score": 85,
+      "target": 90,
+      "status": "partial",
+      "evidence": [
+        "Evidence pack: 23 источника, 28 утверждений, 8/8 блоков покрыты",
+        "Ревьюер (raw 88): сравнение МегаФон/МТС опирается на один независимый замер двух сетей одного региона"
+      ],
+      "remaining": "5 неразрешённых потребностей; первоисточники повторно не открывались (source bundle пуст).",
+      "continue_work": false
+    },
+    {
+      "id": "factual_support",
+      "applicable": true,
+      "score": 85,
+      "target": 95,
+      "status": "partial",
+      "evidence": [
+        "Ключевые цифры с датами и оговорками: 900 ресурсов на 12.11.2026; замер август 2026; дата 24.01.2026; 5,5–6,8 КБ из 200 КБ",
+        "Ревьюер (raw 88): материальных фактических ошибок нет, две детали со страницы МегаФона обобщены на всех операторов (PR-02)"
+      ],
+      "remaining": "Официальная схема фильтрации не документирована; часть тезисов подтверждена пересказом (Минцифры через Интерфакс), а не первоисточником.",
+      "continue_work": false
+    },
+    {
+      "id": "project_and_knowledge_use",
+      "applicable": true,
+      "score": 90,
+      "target": 90,
+      "status": "achieved",
+      "evidence": [
+        "Project Pack в этом окружении не активирован; статья не выдумывает проектных фактов",
+        "/router/ прочитан исследователем и подан как страница настройки VPN на OpenWrt/ImmortalWrt на 3set.online"
+      ],
+      "remaining": "",
+      "continue_work": false
+    },
+    {
+      "id": "style_fit",
+      "applicable": true,
+      "score": 85,
+      "target": 90,
+      "status": "partial",
+      "evidence": [
+        "Нейтральный тон без хайпа и штампов; stddev длины предложений 6,94",
+        "Ревьюер (raw 88)"
+      ],
+      "remaining": "Проектный стайлгайд и авторский голос не поставлялись; оценка по общим нормам профессиональной русской прозы.",
+      "continue_work": false
+    },
+    {
+      "id": "author_eeat",
+      "applicable": true,
+      "score": 85,
+      "target": 90,
+      "status": "partial",
+      "evidence": [
+        "Публичные утверждения сопровождены датами и оговорками; ограничения заявлены прямо",
+        "Ревьюер (raw 85)"
+      ],
+      "remaining": "Нет явного авторского опыта/экспертизы проекта в тексте.",
+      "continue_work": false
+    },
+    {
+      "id": "writing_quality",
+      "applicable": true,
+      "score": 90,
+      "target": 90,
+      "status": "achieved",
+      "evidence": [
+        "105 предложений, min 3 / max 42 слова, stddev 6,94",
+        "Редактор слил повторяющиеся абзацы и поправил формулировки; ревьюер (raw 91)"
+      ],
+      "remaining": "",
+      "continue_work": false
+    },
+    {
+      "id": "rhythm_and_humanization",
+      "applicable": true,
+      "score": 85,
+      "target": 90,
+      "status": "partial",
+      "evidence": [
+        "Разнообразие длины предложений сохранено, штампов нет",
+        "Ревьюер (raw 86)"
+      ],
+      "remaining": "Есть повтор механизма Wi-Fi с телефона (PR-01) и плотные абзацы.",
+      "continue_work": false
+    },
+    {
+      "id": "opening_quality",
+      "applicable": true,
+      "score": 90,
+      "target": 90,
+      "status": "achieved",
+      "evidence": [
+        "Вступление 72 слова (4,9% объёма) — в норме; ситуация и ответ даны сразу",
+        "Ревьюер (raw 92)"
+      ],
+      "remaining": "",
+      "continue_work": false
+    },
+    {
+      "id": "punctuation_profile",
+      "applicable": true,
+      "score": 85,
+      "target": 100,
+      "status": "partial",
+      "evidence": [
+        "Soft-режим: 0 нарушений заголовков, 0 кривых кавычек (text-check редактора)",
+        "Отношения ограниченных единиц/конструкций 0,46/0,54 при рекомендательных порогах 0,2/0,3; ревьюер (raw 88)"
+      ],
+      "remaining": "Ratio-пороги не достигнуты, но в soft-режиме они advisory и не являются дефектом; пунктуация не мешает чтению.",
+      "continue_work": false
+    },
+    {
+      "id": "semantic_preservation",
+      "applicable": true,
+      "score": 90,
+      "target": 100,
+      "status": "partial",
+      "evidence": [
+        "9/9 концепций сохранены после редактуры; редактор не менял структуру и метаданные",
+        "Ревьюер (raw 90)"
+      ],
+      "remaining": "2 остаточные фразовые группы; полный семантический скан против внешнего ТЗ невозможен без него.",
+      "continue_work": false
+    },
+    {
+      "id": "format_and_completeness",
+      "applicable": true,
+      "score": 95,
+      "target": 100,
+      "status": "partial",
+      "evidence": [
+        "Markdown: Title, Description, H1 + 8 H2, FAQ, список ссылок; все 4 обязательные внутренние ссылки",
+        "Ревьюер (raw 95)"
+      ],
+      "remaining": "Description фактически 84 символа при заявленных в запросе 89 (текст запроса воспроизведён дословно); три /blog/-ссылки пока ведут на 404.",
+      "continue_work": false
+    },
+    {
+      "id": "publication_readiness",
+      "applicable": true,
+      "score": 90,
+      "target": 90,
+      "status": "achieved",
+      "evidence": [
+        "Независимое ревью: pass_with_warnings; reviewed_content_sha256=6efae4ad… совпадает с финальным edited_content",
+        "0 блокирующих дефектов, все обязательные ссылки на месте",
+        "Открыты 5 мелких замечаний PR-01…PR-05 и 3 непроверенные /blog/-ссылки; доработка не блокирует публикацию"
+      ],
+      "remaining": "",
+      "continue_work": false
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "run_id": "belye-spiski",
+  "node_id": "architecture",
+  "module": {
+    "id": "content-architect",
+    "kind": "ai",
+    "description": "Design a reader-centered article, landing, rating, series, or local optimization blueprint from accepted semantic and project inputs.",
+    "instructions_path": "/Users/alekseimikhalkin/.config/opencode/seomeat-killer-copywriters/director/references/modules/content-architect.md"
+  },
+  "objective": "Design a coherent article blueprint with distinct reader jobs.",
+  "input_artifacts": {
+    "user_request": {
+      "artifact_type": "user_request",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/inputs/request.md",
+      "sha256": "7c7b9d21d97d6bb10e3d474540eae584d619301c446341f8189f6fd8d1ab7aa1",
+      "size_bytes": 3585,
+      "producer": "runtime",
+      "summary": "Original user request.",
+      "created_at": "2026-12-07T10:29:24+00:00"
+    },
+    "semantic_brief": {
+      "artifact_type": "semantic_brief",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/artifacts/008-semantic/result.json",
+      "sha256": "35a05773f4cc8c834f8ff54bf3c6129a1734483fcfe22d49b7aced05079d45ca",
+      "size_bytes": 12273,
+      "producer": "semantic",
+      "summary": "Pillar article for /blog/belye-spiski/ that defines internet white lists as a mobile-network allowlist mode, explains the operator-side mechanism, separates the term from full shutdowns and Roskomnadzor blocklists, hedges region-dependent unreliability as observation, gives practical actions, and closes a three-question FAQ with cluster links.",
+      "created_at": "2026-12-07T10:33:46+00:00"
+    },
+    "context_source_bundle": {
+      "artifact_type": "context_source_bundle",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/inputs/context-source-bundle.json",
+      "sha256": "8f51bff84bdc41c01168557296abeadfde45abc76990f7e98e28acf976f8dd74",
+      "size_bytes": 143,
+      "producer": "runtime:source-router",
+      "summary": "Role-scoped source view with 0 sources.",
+      "created_at": "2026-12-07T10:29:24+00:00"
+    },
+    "quality_checklist": {
+      "artifact_type": "quality_checklist",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/inputs/quality-checklist.json",
+      "sha256": "f183b6c70c41df6ea178db32bfbc0232e493bc5e4cdd65bde248a24d83fb73ee",
+      "size_bytes": 6765,
+      "producer": "runtime",
+      "summary": "Mandatory director checkpoints for this run.",
+      "created_at": "2026-12-07T10:29:24+00:00"
+    }
+  },
+  "repair_issue_ids": [],
+  "repair_issues": [],
+  "repair_intent": null,
+  "output": {
+    "artifact_type": "content_blueprint",
+    "format": "json",
+    "filename": "content-blueprint.json",
+    "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/invocations/architecture-attempt-01/content-blueprint.json"
+  },
+  "execution_rules": {
+    "fresh_context": true,
+    "read_only_declared_inputs": true,
+    "do_not_manage_run_pack": true,
+    "return_concise_summary": true,
+    "repair_in_place": false,
+    "preserve_unaffected_content_and_stable_ids": false
+  },
+  "language_policy": {
+    "language": "ru",
+    "punctuation_usage": "soft",
+    "selection_status": "default_soft"
+  }
+}

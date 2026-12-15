@@ -1,0 +1,659 @@
+{
+  "artifact_type": "material_report",
+  "schema_version": 1,
+  "summary": "Run finished as publication_ready_with_limits with 5 open issues.",
+  "run_id": "belye-spiski",
+  "route_id": "article",
+  "decision": "publication_ready_with_limits",
+  "execution_status": "completed",
+  "task_status": "completed",
+  "publication_status": "publication_ready_with_limits",
+  "operation": "create",
+  "collection_membership": null,
+  "delivery_bundle": null,
+  "final_artifact": {
+    "artifact_type": "edited_content",
+    "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/outputs/final.md",
+    "sha256": "6efae4ad7d78c588d96660b0b68d0974544a719b5d9c5e68eedce0f90fbfe430",
+    "size_bytes": 19130,
+    "producer": "runtime:finish",
+    "summary": "User-facing final artifact.",
+    "created_at": "2026-12-07T12:37:21+00:00",
+    "assets": []
+  },
+  "presentation_artifact": null,
+  "companion_artifacts": [
+    {
+      "artifact_type": "seo_execution_report",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/outputs/seo-report.md",
+      "sha256": "d7c9e288be435cd63717914c18a43a814675149a4e131c0f1fd9125b02362a79",
+      "size_bytes": 3434
+    },
+    {
+      "artifact_type": "seo_execution_report",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/outputs/seo-coverage.json",
+      "sha256": "a84ce981f2d22201ac3b3302e38ec6b5df54560ee80be15a479dac2eeb149c1c",
+      "size_bytes": 16427
+    }
+  ],
+  "delivery_limitations": [],
+  "quality_scorecard": {
+    "artifact_type": "quality_scorecard",
+    "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/reports/quality-scorecard.json",
+    "sha256": "c911cddbf1c4d61e34c1ff0376d2e4c41689f0e2ed5eb0fa4075701d22962ee8",
+    "size_bytes": 10318,
+    "producer": "director:finish",
+    "summary": "Pillar-статья «Белые списки интернета: что это и что делать» для /blog/belye-spiski/ прошла полный маршрут article: семантика → архитектура → ревью структуры → ресёрч → черновик → редактура → независимое ревью публикации. Независимый ревьюер: pass_with_warnings, 5 мелких замечаний, блокирующих дефектов нет. Все 4 обязательные внутренние ссылки на месте; 3 из них ведут на ещё не опубликованные /blog/-страницы (404 на 07.12.2026), /router/ доступен. Оценки округлены вниз до шага 5 от оценок независимого ревьюера.",
+    "created_at": "2026-12-07T12:37:21+00:00"
+  },
+  "scope_acceptance": null,
+  "recovery_evidence": null,
+  "open_issues": [
+    {
+      "id": "PR-01",
+      "severity": "minor",
+      "evidence_excerpt": "«Wi-Fi, разданный с телефона, ограничению подвержен: трафик идёт через ту же мобильную сеть» (раздел «Коротко») почти дословно повторено в п. 1 «Что делать»: «Wi-Fi с телефона не в счёт: он идёт через ту же мобильную сеть».",
+      "repair_scope": "Убрать повторное объяснение механизма в п. 1 или заменить его короткой отсылкой к разделу «Коротко».",
+      "acceptance_criterion": "Пункт 1 по-прежнему предупреждает не полагаться на Wi-Fi с телефона, но не повторяет механизм дословно.",
+      "status": "open",
+      "source_node": "publication-review",
+      "repair_owner_node": "edit",
+      "quality_metric": "publication_readiness",
+      "created_at": "2026-12-07T12:33:41+00:00"
+    },
+    {
+      "id": "PR-02",
+      "severity": "minor",
+      "evidence_excerpt": "«операторы публикуют списки доступных сервисов по регионам. Для работы разрешённых сервисов нужен сигнал 3G или 4G/LTE».",
+      "repair_scope": "Атрибутировать детали МегаФону или смягчить: «МегаФон, например, публикует…», «по данным МегаФона…».",
+      "acceptance_criterion": "Ни одна деталь, подтверждённая только для МегаФона, не подана как правило для всех операторов.",
+      "status": "open",
+      "source_node": "publication-review",
+      "repair_owner_node": "edit",
+      "quality_metric": "publication_readiness",
+      "created_at": "2026-12-07T12:33:41+00:00"
+    },
+    {
+      "id": "PR-03",
+      "severity": "minor",
+      "evidence_excerpt": "«закроет отказ приложений, терминалов и банкоматов».",
+      "repair_scope": "Заменить на «снизит риск отказа приложений, терминалов и банкоматов» или «поможет, если приложение, терминал или банкомат недоступны».",
+      "acceptance_criterion": "Фраза грамматична и сохраняет исходный смысл офлайн-подготовки.",
+      "status": "open",
+      "source_node": "publication-review",
+      "repair_owner_node": "edit",
+      "quality_metric": "publication_readiness",
+      "created_at": "2026-12-07T12:33:41+00:00"
+    },
+    {
+      "id": "PR-04",
+      "severity": "minor",
+      "evidence_excerpt": "«откройте первый материал: вопрос „почему VPN не помог“ обычно и приводит на эту страницу».",
+      "repair_scope": "Назвать адресата явно: «…приводит на страницу про VPN и белые списки».",
+      "acceptance_criterion": "Неясно, к какой странице относится указание, больше нет: референт назван прямо.",
+      "status": "open",
+      "source_node": "publication-review",
+      "repair_owner_node": "edit",
+      "quality_metric": "publication_readiness",
+      "created_at": "2026-12-07T12:33:41+00:00"
+    },
+    {
+      "id": "PR-05",
+      "severity": "minor",
+      "evidence_excerpt": "«Сам клиент при этом может открываться, а приложение будет показывать ошибку или зависать на этапе соединения».",
+      "repair_scope": "Свести к одному референту: «Приложение при этом может открываться, но показывать ошибку или зависать на этапе соединения».",
+      "acceptance_criterion": "Нет ложного противопоставления клиента и приложения как разных объектов.",
+      "status": "open",
+      "source_node": "publication-review",
+      "repair_owner_node": "edit",
+      "quality_metric": "publication_readiness",
+      "created_at": "2026-12-07T12:33:41+00:00"
+    }
+  ],
+  "incomplete_nodes": [],
+  "stage_outcomes": [
+    {
+      "node_id": "semantic",
+      "module": "semantic-interpreter",
+      "status": "pass",
+      "quality_status": "accepted",
+      "checkpoint_status": "accepted",
+      "reason": "Semantic brief covers the TZ: 9 concepts, coverage_complete true, scanner clear; missing SEO-TZ bundle is explained by the inline TZ in request.md.",
+      "stop_reason": null,
+      "stop_outcome": null,
+      "skip_reason": null,
+      "open_issue_ids": []
+    },
+    {
+      "node_id": "architecture",
+      "module": "content-architect",
+      "status": "pass",
+      "quality_status": "accepted",
+      "checkpoint_status": "accepted",
+      "reason": "8 H2 blocks with distinct reader jobs, all 9 concepts owned once, volume plan reconciled; scanner clear. Missing style guide/TZ bundle is an input limitation already reflected in the brief.",
+      "stop_reason": null,
+      "stop_outcome": null,
+      "skip_reason": null,
+      "open_issue_ids": []
+    },
+    {
+      "node_id": "architecture-review",
+      "module": "blueprint-reviewer",
+      "status": "pass",
+      "quality_status": "accepted_with_limits",
+      "checkpoint_status": "accepted_with_limits",
+      "reason": "Reviewer passed all 28 pairs and 9/9 concept coverage; remaining warnings (duplicate link use, VPN link not placed in FAQ block) are minor and will be handled at draft/edit via the TZ links.",
+      "stop_reason": null,
+      "stop_outcome": null,
+      "skip_reason": null,
+      "open_issue_ids": []
+    },
+    {
+      "node_id": "research",
+      "module": "researcher",
+      "status": "pass",
+      "quality_status": "accepted",
+      "checkpoint_status": "accepted",
+      "reason": "Evidence pack covers 8/8 blocks with 28 supported claims from 23 sources, scanner clear; 5 unresolved needs are honest gaps (official scheme detail, cluster pages 404).",
+      "stop_reason": null,
+      "stop_outcome": null,
+      "skip_reason": null,
+      "open_issue_ids": []
+    },
+    {
+      "node_id": "draft",
+      "module": "writer",
+      "status": "pass",
+      "quality_status": "accepted",
+      "checkpoint_status": "accepted",
+      "reason": "Read the full draft: matches TZ structure, links present, Megafon claim dated and hedged, 1555 body words. Punctuation ratios are advisory soft-mode observations; editor handles polish.",
+      "stop_reason": null,
+      "stop_outcome": null,
+      "skip_reason": null,
+      "open_issue_ids": []
+    },
+    {
+      "node_id": "edit",
+      "module": "editor",
+      "status": "pass",
+      "quality_status": "accepted",
+      "checkpoint_status": "accepted",
+      "reason": "Reviewed full diff draft→edit: dash fixes, paragraph merges, corrected VLESS/Reality/XHTTP detail and 24 Jan 2026 date, links preserved. 1471 body words, self-check passes, scanner clear.",
+      "stop_reason": null,
+      "stop_outcome": null,
+      "skip_reason": null,
+      "open_issue_ids": [
+        "PR-01",
+        "PR-02",
+        "PR-03",
+        "PR-04",
+        "PR-05"
+      ]
+    },
+    {
+      "node_id": "publication-review",
+      "module": "publication-reviewer",
+      "status": "pass",
+      "quality_status": "accepted_with_limits",
+      "checkpoint_status": "accepted_with_limits",
+      "reason": "Independent review verdict pass_with_warnings; 5 minor wording issues, explicitly non-blocking. Repairing after review would invalidate the independent review and require a new cycle, so polish is delivered as documented limits.",
+      "stop_reason": null,
+      "stop_outcome": null,
+      "skip_reason": null,
+      "open_issue_ids": [
+        "PR-01",
+        "PR-02",
+        "PR-03",
+        "PR-04",
+        "PR-05"
+      ]
+    }
+  ],
+  "director_notice": {
+    "must_disclose": true,
+    "instruction": "Tell the user which steps were incomplete, failed quality checks, were skipped or accepted with limits, why, and which saved files are available. Do not describe a partial/unreviewed file as a finished article.",
+    "stages_requiring_disclosure": [
+      "architecture-review",
+      "edit",
+      "publication-review"
+    ]
+  },
+  "final_check_warnings": [],
+  "issue_decisions": [],
+  "normalization_receipts": [
+    {
+      "node_id": "architecture",
+      "module_id": "content-architect",
+      "source_path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/invocations/architecture-attempt-01/content-blueprint.json",
+      "canonical_path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/artifacts/009-architecture/result.json",
+      "changes": [
+        {
+          "field": "concept_coverage",
+          "raw_shape": "object",
+          "canonical_shape": "array"
+        }
+      ],
+      "created_at": "2026-12-07T10:37:02+00:00"
+    },
+    {
+      "node_id": "research",
+      "module_id": "researcher",
+      "source_path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/invocations/research-attempt-01/evidence-pack.json",
+      "canonical_path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/artifacts/011-research/result.json",
+      "changes": [
+        {
+          "field": "block_coverage",
+          "raw_shape": "object",
+          "canonical_shape": "array"
+        }
+      ],
+      "created_at": "2026-12-07T11:17:26+00:00"
+    }
+  ],
+  "metrics": {
+    "module_calls": 7,
+    "repair_calls": 0,
+    "recorded_module_seconds": 7356.185,
+    "checkpoint_count": 7,
+    "checkpoints_with_findings": 1,
+    "repair_decisions": 0,
+    "recorded_checkpoint_seconds": 0.111,
+    "plan_revisions": 1,
+    "artifact_count": 19,
+    "artifact_bytes": 325092
+  },
+  "module_telemetry": [
+    {
+      "node_id": "semantic",
+      "module_id": "semantic-interpreter",
+      "attempt": 1,
+      "status": "pass",
+      "duration_seconds": 250.456,
+      "duration_scope": "prepare_to_registered_completion_including_wait",
+      "registration_seconds": 195.239,
+      "host_execution_seconds": null,
+      "repair_issue_ids": [],
+      "repair_intent": null,
+      "input_signature": "2aeb7aaefe3bb0e21a489f0a171446122d545f2e4175babf114d8ce4e24f5273"
+    },
+    {
+      "node_id": "architecture",
+      "module_id": "content-architect",
+      "attempt": 1,
+      "status": "pass",
+      "duration_seconds": 184.14,
+      "duration_scope": "prepare_to_registered_completion_including_wait",
+      "registration_seconds": 168.331,
+      "host_execution_seconds": null,
+      "repair_issue_ids": [],
+      "repair_intent": null,
+      "input_signature": "b252e77d6596c5004d3663045a0fb33df35f4e1cc44b6087699053879be9f6d1"
+    },
+    {
+      "node_id": "architecture-review",
+      "module_id": "blueprint-reviewer",
+      "attempt": 1,
+      "status": "pass",
+      "duration_seconds": 421.206,
+      "duration_scope": "prepare_to_registered_completion_including_wait",
+      "registration_seconds": 405.891,
+      "host_execution_seconds": null,
+      "repair_issue_ids": [],
+      "repair_intent": null,
+      "input_signature": "581f349a6531969c21644318b389c1d03f3437552283b9ad6d9a0260722240ff"
+    },
+    {
+      "node_id": "research",
+      "module_id": "researcher",
+      "attempt": 1,
+      "status": "pass",
+      "duration_seconds": 1981.667,
+      "duration_scope": "prepare_to_registered_completion_including_wait",
+      "registration_seconds": 1967.322,
+      "host_execution_seconds": null,
+      "repair_issue_ids": [],
+      "repair_intent": null,
+      "input_signature": "10a3201cb3c125c82fffd976bc248be239be10ac54079787ff67f41d6708d3b1"
+    },
+    {
+      "node_id": "draft",
+      "module_id": "writer",
+      "attempt": 1,
+      "status": "pass",
+      "duration_seconds": 3270.275,
+      "duration_scope": "prepare_to_registered_completion_including_wait",
+      "registration_seconds": 3255.261,
+      "host_execution_seconds": null,
+      "repair_issue_ids": [],
+      "repair_intent": null,
+      "input_signature": "651be1ceaa2725345bf79ad0656e70dbb3f422161a56aef65c9c31ebf883d541"
+    },
+    {
+      "node_id": "edit",
+      "module_id": "editor",
+      "attempt": 1,
+      "status": "pass",
+      "duration_seconds": 483.079,
+      "duration_scope": "prepare_to_registered_completion_including_wait",
+      "registration_seconds": 467.099,
+      "host_execution_seconds": null,
+      "repair_issue_ids": [],
+      "repair_intent": null,
+      "input_signature": "a9df02c102032f50a2b731ea43e6d2d7da3dd01919aa33c95f7c132976c2dcf8"
+    },
+    {
+      "node_id": "publication-review",
+      "module_id": "publication-reviewer",
+      "attempt": 1,
+      "status": "pass",
+      "duration_seconds": 765.362,
+      "duration_scope": "prepare_to_registered_completion_including_wait",
+      "registration_seconds": 749.191,
+      "host_execution_seconds": null,
+      "repair_issue_ids": [],
+      "repair_intent": null,
+      "input_signature": "bdd0d579e68bc2e669c575adec713237edfd7072259999fb18363aadfa0f78f5"
+    }
+  ],
+  "checkpoint_telemetry": [
+    {
+      "node": "semantic",
+      "module": "semantic-interpreter",
+      "scanner_status": "clear",
+      "checkpoint_status": "accepted",
+      "director_decision": "accept",
+      "director_verdict": "accept",
+      "director_reason": "Semantic brief covers the TZ: 9 concepts, coverage_complete true, scanner clear; missing SEO-TZ bundle is explained by the inline TZ in request.md.",
+      "finding_ids": [],
+      "artifact_issue_ids": [],
+      "metrics": {
+        "concept_count": 9,
+        "unique_phrase_count": 34,
+        "seo_tz_source_count": 0
+      },
+      "preview_reused": true,
+      "duration_seconds": 0.008,
+      "created_at": "2026-12-07T10:33:58+00:00"
+    },
+    {
+      "node": "architecture",
+      "module": "content-architect",
+      "scanner_status": "clear",
+      "checkpoint_status": "accepted",
+      "director_decision": "accept",
+      "director_verdict": "accept",
+      "director_reason": "8 H2 blocks with distinct reader jobs, all 9 concepts owned once, volume plan reconciled; scanner clear. Missing style guide/TZ bundle is an input limitation already reflected in the brief.",
+      "finding_ids": [],
+      "artifact_issue_ids": [],
+      "metrics": {
+        "block_count": 8,
+        "accepted_concepts": 9,
+        "block_word_range_total": {
+          "minimum": 1360,
+          "maximum": 1650
+        }
+      },
+      "preview_reused": true,
+      "duration_seconds": 0.028,
+      "created_at": "2026-12-07T10:37:14+00:00"
+    },
+    {
+      "node": "architecture-review",
+      "module": "blueprint-reviewer",
+      "scanner_status": "clear",
+      "checkpoint_status": "accepted_with_limits",
+      "director_decision": "accept_with_limits",
+      "director_verdict": "accept_with_limits",
+      "director_reason": "Reviewer passed all 28 pairs and 9/9 concept coverage; remaining warnings (duplicate link use, VPN link not placed in FAQ block) are minor and will be handled at draft/edit via the TZ links.",
+      "finding_ids": [],
+      "artifact_issue_ids": [],
+      "metrics": {
+        "expected_h2_pairs": 28,
+        "reviewed_h2_pairs": 28
+      },
+      "preview_reused": true,
+      "duration_seconds": 0.007,
+      "created_at": "2026-12-07T10:44:24+00:00"
+    },
+    {
+      "node": "research",
+      "module": "researcher",
+      "scanner_status": "clear",
+      "checkpoint_status": "accepted",
+      "director_decision": "accept",
+      "director_verdict": "accept",
+      "director_reason": "Evidence pack covers 8/8 blocks with 28 supported claims from 23 sources, scanner clear; 5 unresolved needs are honest gaps (official scheme detail, cluster pages 404).",
+      "finding_ids": [],
+      "artifact_issue_ids": [],
+      "metrics": {
+        "block_count": 8,
+        "covered_blocks": 8,
+        "source_count": 23,
+        "supported_claim_count": 28,
+        "methodological_claim_count": 0
+      },
+      "preview_reused": true,
+      "duration_seconds": 0.008,
+      "created_at": "2026-12-07T11:17:33+00:00"
+    },
+    {
+      "node": "draft",
+      "module": "writer",
+      "scanner_status": "clear",
+      "checkpoint_status": "accepted",
+      "director_decision": "accept",
+      "director_verdict": "accept",
+      "director_reason": "Read the full draft: matches TZ structure, links present, Megafon claim dated and hedged, 1555 body words. Punctuation ratios are advisory soft-mode observations; editor handles polish.",
+      "finding_ids": [],
+      "artifact_issue_ids": [],
+      "metrics": {
+        "word_count": 1555,
+        "opening_word_count": 73,
+        "opening_ratio": 0.0469,
+        "sentence_count": 113,
+        "sentence_length_min": 3,
+        "sentence_length_max": 42,
+        "sentence_length_stddev": 7.153,
+        "punctuation": {
+          "eligible_units": 122,
+          "restricted_units": 55,
+          "restricted_constructions": 63,
+          "restricted_unit_ratio": 0.4508,
+          "restricted_construction_ratio": 0.5164,
+          "maximum_restricted_unit_ratio": 0.2,
+          "maximum_restricted_construction_ratio": 0.3,
+          "strict_heading_violations": 0
+        }
+      },
+      "preview_reused": true,
+      "duration_seconds": 0.008,
+      "created_at": "2026-12-07T12:12:28+00:00"
+    },
+    {
+      "node": "edit",
+      "module": "editor",
+      "scanner_status": "clear",
+      "checkpoint_status": "accepted",
+      "director_decision": "accept",
+      "director_verdict": "accept",
+      "director_reason": "Reviewed full diff draft→edit: dash fixes, paragraph merges, corrected VLESS/Reality/XHTTP detail and 24 Jan 2026 date, links preserved. 1471 body words, self-check passes, scanner clear.",
+      "finding_ids": [],
+      "artifact_issue_ids": [],
+      "metrics": {
+        "word_count": 1471,
+        "opening_word_count": 72,
+        "opening_ratio": 0.0489,
+        "sentence_count": 105,
+        "sentence_length_min": 3,
+        "sentence_length_max": 42,
+        "sentence_length_stddev": 6.941,
+        "punctuation": {
+          "eligible_units": 114,
+          "restricted_units": 53,
+          "restricted_constructions": 61,
+          "restricted_unit_ratio": 0.4649,
+          "restricted_construction_ratio": 0.5351,
+          "maximum_restricted_unit_ratio": 0.2,
+          "maximum_restricted_construction_ratio": 0.3,
+          "strict_heading_violations": 0
+        },
+        "semantic_phrases": 34,
+        "deterministically_covered_phrases": 32
+      },
+      "preview_reused": true,
+      "duration_seconds": 0.025,
+      "created_at": "2026-12-07T12:20:55+00:00"
+    },
+    {
+      "node": "publication-review",
+      "module": "publication-reviewer",
+      "scanner_status": "findings",
+      "checkpoint_status": "accepted_with_limits",
+      "director_decision": "accept_with_limits",
+      "director_verdict": "accept_with_limits",
+      "director_reason": "Independent review verdict pass_with_warnings; 5 minor wording issues, explicitly non-blocking. Repairing after review would invalidate the independent review and require a new cycle, so polish is delivered as documented limits.",
+      "finding_ids": [],
+      "artifact_issue_ids": [
+        "PR-01",
+        "PR-02",
+        "PR-03",
+        "PR-04",
+        "PR-05"
+      ],
+      "metrics": {
+        "advisory_semantic_residual_count": 0,
+        "blocking_semantic_residual_count": 0,
+        "machine_matched_phrases": 32,
+        "semantic_residual_count": 2,
+        "reviewed_semantic_residual_count": 2,
+        "semantic_judgment_count": 2,
+        "review_verdict": "pass_with_warnings"
+      },
+      "preview_reused": true,
+      "duration_seconds": 0.027,
+      "created_at": "2026-12-07T12:34:21+00:00"
+    }
+  ],
+  "artifact_telemetry": [
+    {
+      "artifact_type": "user_request",
+      "producer": "runtime",
+      "size_bytes": 3585,
+      "sha256": "7c7b9d21d97d6bb10e3d474540eae584d619301c446341f8189f6fd8d1ab7aa1"
+    },
+    {
+      "artifact_type": "quality_checklist",
+      "producer": "runtime",
+      "size_bytes": 6765,
+      "sha256": "f183b6c70c41df6ea178db32bfbc0232e493bc5e4cdd65bde248a24d83fb73ee"
+    },
+    {
+      "artifact_type": "source_bundle",
+      "producer": "runtime",
+      "size_bytes": 126,
+      "sha256": "fdca46b282adaa6c28e37baec44e19b135e7e93d05ff4a5d2c0b40a6cc96bd8f"
+    },
+    {
+      "artifact_type": "context_source_bundle",
+      "producer": "runtime:source-router",
+      "size_bytes": 143,
+      "sha256": "8f51bff84bdc41c01168557296abeadfde45abc76990f7e98e28acf976f8dd74"
+    },
+    {
+      "artifact_type": "semantic_source_bundle",
+      "producer": "runtime:source-router",
+      "size_bytes": 144,
+      "sha256": "8f9fceb2d80cbf44437370e9c68dfb6b6828816c9d5adb69aa76f9929b83a603"
+    },
+    {
+      "artifact_type": "project_source_bundle",
+      "producer": "runtime:source-router",
+      "size_bytes": 143,
+      "sha256": "d943b047ac7a7b0943cc0e079e5f673fb0c59c3528985bcbb80a9e8703759c25"
+    },
+    {
+      "artifact_type": "research_source_bundle",
+      "producer": "runtime:source-router",
+      "size_bytes": 144,
+      "sha256": "e914b4875f099190a18c272cb34a510acc36837dee5fc35ef8a999635fdf0d4d"
+    },
+    {
+      "artifact_type": "semantic_brief",
+      "producer": "semantic",
+      "size_bytes": 12273,
+      "sha256": "35a05773f4cc8c834f8ff54bf3c6129a1734483fcfe22d49b7aced05079d45ca"
+    },
+    {
+      "artifact_type": "content_blueprint",
+      "producer": "architecture",
+      "size_bytes": 27164,
+      "sha256": "3586a804f6af3a2ecac583b0660ee91d7d4ee6e2a3c8a3ecbb910fc403943715"
+    },
+    {
+      "artifact_type": "architecture_review",
+      "producer": "architecture-review",
+      "size_bytes": 13763,
+      "sha256": "6187c7d659b80874ce8a69c2505d06a29b0e0db7e8d3eee0c38c28f5b88a9c79"
+    },
+    {
+      "artifact_type": "evidence_pack",
+      "producer": "research",
+      "size_bytes": 102951,
+      "sha256": "5b33b7eb62208761f0e1096fa2df37374376ee811a2cea5367d8898450ebe7cd"
+    },
+    {
+      "artifact_type": "draft_content",
+      "producer": "draft",
+      "size_bytes": 20289,
+      "sha256": "02fb447531f6ed7e12d19b08a7e918ccee824b70ceed5da86f654f03e703e4c2"
+    },
+    {
+      "artifact_type": "language_scan",
+      "producer": "checkpoint:draft",
+      "size_bytes": 2954,
+      "sha256": "d8ff60f39ad454829733865604683bb40a070574ec667500ab9bdc54a4f42c6d"
+    },
+    {
+      "artifact_type": "language_scan",
+      "producer": "checkpoint:edit",
+      "size_bytes": 3137,
+      "sha256": "e46ad597b9107b56af45e59430b1dd530503904a0b8f736ca99c5d4a9e390fab"
+    },
+    {
+      "artifact_type": "edited_content",
+      "producer": "edit",
+      "size_bytes": 19130,
+      "sha256": "6efae4ad7d78c588d96660b0b68d0974544a719b5d9c5e68eedce0f90fbfe430"
+    },
+    {
+      "artifact_type": "term_locks",
+      "producer": "checkpoint:edit",
+      "size_bytes": 251,
+      "sha256": "dc171fb6c258ca36e361226bbf5ace4a02c60c908a03bf159ebf090ca7de69bc"
+    },
+    {
+      "artifact_type": "lexical_scan",
+      "producer": "checkpoint:edit",
+      "size_bytes": 78908,
+      "sha256": "37cca4fdf7543787c71bfcd806f818a79ae525a7b35d05c9daeaa4b14dc4b6cf"
+    },
+    {
+      "artifact_type": "quality_review",
+      "producer": "publication-review",
+      "size_bytes": 22904,
+      "sha256": "ee06ad63e9e60d25947e25012127d6e77f4f07239ed7786768c562ee3a23b571"
+    },
+    {
+      "artifact_type": "quality_scorecard",
+      "producer": "director:finish",
+      "size_bytes": 10318,
+      "sha256": "c911cddbf1c4d61e34c1ff0376d2e4c41689f0e2ed5eb0fa4075701d22962ee8"
+    }
+  ],
+  "host_telemetry": {
+    "status": "external",
+    "note": "Host token, cache, and subagent-session metrics must be joined from the Codex or Claude execution export."
+  },
+  "finished_at": "2026-12-07T12:37:21+00:00",
+  "report_path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/reports/material-report.json"
+}

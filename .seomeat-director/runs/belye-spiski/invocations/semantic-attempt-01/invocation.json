@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "run_id": "belye-spiski",
+  "node_id": "semantic",
+  "module": {
+    "id": "semantic-interpreter",
+    "kind": "hybrid",
+    "description": "Interpret supplied SEO requirements with lexical evidence and model judgment, including concept grouping and optimization deltas.",
+    "instructions_path": "/Users/alekseimikhalkin/.config/opencode/seomeat-killer-copywriters/director/references/modules/semantic-interpreter.md"
+  },
+  "objective": "Interpret the supplied SEO assignment and define accepted concepts.",
+  "input_artifacts": {
+    "user_request": {
+      "artifact_type": "user_request",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/inputs/request.md",
+      "sha256": "7c7b9d21d97d6bb10e3d474540eae584d619301c446341f8189f6fd8d1ab7aa1",
+      "size_bytes": 3585,
+      "producer": "runtime",
+      "summary": "Original user request.",
+      "created_at": "2026-12-07T10:29:24+00:00"
+    },
+    "semantic_source_bundle": {
+      "artifact_type": "semantic_source_bundle",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/inputs/semantic-source-bundle.json",
+      "sha256": "8f9fceb2d80cbf44437370e9c68dfb6b6828816c9d5adb69aa76f9929b83a603",
+      "size_bytes": 144,
+      "producer": "runtime:source-router",
+      "summary": "Role-scoped source view with 0 sources.",
+      "created_at": "2026-12-07T10:29:24+00:00"
+    },
+    "quality_checklist": {
+      "artifact_type": "quality_checklist",
+      "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/inputs/quality-checklist.json",
+      "sha256": "f183b6c70c41df6ea178db32bfbc0232e493bc5e4cdd65bde248a24d83fb73ee",
+      "size_bytes": 6765,
+      "producer": "runtime",
+      "summary": "Mandatory director checkpoints for this run.",
+      "created_at": "2026-12-07T10:29:24+00:00"
+    }
+  },
+  "repair_issue_ids": [],
+  "repair_issues": [],
+  "repair_intent": null,
+  "output": {
+    "artifact_type": "semantic_brief",
+    "format": "json",
+    "filename": "semantic-brief.json",
+    "path": "/Users/alekseimikhalkin/Documents/bot-artemida/.seomeat-director/runs/belye-spiski/invocations/semantic-attempt-01/semantic-brief.json"
+  },
+  "execution_rules": {
+    "fresh_context": true,
+    "read_only_declared_inputs": true,
+    "do_not_manage_run_pack": true,
+    "return_concise_summary": true,
+    "repair_in_place": false,
+    "preserve_unaffected_content_and_stable_ids": false
+  },
+  "language_policy": {
+    "language": "ru",
+    "punctuation_usage": "soft",
+    "selection_status": "default_soft"
+  }
+}

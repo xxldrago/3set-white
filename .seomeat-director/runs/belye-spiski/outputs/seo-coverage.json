@@ -1,0 +1,426 @@
+{
+  "artifact_type": "seo_execution_report",
+  "schema_version": 1,
+  "text_sha256": "6efae4ad7d78c588d96660b0b68d0974544a719b5d9c5e68eedce0f90fbfe430",
+  "semantic_brief_sha256": "35a05773f4cc8c834f8ff54bf3c6129a1734483fcfe22d49b7aced05079d45ca",
+  "source_units": {
+    "source_item_count": 0,
+    "semantic_item_count": null,
+    "context_item_count": null,
+    "classified_source_item_count": null,
+    "classified_item_count": 0,
+    "coverage_complete": true
+  },
+  "method": {
+    "surface_version": 2,
+    "surface_sha256": "25f96dbbdd783355099e3fd2eb1f2ede0d8b79856d2668d227802d6364c460a9",
+    "morphology_backend": "builtin-russian-morphology",
+    "normalization": "Visible publication units; metadata, body and UI zones are distinct. Morphological matching stays within each unit. URLs, scripts, styles and service reports do not add article coverage.",
+    "interpretation": "A lexical match is not proof of meaning or truth. Residual judgments are copied from the independent current-content review. Missing or ambiguous judgments remain unverified. Source deltas are advisory unless numeric_required was explicitly accepted."
+  },
+  "current_independent_review": true,
+  "review_contract_errors": [],
+  "source_classification": {
+    "definition": "Source classification is separate from selected-text coverage. Rejected and uncertain inputs remain listed with the interpreter decision; they do not become prose requirements.",
+    "details_complete": true,
+    "zones": {},
+    "items": []
+  },
+  "zones": {
+    "BODY": {
+      "items": 34,
+      "machine_matched_requires_context": 32,
+      "covered_by_meaning": 2
+    }
+  },
+  "rows": [
+    {
+      "item_id": "c01-allowlist-definition-phrase-1",
+      "concept_id": "c01-allowlist-definition",
+      "text": "белые списки интернета",
+      "count": 3,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "casefold_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c01-allowlist-definition-phrase-2",
+      "concept_id": "c01-allowlist-definition",
+      "text": "белый список",
+      "count": 3,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c01-allowlist-definition-phrase-3",
+      "concept_id": "c01-allowlist-definition",
+      "text": "разрешённые сервисы",
+      "count": 8,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c01-allowlist-definition-phrase-4",
+      "concept_id": "c01-allowlist-definition",
+      "text": "мобильный трафик",
+      "count": 2,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "morphology_contiguous",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c01-allowlist-definition-phrase-5",
+      "concept_id": "c01-allowlist-definition",
+      "text": "не открывается, даже если VPN включён",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c01-allowlist-definition-phrase-6",
+      "concept_id": "c01-allowlist-definition",
+      "text": "Wi-Fi обычно не ограничен",
+      "count": 0,
+      "lexical_present": false,
+      "numeric_required": false,
+      "match_method": "missing",
+      "semantic_review": {
+        "group_id": "rg-04c897684a87ae7a",
+        "verdict": "covered_by_meaning",
+        "evidence": "«Wi-Fi от проводного провайдера обычно работает без ограничений, хотя у небольших провайдеров, зависящих от мобильной инфраструктуры, бывают исключения»; «Wi-Fi, разданный с телефона, ограничению подвержен: трафик идёт через ту же мобильную сеть».",
+        "item_id": "c01-allowlist-definition-phrase-6"
+      },
+      "semantic_review_status": "covered_by_meaning"
+    },
+    {
+      "item_id": "c02-network-mechanism-phrase-1",
+      "concept_id": "c02-network-mechanism",
+      "text": "оператор пропускает трафик",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c02-network-mechanism-phrase-2",
+      "concept_id": "c02-network-mechanism",
+      "text": "набор адресов и приложений",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "bounded_morphology_ordered",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c02-network-mechanism-phrase-3",
+      "concept_id": "c02-network-mechanism",
+      "text": "остальные соединения отсекаются на стороне сети",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c03-not-total-shutdown-phrase-1",
+      "concept_id": "c03-not-total-shutdown",
+      "text": "не полное отключение интернета",
+      "count": 3,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c03-not-total-shutdown-phrase-2",
+      "concept_id": "c03-not-total-shutdown",
+      "text": "часть сервисов работает",
+      "count": 2,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "bounded_morphology_ordered",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c04-not-roskomnadzor-blocklist-phrase-1",
+      "concept_id": "c04-not-roskomnadzor-blocklist",
+      "text": "блокировки Роскомнадзора",
+      "count": 2,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c04-not-roskomnadzor-blocklist-phrase-2",
+      "concept_id": "c04-not-roskomnadzor-blocklist",
+      "text": "ограничивают конкретные сайты",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c04-not-roskomnadzor-blocklist-phrase-3",
+      "concept_id": "c04-not-roskomnadzor-blocklist",
+      "text": "разрешают конкретные",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "morphology_contiguous",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c05-variance-and-observations-phrase-1",
+      "concept_id": "c05-variance-and-observations",
+      "text": "настройки конкретной базовой станции",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c05-variance-and-observations-phrase-2",
+      "concept_id": "c05-variance-and-observations",
+      "text": "перегрузка",
+      "count": 2,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c05-variance-and-observations-phrase-3",
+      "concept_id": "c05-variance-and-observations",
+      "text": "различия операторов",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "bounded_morphology_ordered",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c05-variance-and-observations-phrase-4",
+      "concept_id": "c05-variance-and-observations",
+      "text": "наблюдения, а не официальная схема",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c06-practical-actions-phrase-1",
+      "concept_id": "c06-practical-actions",
+      "text": "используйте Wi-Fi или проводной интернет",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "casefold_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c06-practical-actions-phrase-2",
+      "concept_id": "c06-practical-actions",
+      "text": "заранее проверьте, что критичное работает без интернета",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "casefold_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c06-practical-actions-phrase-3",
+      "concept_id": "c06-practical-actions",
+      "text": "держите разрешённые в вашем регионе сервисы",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "bounded_morphology_ordered",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c06-practical-actions-phrase-4",
+      "concept_id": "c06-practical-actions",
+      "text": "настройте роутер",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c06-practical-actions-phrase-5",
+      "concept_id": "c06-practical-actions",
+      "text": "не рассчитывайте, что VPN «продавит» список",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "bounded_morphology_ordered",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c07-vpn-limitation-phrase-1",
+      "concept_id": "c07-vpn-limitation",
+      "text": "Поможет ли VPN?",
+      "count": 2,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "morphology_contiguous",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c07-vpn-limitation-phrase-2",
+      "concept_id": "c07-vpn-limitation",
+      "text": "Не всегда",
+      "count": 2,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c07-vpn-limitation-phrase-3",
+      "concept_id": "c07-vpn-limitation",
+      "text": "сервер VPN недоступен в разрешённой сети",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c07-vpn-limitation-phrase-4",
+      "concept_id": "c07-vpn-limitation",
+      "text": "туннель не поднимется",
+      "count": 3,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c08-regional-temporal-bound-phrase-1",
+      "concept_id": "c08-regional-temporal-bound",
+      "text": "российская практика 2026 года",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "morphology_contiguous",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c08-regional-temporal-bound-phrase-2",
+      "concept_id": "c08-regional-temporal-bound",
+      "text": "зависит от решений регулятора и оператора",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c08-regional-temporal-bound-phrase-3",
+      "concept_id": "c08-regional-temporal-bound",
+      "text": "не прогнозируем",
+      "count": 0,
+      "lexical_present": false,
+      "numeric_required": false,
+      "match_method": "missing",
+      "semantic_review": {
+        "group_id": "rg-ef61fc9c0af47ac8",
+        "verdict": "covered_by_meaning",
+        "evidence": "«Прогноза здесь нет: известных сроков просто нет».",
+        "item_id": "c08-regional-temporal-bound-phrase-3"
+      },
+      "semantic_review_status": "covered_by_meaning"
+    },
+    {
+      "item_id": "c09-pillar-navigation-phrase-1",
+      "concept_id": "c09-pillar-navigation",
+      "text": "подробнее о VPN и белых списках",
+      "count": 2,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "bounded_morphology_ordered",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c09-pillar-navigation-phrase-2",
+      "concept_id": "c09-pillar-navigation",
+      "text": "как обойти белые списки",
+      "count": 1,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "exact_literal",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c09-pillar-navigation-phrase-3",
+      "concept_id": "c09-pillar-navigation",
+      "text": "отключения мобильного интернета",
+      "count": 2,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "morphology_contiguous",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    },
+    {
+      "item_id": "c09-pillar-navigation-phrase-4",
+      "concept_id": "c09-pillar-navigation",
+      "text": "настройка роутера",
+      "count": 4,
+      "lexical_present": true,
+      "numeric_required": false,
+      "match_method": "bounded_morphology_ordered",
+      "semantic_review": null,
+      "semantic_review_status": "machine_matched_requires_context"
+    }
+  ],
+  "lost_locks": [],
+  "limitations": [
+    "Lexical presence is evidence; semantic realization still requires AI judgment."
+  ]
+}

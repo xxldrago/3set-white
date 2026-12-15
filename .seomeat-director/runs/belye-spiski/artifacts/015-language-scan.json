@@ -1,0 +1,73 @@
+{
+  "artifact_type": "language_scan",
+  "schema_version": 1,
+  "summary": "Punctuation scan (soft) pass: 53/114 authored units contain 61 restricted constructions.",
+  "mode": "soft",
+  "text_sha256": "6efae4ad7d78c588d96660b0b68d0974544a719b5d9c5e68eedce0f90fbfe430",
+  "verdict": "pass",
+  "style_attention": false,
+  "style_note": "Frequency is advisory. Judge decorative repetition in context; preserve required grammar, quotations, names and functional lists.",
+  "metrics": {
+    "eligible_units": 114,
+    "restricted_units": 53,
+    "restricted_constructions": 61,
+    "restricted_unit_ratio": 0.4649,
+    "restricted_construction_ratio": 0.5351,
+    "maximum_restricted_unit_ratio": 0.2,
+    "maximum_restricted_construction_ratio": 0.3,
+    "strict_heading_violations": 0
+  },
+  "heading_violations": [],
+  "malformed_quote_units": [],
+  "examples": [
+    {
+      "text": "Белые списки интернета: что это и что делать",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Мобильный интернет вроде бы есть: индикатор показывает сеть, сообщения в одном приложении доходят.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Похоже на белые списки: мобильный оператор пропускает только разрешённые сервисы, а остальные соединения отсекает на своей стороне.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Искать настройку в смартфоне обычно бесполезно: это не сбой телефона или приложения.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Белые списки интернета — это режим, при котором мобильный интернет пропускает только разрешённые сервисы.",
+      "dashes": 1,
+      "colons": 0,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Официально перечень называют реестром социально значимых сервисов: его формирует Минцифры, а операторы настраивают доступ к перечисленным ресурсам.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Wi-Fi, разданный с телефона, ограничению подвержен: трафик идёт через ту же мобильную сеть.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    },
+    {
+      "text": "Дальше понадобятся два уточнения: это не полное отключение интернета и не то же самое, что блокировки Роскомнадзора.",
+      "dashes": 0,
+      "colons": 1,
+      "quote_pairs": 0
+    }
+  ],
+  "repair_instruction": null
+}

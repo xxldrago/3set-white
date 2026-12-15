@@ -1,0 +1,8 @@
+{
+  "artifact_type": "term_locks",
+  "schema_version": 1,
+  "summary": "Locked 0 accepted phrase realizations.",
+  "text_sha256": "6efae4ad7d78c588d96660b0b68d0974544a719b5d9c5e68eedce0f90fbfe430",
+  "policy": "semantic_requirements",
+  "locks": []
+}

@@ -402,3 +402,9 @@ table.tbl td strong { color: var(--fg); }
   .reveal { opacity: 1; transform: none; }
 pre.code { background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow: auto; font-family: 'JetBrains Mono Variable', monospace; font-size: 12.5px; line-height: 1.55; color: var(--fg); white-space: pre-wrap; }
 }
+
+.author-box { border-top: 1px solid var(--line); margin: 26px 0 0; padding-top: 16px; font-size: 12.5px; color: var(--muted); }
+.author-box p { margin: 0 0 6px; }
+.author-box strong { color: var(--fg); }
+.author-box a { color: var(--cyan); }
+.author-note { color: var(--dim); }

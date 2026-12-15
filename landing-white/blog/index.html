@@ -9,9 +9,8 @@
 <meta name="theme-color" content="#0e1512">
 <link rel="canonical" href="https://white.3set.online/blog/">
 <style>
-@import url('https://cdn.jsdelivr.net/npm/@fontsource-variable/manrope/index.css');
-@import url('https://cdn.jsdelivr.net/npm/@fontsource-variable/unbounded/index.css');
-@import url('https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono/index.css');
+@import url('/assets/fonts-variable.css');
+
 :root{--bg:#0e1512;--bg-2:#0b110e;--panel:#131c17;--panel-2:#18231d;--panel-3:#1e2b23;--line:rgba(233,255,214,.09);--line-2:rgba(233,255,214,.16);--fg:#eef5ea;--muted:#9daba1;--dim:#6b7b70;--lime:#b7ff45;--lime-2:#d4ff85;--green:#8fdc2c;--deep:#0c4f36;--cyan:#63d7c8;--amber:#ffd166;--red:#ff7a6b;--cream:#e4dfd1;--r-lg:20px;--r-md:15px;--r-sm:11px;--shadow:0 24px 60px -34px rgba(0,0,0,.95);--glow:0 10px 30px -14px rgba(183,255,69,.55);--ease:cubic-bezier(.22,.9,.28,1)}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:86px}
@@ -118,11 +117,6 @@ button{font-family:inherit}
 @media(max-width:768px){.wrap{padding:0 16px}.topbar-in{padding:0 16px;gap:12px}.brand span{display:none}.btn-connect{display:none}.hero{padding:24px 18px;margin-top:24px}.hero h1{font-size:30px}.lead{font-size:15.5px}.stats{grid-template-columns:1fr;gap:10px}.grid-cards{grid-template-columns:1fr}.footer-in{grid-template-columns:1fr;gap:22px;padding:34px 16px 24px}.footer-bottom{padding:16px}.topic-head h2{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
 </style>
-<meta property="og:image" content="https://white.3set.online/assets/og-default.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"><div class="grid"></div><div class="blob b1"></div><div class="blob b2"></div></div>
@@ -241,5 +235,23 @@ button{font-family:inherit}
     ym(114976901, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
 </script>
 <noscript><div><img src="https://mc.yandex.ru/watch/114976901" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<script>
+(function(){
+  if(window.__3setGoals)return;window.__3setGoals=1;
+  function g(n){try{if(typeof window.ym==="function")window.ym(114976901,"reachGoal",n)}catch(e){}}
+  var tool=0;
+  document.addEventListener("click",function(e){
+    var t=e.target;
+    var a=t.closest&&t.closest("a[href]");
+    if(a){var h=a.getAttribute("href")||"";
+      if(h.indexOf("/#pricing")===0||h==="#pricing")g("pricing_click");
+      if(h.indexOf("dash.3set.online")!==-1)g("partner_cabinet_click");
+      if(h.indexOf("t.me/")!==-1)g("telegram_click");
+    }
+    if(!tool&&t.closest&&t.closest(".tt-opt")){tool=1;g("tariff_tool_use")}
+    if(t.closest&&t.closest('[data-modal="connect"],.btn-connect'))g("connect_click");
+  },!0);
+})();
+</script>
 </body>
 </html>

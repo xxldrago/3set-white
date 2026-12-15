@@ -14,9 +14,8 @@
 <meta property="og:description" content="Кто и как готовит материалы 3set: источники, проверка фактов, обновления и работа с неопределённостью.">
 <meta property="og:site_name" content="3set.online">
 <style>
-@import url('https://cdn.jsdelivr.net/npm/@fontsource-variable/manrope/index.css');
-@import url('https://cdn.jsdelivr.net/npm/@fontsource-variable/unbounded/index.css');
-@import url('https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono/index.css');
+@import url('/assets/fonts-variable.css');
+
 
 :root {
   /* Backgrounds */
@@ -779,5 +778,23 @@ table.tbl td strong { color: var(--fg); }
     ym(114976901, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
 </script>
 <noscript><div><img src="https://mc.yandex.ru/watch/114976901" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<script>
+(function(){
+  if(window.__3setGoals)return;window.__3setGoals=1;
+  function g(n){try{if(typeof window.ym==="function")window.ym(114976901,"reachGoal",n)}catch(e){}}
+  var tool=0;
+  document.addEventListener("click",function(e){
+    var t=e.target;
+    var a=t.closest&&t.closest("a[href]");
+    if(a){var h=a.getAttribute("href")||"";
+      if(h.indexOf("/#pricing")===0||h==="#pricing")g("pricing_click");
+      if(h.indexOf("dash.3set.online")!==-1)g("partner_cabinet_click");
+      if(h.indexOf("t.me/")!==-1)g("telegram_click");
+    }
+    if(!tool&&t.closest&&t.closest(".tt-opt")){tool=1;g("tariff_tool_use")}
+    if(t.closest&&t.closest('[data-modal="connect"],.btn-connect'))g("connect_click");
+  },!0);
+})();
+</script>
 </body>
 </html>

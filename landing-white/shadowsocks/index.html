@@ -16,6 +16,8 @@
 <link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/unbounded/index.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono/index.css" rel="stylesheet">
 <style>
+@import url('/assets/fonts-variable.css');
+
 
 :root{
     --bg:#0e1512; --bg2:#0b110e; --panel:#131c17; --panel2:#18231d;
@@ -955,5 +957,23 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
 </script>
 <noscript><div><img src="https://mc.yandex.ru/watch/114976901" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <!-- /Yandex.Metrika counter -->
+<script>
+(function(){
+  if(window.__3setGoals)return;window.__3setGoals=1;
+  function g(n){try{if(typeof window.ym==="function")window.ym(114976901,"reachGoal",n)}catch(e){}}
+  var tool=0;
+  document.addEventListener("click",function(e){
+    var t=e.target;
+    var a=t.closest&&t.closest("a[href]");
+    if(a){var h=a.getAttribute("href")||"";
+      if(h.indexOf("/#pricing")===0||h==="#pricing")g("pricing_click");
+      if(h.indexOf("dash.3set.online")!==-1)g("partner_cabinet_click");
+      if(h.indexOf("t.me/")!==-1)g("telegram_click");
+    }
+    if(!tool&&t.closest&&t.closest(".tt-opt")){tool=1;g("tariff_tool_use")}
+    if(t.closest&&t.closest('[data-modal="connect"],.btn-connect'))g("connect_click");
+  },!0);
+})();
+</script>
 </body>
 </html>

@@ -30,6 +30,13 @@ export const metadata: Metadata = {
   title: t('app.name'),
   description: t('app.tagline'),
   applicationName: t('app.name'),
+  // The cabinet must never appear in search results.
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: { index: false, follow: false },
+  },
   appleWebApp: {
     capable: true,
     title: '3set VPN',

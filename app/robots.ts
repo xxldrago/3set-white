@@ -1,26 +1,14 @@
 import type { MetadataRoute } from 'next';
 
-// The cabinet is mostly private; crawlers should only index the public
-// entry points (auth, partner program, help) and stay out of session,
-// admin and API surfaces.
+// The cabinet is private: nothing on dash.3set.online should be indexed.
+// robots.txt alone cannot remove already-indexed URLs, so pages also send
+// noindex (see the root layout metadata and the X-Robots-Tag header).
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
-        disallow: [
-          '/api/',
-          '/admin/',
-          '/profile',
-          '/keys',
-          '/payments',
-          '/referrals',
-          '/subscription',
-          '/pay',
-          '/reset',
-          '/verify',
-        ],
+        disallow: '/',
       },
     ],
   };

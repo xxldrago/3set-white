@@ -378,8 +378,8 @@ body::after{opacity:.045}
 <!-- ═══════════ BREADCRUMB ═══════════ -->
 <div class="wrap">
     <nav class="bread" aria-label="Хлебные крошки">
-        <a href="/">Главная</a><span>/</span>
-        <a href="/#protocols">Технологии</a><span>/</span>
+        <a href="/">Начало</a><span>/</span>
+        <a href="/#protocols">Протоколы</a><span>/</span>
         <span style="color:var(--green)">VLESS Reality</span>
     </nav>
 </div>
@@ -389,30 +389,30 @@ body::after{opacity:.045}
 <section class="hero">
     <div class="wrap hero-grid">
         <div>
-            <div class="hero-badge"><span class="pulse-dot"></span> РЕКОМЕНДОВАН ДЛЯ РОССИИ · TLS 1.3 · X25519</div>
+            <div class="hero-badge"><span class="pulse-dot"></span> ДЛЯ СЕТЕЙ С ФИЛЬТРАЦИЕЙ · TLS 1.3 · X25519</div>
             <h1>
-                <span class="l1" data-scr="" data-orig="Протокол">Протокол</span>
-                <span class="l2" data-scr="" data-orig="VLESS Reality">VLESS Reality</span>
-                <span class="l3">Современный VPN-протокол с надёжным шифрованием TLS 1.3. Обеспечивает стабильное и защищённое соединение с высокой скоростью.</span>
+                <span class="l1">Маскировка</span>
+                <span class="l2">VLESS Reality</span>
+                <span class="l3">Соединение выглядит как обычный визит на чужой HTTPS-сайт, а внутри едет ваш зашифрованный трафик. Без собственного домена и без самоподписанной бумажки.</span>
             </h1>
-            <p class="hero-p">VLESS Reality — это <b>современное шифрование</b> на основе TLS 1.3. Соединение защищено валидным TLS-сертификатом и устойчиво к нестабильным сетям. В 3set это основной протокол для России.</p>
+            <p class="hero-p"><b>Reality</b> не рисует фальшивую страницу и не подсовывает сертификат, которому никто не верит. Клиент договаривается с настоящим TLS-сайтом, а сервер 3set отдельно подтверждает своего пользователя. Для стороннего наблюдателя это похоже на рядовой HTTPS-сеанс, а не на «VPN-порт».</p>
             <div class="hero-actions">
-                <a class="btn btn-solid" href="https://dash.3set.online" target="_blank" rel="noopener">Попробовать VLESS Reality →</a>
-                <a class="btn btn-ghost" href="#how">Как это работает</a>
+                <a class="btn btn-solid" href="https://dash.3set.online" target="_blank" rel="noopener">Подключить Reality →</a>
+                <a class="btn btn-ghost" href="#how">Разобраться в схеме</a>
             </div>
             <div class="hero-stats">
-                <div class="hstat"><b>98<i>%</i></b><span>защита соединения</span></div>
-                <div class="hstat"><b>X25519</b><span>обмен ключами</span></div>
-                <div class="hstat"><b>TLS 1.3</b><span>валидный сертификат</span></div>
+                <div class="hstat"><b>TLS 1.3</b><span>защита канала</span></div>
+                <div class="hstat"><b>X25519</b><span>согласование ключей</span></div>
+                <div class="hstat"><b>TCP</b><span>транспорт по умолчанию</span></div>
             </div>
         </div>
         <div class="hero-card rv in">
-            <span class="hc-k"><b>VLESS REALITY</b> · TLS 1.3</span>
-            <div class="hc-row"><span>Протокол</span><b>VLESS + Reality</b></div>
-            <div class="hc-row"><span>Шифрование</span><b>TLS 1.3</b></div>
-            <div class="hc-row"><span>Сертификат</span><b>валидный</b></div>
-            <div class="hc-row"><span>Транспорт</span><b>TCP</b></div>
-            <p>Современное шифрование и проверяемый TLS-сертификат для стабильного соединения.</p>
+            <span class="hc-k"><b>VLESS REALITY</b> · профиль 3set</span>
+            <div class="hc-row"><span>Основа</span><b>VLESS + Reality</b></div>
+            <div class="hc-row"><span>Криптослой</span><b>TLS 1.3</b></div>
+            <div class="hc-row"><span>Маскировка</span><b>чужой валидный сертификат</b></div>
+            <div class="hc-row"><span>Канал</span><b>TCP</b></div>
+            <p>Свой домен не требуется: TLS-оболочка берётся у выбранного сайта-прикрытия.</p>
         </div>
     </div>
 </section>
@@ -421,45 +421,46 @@ body::after{opacity:.045}
 <!-- ═══════════ WHAT IS ═══════════ -->
 <section id="about">
     <div class="wrap">
-        <div class="rv in"><span class="kicker">01 · что это</span>
+        <div class="rv in"><span class="kicker">01 · суть</span>
             <h2 data-scr="" data-orig="Что такое VLESS Reality" class="in">Что такое VLESS Reality</h2>
-            <p class="sub">Две технологии в одной: VLESS — современный транспортный протокол (эволюция VMess), Reality — механизм защищённого TLS-соединения. Вместе они дают максимальную защиту и стабильность.</p>
+            <p class="sub">Это связка двух слоёв: лёгкого транспорта VLESS и механизма Reality, который ставит вокруг него настоящую TLS-оболочку. Первый отвечает за доставку полезной нагрузки, второй — за то, как соединение выглядит снаружи.</p>
         </div>
         <div class="bento">
             <div class="bcard b7 rv in">
-                <span class="tag">ПРИНЦИП РАБОТЫ</span>
-                <h3>Защищённое TLS-соединение</h3>
-                <p>Когда вы подключаетесь к серверу 3set по VLESS Reality, клиент устанавливает защищённое TLS-соединение с <b style="color:var(--green)">валидным сертификатом</b>. Соединение использует современное шифрование TLS 1.3, стабильно и защищено от перехвата.</p>
+                <span class="tag">МЕХАНИКА</span>
+                <h3>Настоящий TLS, а не декорация</h3>
+                <p>Reality не изобретает сертификат. Он опирается на рукопожатие с реальным сайтом-прикрытием: цепочка доверия сходится, версия протокола и набор шифров выглядят обыденно. Внутрь этой сессии VLESS упаковывает уже ваш трафик, поэтому проверяющий видит не экзотический протокол, а привычный HTTPS.</p>
                 <div class="chiprow">
                     <span class="chip lm">TLS 1.3</span>
-                    <span class="chip lm">REALITY TLS</span>
-                    <span class="chip">VALID CERTIFICATE</span>
-                    <span class="chip">ENCRYPTED</span>
+                    <span class="chip lm">X25519</span>
+                    <span class="chip">REALITY</span>
+                    <span class="chip">TCP</span>
                 </div>
             </div>
             <div class="bcard b5 rv d1 in">
-                <span class="tag">ОТЛИЧИЕ ОТ ОБЫЧНОГО VLESS</span>
-                <h3>Не нужен домен и сертификат</h3>
-                <p>Классический VLESS + XTLS-Vision требует реального домена и TLS-сертификата (Let's Encrypt). Reality работает с современным TLS 1.3 — вам не нужно покупать домен, настраивать DNS и обновлять сертификаты. Всё работает «из коробки».</p>
+                <span class="tag">БЕЗ СВОЕГО ДОМЕНА</span>
+                <h3>Почему не нужен Let's Encrypt</h3>
+                <p>Классической схеме VLESS + XTLS-Vision нужен домен, DNS-запись и регулярное продление сертификата. Reality снимает эту обвязку: он предъявляет сертификат сайта-прикрытия, а не свой. Меньше инфраструктуры, меньше шансов забыть про дату продления.</p>
                 <div class="chiprow">
-                    <span class="chip">NO DOMAIN NEEDED</span>
-                    <span class="chip lm">ZERO CONFIG</span>
+                    <span class="chip">NO DOMAIN</span>
+                    <span class="chip lm">NO ACME</span>
+                    <span class="chip">NO RENEWAL</span>
                 </div>
             </div>
             <div class="bcard b4 rv in">
-                <span class="tag">ЭВОЛЮЦИЯ</span>
-                <h3>VLESS → VMess → V2Ray</h3>
-                <p>VLESS — наследник VMess, но без избыточного шифрования и с поддержкой новых транспортных протоколов. Reality — дополнение к VLESS, повышающее защиту соединения.</p>
+                <span class="tag">ЛИНИЯ РАЗВИТИЯ</span>
+                <h3>VMess → VLESS → Reality</h3>
+                <p>VLESS убрал лишний слой шифрования у VMess и оставил транспорту больше свободы. Reality появился позже как ответ на глубокую инспекцию: мало быть зашифрованным, нужно ещё и не выделяться.</p>
             </div>
             <div class="bcard b4 rv d1 in">
-                <span class="tag">АВТОР</span>
-                <h3>RPRX и проект XTLS</h3>
-                <p>Reality разработан RPRX (автором Xray-core) в 2023 году. Открытый исходный код, активное сообщество, регулярные обновления. Используется в Xray, v2rayN, v2rayNG, Hiddify, Nekobox.</p>
+                <span class="tag">АВТОРСТВО</span>
+                <h3>RPRX, Xray и сообщество</h3>
+                <p>Механизм придумал RPRX, автор Xray-core. Код открыт, а поддержка есть в Xray, v2rayN, v2rayNG, Hiddify и Nekobox. Это не закрытая коробка одного вендора.</p>
             </div>
             <div class="bcard b4 rv d2 in">
-                <span class="tag">ГДЕ РАБОТАЕТ</span>
+                <span class="tag">ГДЕ ВСТРЕЧАЕТСЯ</span>
                 <h3>Россия и Европа</h3>
-                <p>VLESS Reality обеспечивает стабильное соединение даже в нестабильных сетях за счёт современного шифрования TLS 1.3.</p>
+                <p>В 3set Reality доступен на серверах в России, Финляндии и Германии. Конкретный узел выбирается в клиенте, а профиль подписки переносит настройки без ручной правки.</p>
                 <div class="chiprow">
                     <span class="chip lm">РОССИЯ</span>
                     <span class="chip lm">ФИНЛЯНДИЯ</span>
@@ -471,41 +472,39 @@ body::after{opacity:.045}
 </section>
 
 
-
-
 <!-- ═══════════ HOW IT WORKS ═══════════ -->
 <section id="how" style="padding-top:0">
     <div class="wrap">
-        <div class="rv in"><span class="kicker">03 · как работает</span>
-        <h2 data-scr="" data-orig="Путь трафика через VLESS Reality" class="in">Путь трафика через VLESS Reality</h2>
-        <p class="sub">Четыре шага: от вашего запроса до целевого сайта. На каждом шаге соединение защищено TLS 1.3.</p>
+        <div class="rv in"><span class="kicker">02 · маршрут</span>
+        <h2 data-scr="" data-orig="Как проходит соединение" class="in">Как проходит соединение</h2>
+        <p class="sub">Ниже — не магический «обход блокировки», а понятная последовательность: клиент, TLS-оболочка, проверка, туннель.</p>
     </div>
 
 
     <div class="console rv in">
-        <div class="console-bar"><i></i><i></i><i></i><span class="ttl">vless-reality · packet flow · tls 1.3</span></div>
+        <div class="console-bar"><i></i><i></i><i></i><span class="ttl">vless-reality · путь сессии · tls 1.3</span></div>
         <div class="console-body" id="term">
-            <div class="tl cmd">$ xray -c config.json -v</div>
-            <div class="tl ok">→ VLESS + REALITY · X25519 · TLS 1.3</div>
-            <div class="tl ok">→ dest: cloudflare.com:443 · serverName: cloudflare.com</div>
-            <div class="tl ok">→ shortId: 8 characters · spiderX: /</div>
-            <div class="tl cmd">$ curl -x socks5h://127.0.0.1:10808 https://instagram.com</div>
-            <div class="tl dim">[1] client → TLS ClientHello → SNI: cloudflare.com</div>
-            <div class="tl mask">[observer] → ClientHello · SNI=cloudflare.com · ALPN=h2 · valid TLS 1.3</div>
-            <div class="tl ok">[2] server → ServerHello · Certificate (cloudflare.com) · Finished</div>
-            <div class="tl mask">[observer] → valid Let's Encrypt certificate · chain verified</div>
-            <div class="tl ok">[3] handshake complete · VLESS tunnel established</div>
-            <div class="tl dim">[4] client → VLESS payload → instagram.com request (encrypted inside TLS)</div>
-            <div class="tl live">[5] server → instagram.com · 157.240.22.174 · response → client</div>
-            <div class="tl ok">→ 200 OK · 142 KB · 248 ms · tunnel stable</div>
-            <div class="tl mask">[transport] → valid TLS 1.3 session · OK ✓</div>
-            <div class="tl warn">→ encrypted TLS 1.3 tunnel · stable</div>
+            <div class="tl cmd">$ xray run -c reality.json</div>
+            <div class="tl ok">→ inbound: vless · flow: xtls-rprx-vision</div>
+            <div class="tl ok">→ dest: apple.com:443 · sni: apple.com</div>
+            <div class="tl ok">→ key exchange: X25519 · shortId: из ключа</div>
+            <div class="tl cmd">$ curl --proxy socks5h://127.0.0.1:10808 https://example.com</div>
+            <div class="tl dim">[1] клиент → ClientHello → sni=apple.com</div>
+            <div class="tl mask">[наблюдатель] видит обычный HTTPS к apple.com · TLS 1.3</div>
+            <div class="tl ok">[2] сервер ← настоящий сертификат apple.com · цепочка сходится</div>
+            <div class="tl mask">[проверка] подпись клиента в ClientHello · свой пользователь?</div>
+            <div class="tl ok">[3] да → VLESS-туннель поднят · нет → запрос уходит на apple.com</div>
+            <div class="tl dim">[4] клиент → полезная нагрузка внутри TLS → example.com</div>
+            <div class="tl live">[5] сервер → ответ example.com → клиент</div>
+            <div class="tl ok">→ сессия установлена · данные в защищённом канале</div>
+            <div class="tl mask">[снаружи] TLS 1.3 · без явных признаков туннеля</div>
+            <div class="tl warn">→ маскировка не отменяет блокировок на уровне IP · проверяйте сеть</div>
             <div class="tl cmd">$ <span class="caret"></span></div>
         </div>
         <div class="console-foot">
-            <div class="cfoot"><span>ПРОТОКОЛ</span><b>VLESS + REALITY</b></div>
-            <div class="cfoot"><span>DEST</span><b class="cy">CLOUDFLARE.COM</b></div>
-            <div class="cfoot"><span>TLS</span><b>1.3 ✓</b></div>
+            <div class="cfoot"><span>СЛОЙ</span><b>TLS 1.3</b></div>
+            <div class="cfoot"><span>ПРИКРЫТИЕ</span><b class="cy">APPLE.COM</b></div>
+            <div class="cfoot"><span>ТРАНСПОРТ</span><b>TCP</b></div>
         </div>
     </div>
 </div>
@@ -515,70 +514,64 @@ body::after{opacity:.045}
 <!-- ═══════════ COMPARISON ═══════════ -->
 <section id="compare" style="padding-top:0">
     <div class="wrap">
-        <div class="rv in"><span class="kicker">04 · сравнение</span>
-        <h2 data-scr="" data-orig="VLESS Reality vs WireGuard vs Shadowsocks" class="in">VLESS Reality vs WireGuard vs Shadowsocks</h2>
-        <p class="sub">Три протокола — три сценария. VLESS Reality — максимальная защита, но не скорость. Выбирайте под свою задачу.</p>
+        <div class="rv in"><span class="kicker">03 · рядом</span>
+        <h2 data-scr="" data-orig="Reality, WireGuard и Shadowsocks" class="in">Reality, WireGuard и Shadowsocks: разные задачи</h2>
+        <p class="sub">Не «кто лучше вообще», а «что уместно в конкретной сети». Таблица без процентов: только характерные свойства.</p>
     </div>
     <div class="cmp-wrap rv in">
         <div class="cmp-row hd">
-            <span>Параметр</span>
+            <span>Критерий</span>
             <span class="col-vr">VLESS REALITY</span>
             <span>WIREGUARD</span>
             <span>SHADOWSOCKS 2022</span>
         </div>
         <div class="cmp-row">
-            <span class="param">Скорость</span>
-            <span class="val"><b>92%</b><span class="bar-mini"><i style="width:92%"></i></span></span>
-            <span class="val hl"><b>99%</b><span class="bar-mini"><i style="width:99%"></i></span></span>
-            <span class="val"><b>80%</b><span class="bar-mini"><i style="width:80%"></i></span></span>
-        </div>
-        <div class="cmp-row">
-            <span class="param">Защита соединения</span>
-            <span class="val hl"><b>98%</b><span class="bar-mini"><i style="width:98%"></i></span></span>
-            <span class="val dim"><b>62%</b><span class="bar-mini"><i style="width:62%"></i></span></span>
-            <span class="val"><b>88%</b><span class="bar-mini"><i style="width:88%"></i></span></span>
-        </div>
-        <div class="cmp-row">
-            <span class="param">Стабильность</span>
-            <span class="val hl"><b>96%</b><span class="bar-mini"><i style="width:96%"></i></span></span>
-            <span class="val dim"><b>70%</b><span class="bar-mini"><i style="width:70%"></i></span></span>
-            <span class="val"><b>85%</b><span class="bar-mini"><i style="width:85%"></i></span></span>
-        </div>
-        <div class="cmp-row">
-            <span class="param">Шифрование</span>
-            <span class="val">AES-256-GCM · TLS 1.3</span>
-            <span class="val">ChaCha20-Poly1305</span>
-            <span class="val">AES-256-GCM · ChaCha20</span>
-        </div>
-        <div class="cmp-row">
-            <span class="param">TLS-защита</span>
-            <span class="val hl">Полная · TLS 1.3</span>
-            <span class="val dim">Нет</span>
-            <span class="val">Частичная</span>
-        </div>
-        <div class="cmp-row">
-            <span class="param">Накладные расходы CPU</span>
-            <span class="val">~1.2%</span>
-            <span class="val hl">~0.3%</span>
-            <span class="val">~0.5%</span>
-        </div>
-        <div class="cmp-row">
             <span class="param">Транспорт</span>
-            <span class="val">TCP + UDP</span>
-            <span class="val">UDP-only</span>
-            <span class="val">TCP + UDP</span>
+            <span class="val">TCP (обычно)</span>
+            <span class="val">UDP</span>
+            <span class="val">TCP и UDP</span>
         </div>
         <div class="cmp-row">
-            <span class="param">Нужен ли домен</span>
-            <span class="val hl">Нет</span>
-            <span class="val">Нет</span>
-            <span class="val">Нет</span>
+            <span class="param">Внешний вид</span>
+            <span class="val hl">TLS-визит на чужой сайт</span>
+            <span class="val">UDP-поток своего формата</span>
+            <span class="val">Случайный поток без TLS</span>
         </div>
         <div class="cmp-row">
-            <span class="param">Лучше всего для</span>
-            <span class="val hl">Максимальная защита</span>
-            <span class="val hl">Игры · стриминг · торренты</span>
-            <span class="val hl">Нестабильные сети · высокая нагрузка</span>
+            <span class="param">Свой домен и сертификат</span>
+            <span class="val hl">Не нужны</span>
+            <span class="val">Не нужны</span>
+            <span class="val">Не нужны</span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Маскировка под HTTPS</span>
+            <span class="val hl">Полная, за счёт реального TLS</span>
+            <span class="val dim">Отсутствует</span>
+            <span class="val">Частичная, зависит от плагина</span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Обмен ключами</span>
+            <span class="val">X25519</span>
+            <span class="val">Curve25519</span>
+            <span class="val">Зависит от метода</span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Шифрование данных</span>
+            <span class="val">TLS 1.3 AEAD</span>
+            <span class="val">ChaCha20-Poly1305</span>
+            <span class="val">AEAD 2022</span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Накладные расходы</span>
+            <span class="val">Выше среднего</span>
+            <span class="val hl">Минимальные</span>
+            <span class="val">Средние</span>
+        </div>
+        <div class="cmp-row">
+            <span class="param">Когда уместен</span>
+            <span class="val hl">Фильтрация по признакам протокола</span>
+            <span class="val hl">Игры · стриминг · P2P</span>
+            <span class="val hl">Нестабильная сеть · высокая нагрузка</span>
         </div>
     </div>
 </div>
@@ -588,9 +581,9 @@ body::after{opacity:.045}
 <!-- ═══════════ SCENARIOS ═══════════ -->
 <section id="scenarios" style="padding-top:0">
     <div class="wrap">
-        <div class="rv in"><span class="kicker">05 · сценарии</span>
-        <h2 data-scr="" data-orig="Когда выбирать VLESS Reality" class="in">Когда выбирать VLESS Reality</h2>
-        <p class="sub">VLESS Reality — не самый быстрый, но самый защищённый. Честно разбираем, где он показывает себя лучше всего, а где лучше взять WireGuard.</p>
+        <div class="rv in"><span class="kicker">04 · практика</span>
+        <h2 data-scr="" data-orig="Когда Reality уместнее" class="in">Когда Reality уместнее</h2>
+        <p class="sub">Он не обязан быть быстрее всех. Его сильная сторона — быть незаметным там, где это важнее скорости.</p>
     </div>
     <div class="scenarios">
         <div class="scen rv in">
@@ -598,9 +591,9 @@ body::after{opacity:.045}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-4z"/></svg>
             </div>
             <div>
-                <h3>Максимальная защита</h3>
-                <p>VLESS Reality обеспечивает стабильное соединение даже там, где другие протоколы работают менее устойчиво.</p>
-                <span class="verdict good">✓ ИДЕАЛЬНЫЙ ВЫБОР</span>
+                <h3>Сеть всматривается в трафик</h3>
+                <p>Если провайдер или корпоративный фильтр придирается к необычным протоколам, TLS-оболочка даёт привычную картину. Это не гарантия обхода, но более спокойный профиль.</p>
+                <span class="verdict good">✓ РАЗУМНЫЙ ВЫБОР</span>
             </div>
         </div>
         <div class="scen rv d1 in">
@@ -608,9 +601,9 @@ body::after{opacity:.045}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>
             </div>
             <div>
-                <h3>Нестабильные сети</h3>
-                <p>VLESS Reality обеспечивает стабильное соединение в нестабильных сетях, в отличие от WireGuard.</p>
-                <span class="verdict good">✓ ИДЕАЛЬНЫЙ ВЫБОР</span>
+                <h3>Мобильный интернет и смена вышек</h3>
+                <p>При переходе между вышками и Wi-Fi сессия переживает не всё. Reality аккуратно работает поверх TCP, поэтому там, где UDP режут, у него больше шансов.</p>
+                <span class="verdict good">✓ РАЗУМНЫЙ ВЫБОР</span>
             </div>
         </div>
         <div class="scen rv in">
@@ -618,9 +611,9 @@ body::after{opacity:.045}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/></svg>
             </div>
             <div>
-                <h3>Публичные Wi-Fi (кафе, аэропорты)</h3>
-                <p>В публичных сетях часто включён мониторинг трафика. VLESS Reality использует современное шифрование TLS 1.3 и защищает ваше соединение.</p>
-                <span class="verdict good">✓ ИДЕАЛЬНЫЙ ВЫБОР</span>
+                <h3>Кафе, аэропорт, гостиница</h3>
+                <p>В открытых сетях хочется меньше выделяться. Снаружи вы просто открываете HTTPS-сайт; содержимое сессии защищено TLS 1.3.</p>
+                <span class="verdict good">✓ РАЗУМНЫЙ ВЫБОР</span>
             </div>
         </div>
         <div class="scen rv d1 in">
@@ -628,9 +621,9 @@ body::after{opacity:.045}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
             </div>
             <div>
-                <h3>Максимальная анонимность</h3>
-                <p>Для тех, кому важна максимальная приватность. VLESS Reality обеспечивает надёжную защиту соединения.</p>
-                <span class="verdict good">✓ ИДЕАЛЬНЫЙ ВЫБОР</span>
+                <h3>Нужна ровная HTTPS-картина</h3>
+                <p>Reality не обещает анонимность сверх VPN: сервер знает ваш адрес, но 3set не хранит журналы посещений. Зато почерк соединения не кричит о туннеле.</p>
+                <span class="verdict good">✓ РАЗУМНЫЙ ВЫБОР</span>
             </div>
         </div>
         <div class="scen rv in">
@@ -638,8 +631,8 @@ body::after{opacity:.045}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M9 21h6m-3-4v4"/></svg>
             </div>
             <div>
-                <h3>Онлайн-игры с минимальным пингом</h3>
-                <p>Для игр, где критичен каждый миллисекунд пинга, лучше WireGuard — у него минимальные накладные расходы. VLESS Reality добавляет ~5–10 мс на TLS-handshake.</p>
+                <h3>Соревновательные игры</h3>
+                <p>Для минимального пинга WireGuard всё ещё удобнее: у Reality есть TLS-обмен и чуть больше задержки. Если каждая миллисекунда на счету, держите WireGuard отдельным профилем.</p>
                 <span class="verdict mid">~ ЛУЧШЕ WIREGUARD</span>
             </div>
         </div>
@@ -648,8 +641,8 @@ body::after{opacity:.045}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </div>
             <div>
-                <h3>Домашний Wi-Fi</h3>
-                <p>В обычной домашней сети VLESS Reality может быть избыточен. WireGuard даст больше скорости при той же приватности.</p>
+                <h3>Домашняя сеть без фильтров</h3>
+                <p>Когда никто не мешает, простая скорость важнее маскировки. WireGuard даст более короткий путь к серверу; Reality останется запасным профилем.</p>
                 <span class="verdict mid">~ ЛУЧШЕ WIREGUARD</span>
             </div>
         </div>
@@ -661,49 +654,49 @@ body::after{opacity:.045}
 <!-- ═══════════ ALERTS ═══════════ -->
 <section id="alerts" style="padding-top:0">
     <div class="wrap">
-        <div class="rv in"><span class="kicker">важно · особенности</span>
-        <h2 data-scr="" data-orig="Четыре момента про VLESS Reality в 2026 году" class="in">Четыре момента про VLESS Reality в 2026 году</h2>
-        <p class="sub">Протоколу 3 года, он стал стандартом защищённого соединения — но есть нюансы, которые нужно учитывать.</p>
+        <div class="rv in"><span class="kicker">важно · без рекламных обещаний</span>
+        <h2 data-scr="" data-orig="Что стоит знать до покупки" class="in">Что стоит знать до покупки</h2>
+        <p class="sub">Четыре честных замечания, которые важнее красивых цифр.</p>
     </div>
     <div class="alerts">
         <div class="alert tip rv in">
             <span class="tag">✓ СИЛЬНАЯ СТОРОНА</span>
-            <h3>Повышенная устойчивость соединения</h3>
-            <p>VLESS Reality использует современное шифрование TLS 1.3 и валидный TLS-сертификат, что повышает стабильность соединения.</p>
+            <h3>Снаружи нет таблички «VPN»</h3>
+            <p>TLS 1.3 и настоящий сертификат сайта-прикрытия делают соединение похожим на обычный HTTPS. Это помогает там, где фильтруют по форме трафика, но не отменяет блокировку конкретного IP.</p>
             <ul>
-                <li>Валидный TLS-сертификат</li>
-                <li>Современное шифрование TLS 1.3</li>
-                <li>Высокая устойчивость соединения</li>
+                <li>Реальный TLS-сертификат</li>
+                <li>Нет самоподписанной обвязки</li>
+                <li>Меньше узнаваемых признаков</li>
             </ul>
         </div>
         <div class="alert warn rv d1 in">
-            <span class="tag">⚠ НЮАНС · СКОРОСТЬ</span>
-            <h3>На 5–10% медленнее WireGuard</h3>
-            <p>TLS-handshake добавляет накладные расходы. На гигабитном канале VLESS Reality выдаёт ~920 Мбит/с против 980+ Мбит/с у WireGuard. Для большинства задач разница незаметна, но для игр и 8K-стриминга — может быть критична.</p>
+            <span class="tag">⚠ КОМПРОМИСС · СКОРОСТЬ</span>
+            <h3>За маскировку платят задержкой</h3>
+            <p>TLS-рукопожатие добавляет круг обмена, а обработка на процессоре заметнее, чем у WireGuard. На гигабитном канале разница может достигать нескольких процентов; для игр и очень высоких битрейтов это иногда принципиально.</p>
             <ul>
-                <li>TLS 1.3 handshake: +1 RTT (~25 мс)</li>
-                <li>CPU overhead: ~1.2% vs 0.3% у WireGuard</li>
-                <li>Для игр — лучше WireGuard</li>
+                <li>Лишний RTT на старте</li>
+                <li>Выше нагрузка на CPU, чем у WireGuard</li>
+                <li>Для киберспорта держите запасной профиль</li>
             </ul>
         </div>
         <div class="alert info rv d2 in">
             <span class="tag">ℹ В 3SET</span>
-            <h3>Основной протокол для России</h3>
-            <p>VLESS Reality настроен по умолчанию на всех 41 серверах 3set. В качестве dest используются Cloudflare, Microsoft и Apple — крупные доверенные сервисы. Серверы автоматически ротируются для стабильности.</p>
+            <h3>Что уже настроено</h3>
+            <p>Reality идёт профилем по умолчанию на 41 сервере 3set. Для прикрытия используются Cloudflare, Microsoft и Apple; узлы ротируются, чтобы соединение не зависело от одного адреса. Ключ появляется после подтверждения оплаты.</p>
             <ul>
-                <li>Dest: cloudflare.com, microsoft.com, apple.com</li>
-                <li>Автоматическая ротация серверов</li>
-                <li>Ключ выдаётся за 1 минуту после оплаты</li>
+                <li>Прикрытие: cloudflare.com, microsoft.com, apple.com</li>
+                <li>Ротация узлов</li>
+                <li>Ключ после подтверждения checkout</li>
             </ul>
         </div>
         <div class="alert tip rv d3 in">
             <span class="tag">✓ ГИБКОСТЬ</span>
-            <h3>Переключение между протоколами в один тап</h3>
-            <p>В клиентах INCY, Happ и FlClashX можно добавить несколько профилей: VLESS Reality как основной, WireGuard для игр, Shadowsocks для нестабильных сетей. Переключение — в один тап, без переустановки ключа.</p>
+            <h3>Один клиент — несколько профилей</h3>
+            <p>В INCY, Happ и FlClashX удобно держать Reality основным, WireGuard для игр, Shadowsocks для капризной сети. Переключение не требует нового ключа.</p>
             <ul>
-                <li>Все три протокола на всех серверах</li>
-                <li>Авто-переключение при нестабильности</li>
-                <li>Один ключ — все протоколы</li>
+                <li>Reality — основной</li>
+                <li>WireGuard — скорость</li>
+                <li>Shadowsocks — запасной</li>
             </ul>
         </div>
     </div>
@@ -714,34 +707,34 @@ body::after{opacity:.045}
 <!-- ═══════════ SETUP ═══════════ -->
 <section id="setup" style="padding-top:0">
     <div class="wrap">
-        <div class="rv in"><span class="kicker">06 · настройка</span>
-        <h2 data-scr="" data-orig="Настройка VLESS Reality на ваших устройствах" class="in">Настройка VLESS Reality на ваших устройствах</h2>
-        <p class="sub">Ключ VLESS Reality работает во всех клиентах 3set — на любой платформе. Выберите устройство и следуйте инструкции.</p>
+        <div class="rv in"><span class="kicker">05 · устройства</span>
+        <h2 data-scr="" data-orig="Поставить Reality на своё устройство" class="in">Поставить Reality на своё устройство</h2>
+        <p class="sub">Выберите платформу: в каждом гайде есть шаги для клиента и проверка соединения.</p>
     </div>
     <div class="setup-grid">
         <a class="setup rv in" href="/ios/">
             <div class="setup-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 12.54c-.03-2.9 2.37-4.3 2.48-4.37-1.35-1.97-3.45-2.24-4.2-2.27-1.79-.18-3.49 1.05-4.4 1.05-.9 0-2.3-1.03-3.79-1-1.95.03-3.74 1.13-4.74 2.87-2.02 3.5-.52 8.69 1.45 11.54.96 1.4 2.11 2.96 3.62 2.9 1.45-.06 2-.94 3.76-.94s2.25.94 3.79.91c1.57-.03 2.56-1.42 3.52-2.83 1.1-1.62 1.56-3.19 1.58-3.27-.03-.02-3.04-1.17-3.07-4.59z"/></svg></div>
-            <div><b>iPhone и iPad</b><span>ИНСТРУКЦИЯ →</span></div>
+            <div><b>iPhone и iPad</b><span>ОТКРЫТЬ ГАЙД →</span></div>
         </a>
         <a class="setup rv d1 in" href="/android/">
             <div class="setup-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.2 8.6h9.6c.5 0 .9.4.9.9v9.3c0 .5-.4.9-.9.9H7.2c-.5 0-.9-.4-.9-.9V9.5c0-.5.4-.9.9-.9zm-3 1c.5 0 .9.4.9.9v5c0 .5-.4.9-.9.9s-.9-.4-.9-.9v-5c0-.5.4-.9.9-.9zm15.6 0c.5 0 .9.4.9.9v5c0 .5-.4.9-.9.9s-.9-.4-.9-.9v-5c0-.5.4-.9.9-.9z"/></svg></div>
-            <div><b>Android</b><span>ИНСТРУКЦИЯ →</span></div>
+            <div><b>Android</b><span>ОТКРЫТЬ ГАЙД →</span></div>
         </a>
         <a class="setup rv d2 in" href="/windows/">
             <div class="setup-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l8-1.1v7.1H3V5.5zm0 13l8 1.1v-7.1H3v6zM12 4.2L21 3v8.5h-9V4.2zm0 15.6L21 21v-8.5h-9v7.3z"/></svg></div>
-            <div><b>Windows</b><span>ИНСТРУКЦИЯ →</span></div>
+            <div><b>Windows</b><span>ОТКРЫТЬ ГАЙД →</span></div>
         </a>
         <a class="setup rv in" href="/mac/">
             <div class="setup-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 18h20"/></svg></div>
-            <div><b>macOS</b><span>ИНСТРУКЦИЯ →</span></div>
+            <div><b>macOS</b><span>ОТКРЫТЬ ГАЙД →</span></div>
         </a>
         <a class="setup rv d1 in" href="/smart-tv/">
             <div class="setup-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M9 21h6m-3-4v4"/></svg></div>
-            <div><b>Smart TV</b><span>ИНСТРУКЦИЯ →</span></div>
+            <div><b>Smart TV</b><span>ОТКРЫТЬ ГАЙД →</span></div>
         </a>
         <a class="setup rv d2 in" href="/router/">
             <div class="setup-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="12" width="18" height="7" rx="1.5"/><path d="M7 12V8m10 4V6"/></svg></div>
-            <div><b>Роутер · OpenWrt</b><span>ИНСТРУКЦИЯ →</span></div>
+            <div><b>Роутер · OpenWrt</b><span>ОТКРЫТЬ ГАЙД →</span></div>
         </a>
     </div>
 </div>
@@ -751,16 +744,16 @@ body::after{opacity:.045}
 <!-- ═══════════ FAQ ═══════════ -->
 <section id="faq">
     <div class="wrap">
-        <div class="rv in" style="text-align:center"><span class="kicker">faq · vless reality</span><h2 data-scr="" data-orig="Частные вопросы про VLESS Reality" class="in">Частные вопросы про VLESS Reality</h2></div>
+        <div class="rv in" style="text-align:center"><span class="kicker">faq · vless reality</span><h2 data-scr="" data-orig="Частые вопросы" class="in">Частые вопросы</h2></div>
         <div class="faq-wrap">
-            <div class="acc-item rv in"><button class="acc-q">Что такое Reality и чем он отличается от обычного VLESS?<span class="ic">+</span></button><div class="acc-a"><p>VLESS — это транспортный протокол (эволюция VMess). Reality — дополнение к VLESS, которое обеспечивает защищённое TLS-соединение с валидным сертификатом. Без Reality VLESS просто шифрует трафик. С Reality соединение защищено современным шифрованием TLS 1.3 и обеспечивает стабильную работу.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">Почему VLESS Reality считается надёжным протоколом?<span class="ic">+</span></button><div class="acc-a"><p>Потому что VLESS Reality использует валидный TLS-handshake с современным сертификатом и шифрование TLS 1.3. Это обеспечивает высокую устойчивость и стабильность соединения.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">Нужен ли мне домен и сертификат для VLESS Reality?<span class="ic">+</span></button><div class="acc-a"><p>Нет. Это главное отличие Reality от классического VLESS + XTLS-Vision. Reality использует современный TLS 1.3 и готовую конфигурацию сертификата. Вам не нужно покупать домен, настраивать DNS и обновлять сертификаты. В 3set всё настроено автоматически — вы получаете готовый ключ.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">VLESS Reality медленнее WireGuard?<span class="ic">+</span></button><div class="acc-a"><p>Да, на 5–10%. TLS-handshake добавляет накладные расходы: ~1.2% CPU против 0.3% у WireGuard, +25 мс на рукопожатие. На гигабитном канале VLESS Reality выдаёт ~920 Мбит/с против 980+ Мбит/с у WireGuard. Для большинства задач разница незаметна, но для игр и 8K-стриминга может быть критична.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">Что такое dest и shortId в настройках VLESS Reality?<span class="ic">+</span></button><div class="acc-a"><p>dest (destination) — адрес сайта, с которым устанавливается TLS-соединение (например, cloudflare.com). shortId — короткий идентификатор подключения, который помогает серверу корректно маршрутизировать запросы. Оба параметра уже настроены в ключе, который вы получаете от 3set — вам не нужно их менять.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">Может ли провайдер узнать, что я использую VPN?<span class="ic">+</span></button><div class="acc-a"><p>При использовании VLESS Reality соединение защищено современным шифрованием TLS 1.3. Провайдер видит только зашифрованный TLS-трафик. В 3set также не ведём логов — даже мы не знаем, какие сайты вы посещаете.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">VLESS Reality работает в России?<span class="ic">+</span></button><div class="acc-a"><p>Да. VLESS Reality обеспечивает стабильное и защищённое соединение на основе TLS 1.3. Это один из самых надёжных современных протоколов.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">Можно ли переключаться между протоколами на лету?<span class="ic">+</span></button><div class="acc-a"><p>Да. В клиентах INCY, Happ и FlClashX можно добавить несколько профилей: VLESS Reality как основной, WireGuard для игр, Shadowsocks для нестабильных сетей. Переключение — в один тап, без переустановки ключа. Если соединение станет нестабильным — сразу переходите на другой протокол.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Reality — это шифр или надстройка?<span class="ic">+</span></button><div class="acc-a"><p>Надстройка. VLESS отвечает за транспорт и адресацию, Reality — за TLS-оболочку и проверку клиента. Шифрование даёт TLS 1.3, а не сам VLESS.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Почему сертификат чужой, но соединение считается защищённым?<span class="ic">+</span></button><div class="acc-a"><p>Клиент видит настоящий сертификат сайта-прикрытия и проверяет его обычным образом. Секрет 3set добавляется в рукопожатие, поэтому подделать серверную сторону сложнее, чем при самоподписанной схеме. При этом это не делает вас невидимым для владельца Wi-Fi или провайдера.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Нужен ли домен и Let's Encrypt?<span class="ic">+</span></button><div class="acc-a"><p>Нет. В классической связке VLESS + XTLS-Vision домен и сертификат нужны, в Reality — нет. Вы получаете готовый профиль, а не задачу на администрирование.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Насколько Reality медленнее WireGuard?<span class="ic">+</span></button><div class="acc-a"><p>TLS-обмен и обработка стоят немного дороже. В повседневном браузере разница часто незаметна, в играх или на очень быстром канале может проявиться. Если важна каждая миллисекунда, держите WireGuard как второй профиль.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Зачем dest и shortId?<span class="ic">+</span></button><div class="acc-a"><p>dest задаёт сайт, чей TLS-ответ будет показан; shortId помогает серверу различить клиентов. Обычно оба уже в ключе, трогать их не нужно.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Что видит провайдер?<span class="ic">+</span></button><div class="acc-a"><p>Адрес сервера и зашифрованный поток, но не содержимое страниц. Метаданные соединения полностью не исчезают. 3set не ведёт журналы посещений, однако это не отменяет сетевых ограничений оператора.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Работает ли в России?<span class="ic">+</span></button><div class="acc-a"><p>Reality рассчитан в том числе на сети с фильтрацией и доступен на российских серверах 3set. Но ни один протокол не гарантирует доступность всех сайтов: результат зависит от оператора, узла и настроек. Если один адрес не отвечает, пробуйте другой.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Можно ли переключаться на лету?<span class="ic">+</span></button><div class="acc-a"><p>Да, если клиент хранит несколько профилей. Reality, WireGuard и Shadowsocks живут рядом, переключение занимает один тап, новый ключ не нужен. Это удобнее, чем ставить отдельное приложение под каждый случай.</p></div></div>
         </div>
     </div>
 </section>
@@ -770,13 +763,13 @@ body::after{opacity:.045}
 <section id="cta">
     <div class="wrap">
         <div class="cta-band rv in">
-            <h2>Попробуйте VLESS Reality на всех серверах 3set</h2>
-            <p>На всех 41 серверах 3set включён VLESS Reality «из коробки». Подключение за 1 минуту — картой РФ или криптой. 7 дней гарантии возврата.</p>
+            <h2>Подключить Reality и проверить в своей сети</h2>
+            <p>Профиль доступен на всех серверах 3set. Начните с пробного дня, проверьте своего оператора и устройство, и только потом выбирайте длинный тариф. Оплата картой РФ или криптой, семь дней на возврат.</p>
             <div class="cta-actions">
                 <a class="btn btn-lime" href="https://dash.3set.online" target="_blank" rel="noopener">Купить подписку →</a>
                 <a class="btn btn-ghost" href="/#protocols">Все технологии 3set</a>
             </div>
-            <div class="cta-guar"><span>✓ ПРОБНЫЙ ПЕРИОД 1 ДЕНЬ</span><span>✓ БЕЗ ЛОГОВ</span><span>✓ МИР / СБП / CRYPTO</span><span>✓ ПОДДЕРЖКА 24/7</span></div>
+            <div class="cta-guar"><span>✓ 1 ДЕНЬ НА ПРОБУ</span><span>✓ БЕЗ ЛОГОВ</span><span>✓ МИР / СБП / CRYPTO</span><span>✓ ПОДДЕРЖКА 24/7</span></div>
         </div>
     </div>
 </section>

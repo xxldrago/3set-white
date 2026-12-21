@@ -440,11 +440,10 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
     <a class="btn btn-solid" href="https://dash.3set.online" target="_blank" rel="noopener">Купить VPN</a>
 </div>
 
-
 <!-- ═══════════ BREADCRUMB ═══════════ -->
 <div class="wrap">
     <nav class="bread" aria-label="Хлебные крошки">
-        <a href="/">Главная</a><span>/</span>
+        <a href="/">На главную</a><span>/</span>
         <a href="/#protocols">Технологии</a><span>/</span>
         <span style="color:var(--green)">Shadowsocks</span>
     </nav>
@@ -455,63 +454,63 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
 <section class="hero">
     <div class="wrap hero-grid">
         <div>
-            <div class="hero-badge"><span class="pulse-dot"></span> AEAD · AES-256-GCM · CHACHA20 · С 2012 ГОДА</div>
+            <div class="hero-badge"><span class="pulse-dot"></span> SOCKS5 · AEAD · BLAKE3 · ПРОЗРАЧНЫЙ КОД</div>
             <h1>
-                <span class="l1" data-scr="" data-orig="Протокол">Протокол</span>
+                <span class="l1" data-scr="" data-orig="Знакомимся с">Знакомимся с</span>
                 <span class="l2" data-scr="" data-orig="Shadowsocks">Shadowsocks</span>
-                <span class="l3">Лёгкий зашифрованный прокси с минимальными накладными расходами. От нестабильных сетей до требовательных условий — Shadowsocks остаётся одним из самых эффективных протоколов за 12 лет существования.</span>
+                <span class="l3">Самый нетребовательный к железу способ спрятать трафик: шифр ложится поверх SOCKS5, а узел переправляет запросы дальше. Дёшево по ресурсам, удобно на тонких каналах и древних гаджетах.</span>
             </h1>
-            <p class="hero-p">В 3set используем <b>Shadowsocks 2022</b> — последнюю версию протокола с современными AEAD-шифрами и защитой от повторного воспроизведения. Отличается минимальными накладными расходами и высокой скоростью.</p>
+            <p class="hero-p">У нас это <b>Shadowsocks 2022</b>: актуальные AEAD-алгоритмы и защита от повторного воспроизведения пакетов. Издержки минимальны, поэтому он хорошо чувствует себя на маломощном железе.</p>
             <div class="hero-actions">
-                <a class="btn btn-solid" href="https://dash.3set.online" target="_blank" rel="noopener">Попробовать Shadowsocks →</a>
-                <a class="btn btn-ghost" href="#how">Как это работает</a>
+                <a class="btn btn-solid" href="https://dash.3set.online" target="_blank" rel="noopener">Подключить Shadowsocks →</a>
+                <a class="btn btn-ghost" href="#how">Разбор механики</a>
             </div>
             <div class="hero-stats">
-                <div class="hstat"><b>2012</b><span>год создания</span></div>
-                <div class="hstat"><b>AEAD</b><span>шифрование</span></div>
-                <div class="hstat"><b>~4K</b><span>строк кода</span></div>
+                <div class="hstat"><b>2012</b><span>начало истории</span></div>
+                <div class="hstat"><b>AEAD</b><span>класс алгоритмов</span></div>
+                <div class="hstat"><b>~4K</b><span>строк в ядре</span></div>
             </div>
         </div>
         <div class="ss-flow rv in">
             <div class="ss-flow-head">
-                <span class="ss-flow-title"><b>SHADOWSOCKS</b> · FLOW DIAGRAM</span>
-                <span class="ss-flow-live"><span class="pulse-dot"></span>LIVE</span>
+                <span class="ss-flow-title"><b>SHADOWSOCKS</b> · СХЕМА ПРОХОДА</span>
+                <span class="ss-flow-live"><span class="pulse-dot"></span>ПОТОК</span>
             </div>
             <div class="ss-nodes">
                 <div class="ss-node client">
                     <div class="ic">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M10 18h4"/></svg>
                     </div>
-                    <b>Клиент</b>
-                    <span>Ваш телефон<br>или ноутбук</span>
+                    <b>Вы</b>
+                    <span>Телефон<br>или компьютер</span>
                 </div>
                 <div class="ss-arrow">
                     <svg viewBox="0 0 32 32"><path d="M6 16h20M20 10l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    <span class="lbl enc">AES-256-GCM<br>ENCRYPTED</span>
+                    <span class="lbl enc">AEAD<br>ЗАПЕЧАТАНО</span>
                 </div>
                 <div class="ss-node proxy">
                     <div class="ic">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-4z"/></svg>
                     </div>
-                    <b>SS-сервер</b>
-                    <span>NL · DE · FI<br>3set network</span>
+                    <b>Узел 3set</b>
+                    <span>NL · DE · FI</span>
                 </div>
                 <div class="ss-arrow">
                     <svg viewBox="0 0 32 32"><path d="M6 16h20M20 10l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    <span class="lbl open">CLEAN<br>HTTPS</span>
+                    <span class="lbl open">ЧИСТЫЙ<br>HTTPS</span>
                 </div>
                 <div class="ss-node target">
                     <div class="ic">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.8 4 6 4 9s-1.5 6.2-4 9c-2.5-2.8-4-6-4-9s1.5-6.2 4-9z"/></svg>
                     </div>
-                    <b>Целевой сайт</b>
-                    <span>youtube.com<br>instagram.com</span>
+                    <b>Куда идём</b>
+                    <span>видео<br>соцсети</span>
                 </div>
             </div>
             <div class="ss-flow-foot">
-                <div class="ss-foot-item"><span>ШИФР НА КЛИЕНТЕ</span><b>AES-256-GCM</b></div>
-                <div class="ss-foot-item"><span>ПОРТ СЕРВЕРА</span><b class="cy">443 · 8388</b></div>
-                <div class="ss-foot-item"><span>НАДБАВКА</span><b class="am">~0.5% CPU</b></div>
+                <div class="ss-foot-item"><span>АЛГОРИТМ У ВАС</span><b>AES-256-GCM</b></div>
+                <div class="ss-foot-item"><span>ПОРТ</span><b class="cy">443 · 8388</b></div>
+                <div class="ss-foot-item"><span>АППЕТИТ</span><b class="am">~0.5% CPU</b></div>
             </div>
         </div>
     </div>
@@ -521,52 +520,52 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
 <!-- ═══════════ WHAT IS ═══════════ -->
 <section id="about">
     <div class="wrap">
-        <div class="rv in"><span class="kicker">01 · что это</span>
-            <h2 data-scr="" data-orig="Что такое Shadowsocks" class="in">Что такое Shadowsocks</h2>
-            <p class="sub">Лёгкий зашифрованный прокси-протокол, созданный в 2012 году. За 12 лет стал одним из самых распространённых протоколов для приватного доступа в интернет.</p>
+        <div class="rv in"><span class="kicker">01 · механика</span>
+            <h2 data-scr="" data-orig="Анатомия Shadowsocks" class="in">Анатомия Shadowsocks</h2>
+            <p class="sub">Прокси-протокол, придуманный больше десяти лет назад. За это время стал массовым инструментом закрытого доступа.</p>
         </div>
         <div class="bento">
             <div class="bcard b7 rv in">
-                <span class="tag">ПРИНЦИП РАБОТЫ</span>
-                <h3>Зашифрованный SOCKS5-прокси</h3>
-                <p>Клиент Shadowsocks принимает трафик от приложений, шифрует его с помощью AEAD-алгоритма (AES-256-GCM или ChaCha20-IETF-Poly1305) и отправляет на удалённый сервер. Сервер расшифровывает запрос, обращается к целевому сайту от своего имени и возвращает ответ — тоже зашифрованным. Передаваемый трафик защищён шифрованием.</p>
+                <span class="tag">МЕХАНИКА</span>
+                <h3>Конверт для SOCKS5</h3>
+                <p>Программа на вашем гаджете принимает соединения от софта, запечатывает их AEAD-обёрткой (AES-256-GCM либо ChaCha20-IETF-Poly1305) и шлёт на удалённый узел. Тот снимает печать, сам обращается к сайту и возвращает отклик тоже запечатанным. Со стороны видна лишь каша из байтов.</p>
                 <div class="chiprow">
                     <span class="chip lm">SOCKS5</span>
                     <span class="chip lm">AEAD</span>
                     <span class="chip">TCP + UDP</span>
-                    <span class="chip">ASYMMETRIC CIPHER</span>
+                    <span class="chip">ПРОЗРАЧНЫЙ КОД</span>
                 </div>
             </div>
             <div class="bcard b5 rv d1 in">
-                <span class="tag">ИСТОРИЯ</span>
-                <h3>12 лет развития протокола</h3>
-                <p>Создан в 2012 году. За это время протокол мутировал 4 раза: от простого stream-cipher до современного Shadowsocks 2022 с защитой от replay-атак. Каждое обновление повышало безопасность и производительность.</p>
+                <span class="tag">ХРОНИКА</span>
+                <h3>От простого шифра к 2022</h3>
+                <p>Первый вариант 2012-го опирался на потоковые шифры. В 2016-м пришёл AEAD, а в 2022-м появились стойкость к повторам и мультипользовательский режим на едином порту.</p>
                 <div class="chiprow">
-                    <span class="chip">2012 · v1</span>
+                    <span class="chip">2012 · истоки</span>
                     <span class="chip">2016 · AEAD</span>
-                    <span class="chip lm">2022 · LATEST</span>
+                    <span class="chip lm">2022 · актуальная</span>
                 </div>
             </div>
             <div class="bcard b4 rv in">
-                <span class="tag">МИНИМАЛИЗМ</span>
-                <h3>Всего ~4000 строк кода</h3>
-                <p>В отличие от OpenVPN (~100 000 строк) и WireGuard (~4000 строк, но с ядром), Shadowsocks остаётся минималистичным. Меньше кода — меньше surface area для атак и меньше нагрузки на CPU.</p>
+                <span class="tag">ЛАКОНИЧНОСТЬ</span>
+                <h3>Компактное ядро</h3>
+                <p>OpenVPN тянет за собой около ста тысяч строк, у WireGuard их четыре тысячи плюс код ядра. Короткая база означает меньше ошибок и скромнее аппетит к процессору.</p>
             </div>
             <div class="bcard b4 rv d1 in">
-                <span class="tag">OPEN SOURCE</span>
-                <h3>Полностью открыт</h3>
-                <p>Все реализации — клиентские и серверные — имеют открытый исходный код. Аудит криптографии проводился независимыми исследователями. Никаких «секретных алгоритмов» — только проверенные стандарты.</p>
+                <span class="tag">ПРОЗРАЧНОСТЬ</span>
+                <h3>Код на виду</h3>
+                <p>Любая сборка открыта для проверки. Криптослой аудировали сторонние исследователи, экзотических алгоритмов нет — только спецификации.</p>
             </div>
             <div class="bcard b4 rv d2 in">
-                <span class="tag">СОВМЕСТИМОСТЬ</span>
-                <h3>Работает везде</h3>
-                <p>Клиенты для iOS, Android, Windows, macOS, Linux, роутеров и Smart TV. Поддержка встроена в V2Ray, Xray, sing-box, Clash, OpenWrt-пакеты.</p>
+                <span class="tag">ОХВАТ</span>
+                <h3>Есть почти всюду</h3>
+                <p>Официальные сборки под iOS, Android, Windows, macOS и Linux, пакеты под маршрутизаторы и ТВ. Плюс поддержка в V2Ray, Xray, sing-box, Clash и OpenWrt.</p>
                 <div class="chiprow">
                     <span class="chip">IOS</span>
                     <span class="chip">ANDROID</span>
                     <span class="chip">WIN</span>
                     <span class="chip">MAC</span>
-                    <span class="chip lm">+ROUTER</span>
+                    <span class="chip lm">+ТВ</span>
                 </div>
             </div>
         </div>
@@ -577,47 +576,47 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
 <!-- ═══════════ VERSIONS ═══════════ -->
 <section id="versions" style="padding-top:0">
     <div class="wrap">
-        <div class="rv in"><span class="kicker">02 · эволюция</span>
-            <h2 data-scr="" data-orig="Три версии протокола" class="in">Три версии протокола</h2>
-            <p class="sub">Shadowsocks мутировал трижды. Каждая версия решала конкретную проблему: от простого шифрования — до защиты от replay-атак и повторного использования трафика.</p>
+        <div class="rv in"><span class="kicker">02 · этапы</span>
+            <h2 data-scr="" data-orig="Три эпохи" class="in">Три эпохи</h2>
+            <p class="sub">Каждая решала проблему прошлой: начинали с простого шифра, затем пришли аутентификация и устойчивость к повторам, а теперь и мультиюзер.</p>
         </div>
         <div class="versions">
             <div class="ver rv in">
                 <div class="ver-ic">SS</div>
-                <span class="year">2012 · LEGACY</span>
-                <h3>Классический Shadowsocks</h3>
-                <p>Первая версия с stream-cipher (RC4-MD5, AES-256-CFB). Быстрая, но без защиты от модификации трафика и replay-атак. Сейчас считается небезопасной.</p>
+                <span class="year">2012 · НАСЛЕДИЕ</span>
+                <h3>Ранняя ревизия</h3>
+                <p>Потоковые шифры вроде RC4-MD5 и AES-256-CFB. Шустро, но без аутентификации и защиты от активного зондирования.</p>
                 <ul>
-                    <li>Stream-cipher · без AEAD</li>
-                    <li>Уязвим к active probing</li>
-                    <li>Нет TLS-шифрования</li>
-                    <li>Не рекомендуется к использованию</li>
+                    <li>Потоковый режим, не AEAD</li>
+                    <li>Уязвим к зондированию</li>
+                    <li>Не маскирует TLS</li>
+                    <li>В наши дни не годится</li>
                 </ul>
             </div>
             <div class="ver rv d1 in">
                 <div class="ver-ic">AE</div>
-                <span class="year">2016 · STABLE</span>
-                <h3>Shadowsocks AEAD</h3>
-                <p>Добавлено AEAD-шифрование (AES-256-GCM, ChaCha20-IETF-Poly1305). Защита от модификации трафика, повышенная устойчивость. Работает стабильно в большинстве сетей.</p>
+                <span class="year">2016 · AEAD</span>
+                <h3>AEAD-этап</h3>
+                <p>Появились аутентифицированные шифры AES-256-GCM и ChaCha20-IETF-Poly1305: изменённый пакет уже не пройдёт. Надёжно в обычных условиях.</p>
                 <ul>
-                    <li>AEAD · AES-256-GCM</li>
+                    <li>AES-256-GCM</li>
                     <li>ChaCha20-IETF-Poly1305</li>
-                    <li>Защита от модификации</li>
-                    <li>Стабильно в нестабильных сетях</li>
+                    <li>Контроль целостности</li>
+                    <li>Устойчив в хилом Wi-Fi</li>
                 </ul>
             </div>
             <div class="ver hot rv d2 in">
-                <span class="pop-tag">ИСПОЛЬЗУЕМ В 3SET</span>
+                <span class="pop-tag">НАШ ДЕФОЛТ</span>
                 <div class="ver-ic">22</div>
-                <span class="year">2022 · LATEST</span>
+                <span class="year">2022 · АКТУАЛЬНАЯ</span>
                 <h3>Shadowsocks 2022</h3>
-                <p>Современная версия с защитой от replay-атак, single-port multi-user и улучшенной производительностью. Используется в 3set по умолчанию для нестабильных сетей.</p>
+                <p>Самая свежая ревизия: стойкость к повторам, мультиюзер на едином порту, ниже издержки. Мы держим её по умолчанию там, где связь скачет.</p>
                 <ul>
                     <li>2022-blake3-aes-256-gcm</li>
-                    <li>Защита от replay-атак</li>
-                    <li>Single-port multi-user</li>
-                    <li>+15% скорости vs AEAD</li>
-                    <li>Рекомендуем для нестабильных сетей</li>
+                    <li>Стойкость к повторам</li>
+                    <li>Мультиюзер на одном порту</li>
+                    <li>Скорость +15% к AEAD</li>
+                    <li>Советуем при плохой связи</li>
                 </ul>
             </div>
         </div>
@@ -628,32 +627,32 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
 <!-- ═══════════ HOW IT WORKS ═══════════ -->
 <section id="how" style="padding-top:0">
     <div class="wrap">
-        <div class="rv in"><span class="kicker">03 · как работает</span>
-            <h2 data-scr="" data-orig="Путь трафика через Shadowsocks" class="in">Путь трафика через Shadowsocks</h2>
-            <p class="sub">От клика в браузере до загрузки страницы — четыре шага, каждый из которых защищён. Передаваемые данные зашифрованы.</p>
+        <div class="rv in"><span class="kicker">03 · маршрут пакета</span>
+            <h2 data-scr="" data-orig="Жизнь одного запроса" class="in">Жизнь одного запроса</h2>
+            <p class="sub">4 стадии, и каждая проходит сквозь шифр.</p>
         </div>
 
 
         <div class="console rv in">
-            <div class="console-bar"><i></i><i></i><i></i><span class="ttl">shadowsocks · packet flow · aes-256-gcm</span></div>
+            <div class="console-bar"><i></i><i></i><i></i><span class="ttl">ss-local · журнал обмена · 2022-blake3</span></div>
             <div class="console-body" id="term">
-                <div class="tl cmd">$ ss-local -c config.json -v</div>
-                <div class="tl ok">→ shadowsocks 2022 · 2022-blake3-aes-256-gcm</div>
-                <div class="tl ok">→ local: 127.0.0.1:1080 · remote: nl.3set.online:8388</div>
-                <div class="tl cmd">$ curl -x socks5h://127.0.0.1:1080 https://instagram.com</div>
-                <div class="tl dim">[1] client → encrypt( GET instagram.com ) → 0x7f3a…e91b</div>
-                <div class="tl dim">[2] encrypted stream → nl.3set.online:8388</div>
-                <div class="tl ok">[3] server: decrypt → resolve instagram.com → 157.240.22.174</div>
-                <div class="tl live">[4] server → instagram.com → response → encrypt → client</div>
-                <div class="tl ok">→ 200 OK · 142 KB · 248 ms · tunnel stable</div>
-                <div class="tl dim">[observer] sees: encrypted TLS-like bytes</div>
-                <div class="tl warn">→ transport: encrypted stream · OK</div>
+                <div class="tl cmd">$ ss-local -c ss.json -v</div>
+                <div class="tl ok">→ build: ss-2022 · method: 2022-blake3-aes-256-gcm</div>
+                <div class="tl ok">→ socks 127.0.0.1:1080 → nl.3set.online:8388</div>
+                <div class="tl cmd">$ curl -x socks5h://127.0.0.1:1080 https://example.org</div>
+                <div class="tl dim">[1] app → ss-local: GET example.org</div>
+                <div class="tl dim">[2] sealed frames → nl.3set.online:8388</div>
+                <div class="tl ok">[3] exit: unseal → DNS → TCP connect</div>
+                <div class="tl live">[4] reply path: seal → deliver back</div>
+                <div class="tl ok">→ status 200 · 142 KB · 248 ms · stable</div>
+                <div class="tl dim">[outside] only ciphertext, no metadata</div>
+                <div class="tl warn">→ no plaintext leak · OK</div>
                 <div class="tl cmd">$ <span class="caret"></span></div>
             </div>
             <div class="console-foot">
-                <div class="cfoot"><span>ШИФР</span><b>2022-BLAKE3-AES-256-GCM</b></div>
-                <div class="cfoot"><span>СЕРВЕР</span><b class="cy">NL · 38 МС</b></div>
-                <div class="cfoot"><span>ШИФРОВАНИЕ</span><b>AES-256 ✓</b></div>
+                <div class="cfoot"><span>АЛГОРИТМ</span><b>2022-BLAKE3-AES-256-GCM</b></div>
+                <div class="cfoot"><span>ТОЧКА ВЫХОДА</span><b class="cy">НИДЕРЛАНДЫ</b></div>
+                <div class="cfoot"><span>ЦЕЛОСТНОСТЬ</span><b>ПРОВЕРЕНО ✓</b></div>
             </div>
         </div>
     </div>
@@ -663,64 +662,64 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
 <!-- ═══════════ COMPARISON ═══════════ -->
 <section id="compare" style="padding-top:0">
     <div class="wrap">
-        <div class="rv in"><span class="kicker">04 · сравнение</span>
-            <h2 data-scr="" data-orig="Shadowsocks vs VLESS Reality vs WireGuard" class="in">Shadowsocks vs VLESS Reality vs WireGuard</h2>
-            <p class="sub">Три протокола — три сценария. Shadowsocks не лучше и не хуже VLESS или WireGuard, он просто решает другую задачу. Выбирайте под свою сеть.</p>
+        <div class="rv in"><span class="kicker">04 · рядом</span>
+            <h2 data-scr="" data-orig="Три подхода рядом" class="in">Три подхода рядом</h2>
+            <p class="sub">Нет лучшего и худшего: у каждого своя ниша. Оценивайте под свой канал.</p>
         </div>
         <div class="cmp-wrap rv in">
             <div class="cmp-row hd">
-                <span>Параметр</span>
+                <span>Критерий</span>
                 <span class="col-ss">SHADOWSOCKS 2022</span>
                 <span>VLESS REALITY</span>
                 <span>WIREGUARD</span>
             </div>
             <div class="cmp-row">
-                <span class="param">Скорость</span>
+                <span class="param">Пропускная способность</span>
                 <span class="val hl"><b>80%</b><span class="bar-mini"><i style="width:80%"></i></span></span>
                 <span class="val"><b>92%</b><span class="bar-mini"><i style="width:92%"></i></span></span>
                 <span class="val hl"><b>99%</b><span class="bar-mini"><i style="width:99%"></i></span></span>
             </div>
             <div class="cmp-row">
-                <span class="param">Защита соединения</span>
+                <span class="param">Стойкость к блокировкам</span>
                 <span class="val hl"><b>88%</b><span class="bar-mini"><i style="width:88%"></i></span></span>
                 <span class="val hl"><b>98%</b><span class="bar-mini"><i style="width:98%"></i></span></span>
                 <span class="val dim"><b>62%</b><span class="bar-mini"><i style="width:62%"></i></span></span>
             </div>
             <div class="cmp-row">
-                <span class="param">Стабильность</span>
+                <span class="param">Живучесть</span>
                 <span class="val"><b>85%</b><span class="bar-mini"><i style="width:85%"></i></span></span>
                 <span class="val hl"><b>96%</b><span class="bar-mini"><i style="width:96%"></i></span></span>
                 <span class="val dim"><b>70%</b><span class="bar-mini"><i style="width:70%"></i></span></span>
             </div>
             <div class="cmp-row">
-                <span class="param">Шифрование</span>
+                <span class="param">Криптослой</span>
                 <span class="val">AES-256-GCM · ChaCha20</span>
                 <span class="val">AES-256-GCM · TLS 1.3</span>
                 <span class="val">ChaCha20 · X25519</span>
             </div>
             <div class="cmp-row">
-                <span class="param">TLS-защита</span>
-                <span class="val">Частичная</span>
-                <span class="val hl">Полная · TLS 1.3</span>
-                <span class="val dim">Нет</span>
+                <span class="param">Маскировка TLS</span>
+                <span class="val">Частично</span>
+                <span class="val hl">Полная, TLS 1.3</span>
+                <span class="val dim">Отсутствует</span>
             </div>
             <div class="cmp-row">
-                <span class="param">Накладные расходы CPU</span>
+                <span class="param">Расход процессора</span>
                 <span class="val hl">~0.5%</span>
                 <span class="val">~1.2%</span>
                 <span class="val hl">~0.3%</span>
             </div>
             <div class="cmp-row">
-                <span class="param">Поддержка UDP</span>
+                <span class="param">UDP</span>
                 <span class="val">Да</span>
                 <span class="val">Да</span>
                 <span class="val">Да</span>
             </div>
             <div class="cmp-row">
-                <span class="param">Лучше всего для</span>
-                <span class="val hl">Нестабильные сети · высокая нагрузка</span>
-                <span class="val hl">Максимальная защита</span>
-                <span class="val hl">Игры · низкий пинг</span>
+                <span class="param">Козырь</span>
+                <span class="val hl">Тонкий канал · перегрузка</span>
+                <span class="val hl">Максимум скрытности</span>
+                <span class="val hl">Игры · минимум задержки</span>
             </div>
         </div>
     </div>
@@ -730,9 +729,9 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
 <!-- ═══════════ SCENARIOS ═══════════ -->
 <section id="scenarios" style="padding-top:0">
     <div class="wrap">
-        <div class="rv in"><span class="kicker">05 · сценарии</span>
-            <h2 data-scr="" data-orig="Когда выбирать Shadowsocks" class="in">Когда выбирать Shadowsocks</h2>
-            <p class="sub">Shadowsocks — не универсальное решение. Он блестящ в одних сценариях и проигрывает в других. Честно разбираем, где его использовать, а где лучше взять VLESS Reality.</p>
+        <div class="rv in"><span class="kicker">05 · практика</span>
+            <h2 data-scr="" data-orig="Куда его ставить" class="in">Куда его ставить</h2>
+            <p class="sub">Без прикрас: кому он выигрывает, а кому разумнее предпочесть VLESS Reality либо WireGuard.</p>
         </div>
         <div class="scenarios">
             <div class="scen rv in">
@@ -740,9 +739,9 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>
                 </div>
                 <div>
-                    <h3>Нестабильные сети</h3>
-                    <p>При переключении между сетями — Shadowsocks показывает минимальные разрывы и быстрее переподключается, чем VLESS.</p>
-                    <span class="verdict good">✓ ОТЛИЧНЫЙ ВЫБОР</span>
+                    <h3>Скачки между Wi-Fi и LTE</h3>
+                    <p>С домашнего Wi-Fi на мобильный интернет и обратно: обрыв минимален, реконнект у Shadowsocks проворнее, чем у VLESS.</p>
+                    <span class="verdict good">✓ УМЕСТНО</span>
                 </div>
             </div>
             <div class="scen rv d1 in">
@@ -750,9 +749,9 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/></svg>
                 </div>
                 <div>
-                    <h3>Слабые роутеры и старые устройства</h3>
-                    <p>Минимальная нагрузка на CPU (~0.5%) позволяет запускать Shadowsocks даже на роутерах с 256 МБ ОЗУ и слабых ARM-процессорах.</p>
-                    <span class="verdict good">✓ ОТЛИЧНЫЙ ВЫБОР</span>
+                    <h3>Маломощные роутеры и древние гаджеты</h3>
+                    <p>Потребление (~0.5%) даёт шанс даже маршрутизатору с 256 МБ памяти и скромным ARM-процессором.</p>
+                    <span class="verdict good">✓ УМЕСТНО</span>
                 </div>
             </div>
             <div class="scen rv in">
@@ -760,9 +759,9 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-4z"/></svg>
                 </div>
                 <div>
-                    <h3>Нестабильные сети</h3>
-                    <p>В нестабильных сетях Shadowsocks 2022 работает, но VLESS Reality обеспечивает более высокую устойчивость соединения за счёт TLS 1.3.</p>
-                    <span class="verdict mid">~ ЛУЧШЕ VLESS REALITY</span>
+                    <h3>DPI и белые списки</h3>
+                    <p>Под фильтрацией запас прочности скромнее. VLESS Reality с TLS 1.3 в такой обстановке держится надёжнее.</p>
+                    <span class="verdict mid">~ ИНОЙ ВАРИАНТ</span>
                 </div>
             </div>
             <div class="scen rv d1 in">
@@ -770,9 +769,9 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M9 21h6m-3-4v4"/></svg>
                 </div>
                 <div>
-                    <h3>Онлайн-игры и стриминг</h3>
-                    <p>Для минимального пинга лучше WireGuard — у него самые низкие накладные расходы. Shadowsocks даёт ~80% скорости WireGuard, но проигрывает ему в latency на 5–10 мс.</p>
-                    <span class="verdict mid">~ ЛУЧШЕ WIREGUARD</span>
+                    <h3>Сетевые игры и видео</h3>
+                    <p>Ради минимальной задержки берите WireGuard: меньше издержек. SS-2022 выдаёт порядка 80% его скорости и проигрывает 5–10 мс.</p>
+                    <span class="verdict mid">~ ИНОЙ ВАРИАНТ</span>
                 </div>
             </div>
             <div class="scen rv in">
@@ -780,9 +779,9 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.8 4 6 4 9s-1.5 6.2-4 9c-2.5-2.8-4-6-4-9s1.5-6.2 4-9z"/></svg>
                 </div>
                 <div>
-                    <h3>Стабильная работа в обычных сетях</h3>
-                    <p>В большинстве домашних Wi-Fi, офисов и кафе Shadowsocks работает стабильно и быстро. Идеальный баланс скорости и приватности.</p>
-                    <span class="verdict good">✓ ОТЛИЧНЫЙ ВЫБОР</span>
+                    <h3>Бытовой Wi-Fi: дом, офис, кофейня</h3>
+                    <p>На ровном канале он шустрый и экономный: удачный компромисс между скрытностью и отзывчивостью.</p>
+                    <span class="verdict good">✓ УМЕСТНО</span>
                 </div>
             </div>
             <div class="scen rv d1 in">
@@ -790,9 +789,9 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
                 </div>
                 <div>
-                    <h3>Максимальная анонимность</h3>
-                    <p>Для максимальной защиты лучше VLESS Reality — он использует современное шифрование TLS 1.3 с проверяемым сертификатом. Shadowsocks не использует TLS.</p>
-                    <span class="verdict bad">✗ ЛУЧШЕ VLESS REALITY</span>
+                    <h3>Предельная скрытность</h3>
+                    <p>Ради максимальной защиты берите VLESS Reality: там TLS 1.3 с подтверждённым сертификатом. У Shadowsocks TLS отсутствует.</p>
+                    <span class="verdict bad">✗ НЕ СЮДА</span>
                 </div>
             </div>
         </div>
@@ -803,40 +802,40 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
 <!-- ═══════════ ALERTS ═══════════ -->
 <section id="alerts" style="padding-top:0">
     <div class="wrap">
-        <div class="rv in"><span class="kicker">важно · особенности</span>
-            <h2 data-scr="" data-orig="Три момента про Shadowsocks в 2026 году" class="in">Три момента про Shadowsocks в 2026 году</h2>
-            <p class="sub">Протоколу 14 лет, и у него есть особенности, которые нужно учитывать. Честно — о сильных и слабых сторонах.</p>
+        <div class="rv in"><span class="kicker">детали · плюсы и минусы</span>
+            <h2 data-scr="" data-orig="3 нюанса Shadowsocks" class="in">3 нюанса Shadowsocks</h2>
+            <p class="sub">Он немолодой, но всё ещё полезный. Рассказываем, где хорош, а где подводит.</p>
         </div>
         <div class="alerts">
             <div class="alert tip rv in">
-                <span class="tag">✓ СИЛЬНАЯ СТОРОНА</span>
-                <h3>Живучесть в нестабильных сетях</h3>
-                <p>Shadowsocks создан для нестабильных сетей. При смене сети — он переподключается быстрее VLESS и WireGuard. Минимальные накладные расходы позволяют работать даже на слабых устройствах.</p>
+                <span class="tag">✓ ПЛЮС</span>
+                <h3>Терпит плохой канал</h3>
+                <p>Его стихия — связь с потерями: после переключения реконнект проворнее, чем у VLESS и WireGuard, а к железу он нетребователен и заведётся на дешёвом маршрутизаторе.</p>
                 <ul>
-                    <li>Быстрое переподключение при смене сети</li>
-                    <li>Работает на CPU с частотой от 400 МГц</li>
-                    <li>Минимальный расход батареи</li>
+                    <li>Шустрый реконнект при переключении</li>
+                    <li>Живёт на 400 МГц</li>
+                    <li>Скромный расход заряда</li>
                 </ul>
             </div>
             <div class="alert warn rv d1 in">
-                <span class="tag">⚠ СЛАБАЯ СТОРОНА</span>
-                <h3>Ограничения в нестабильных сетях</h3>
-                <p>В нестабильных сетях Shadowsocks 2022 работает, но его устойчивость ниже. VLESS Reality в таких условиях стабильнее за счёт TLS 1.3.</p>
+                <span class="tag">⚠ МИНУС</span>
+                <h3>Не спасёт от всего</h3>
+                <p>При активной фильтрации запаса прочности меньше: VLESS Reality здесь надёжнее за счёт TLS 1.3.</p>
                 <ul>
-                    <li>Устойчивость ниже, чем у VLESS Reality</li>
-                    <li>Рекомендуем VLESS Reality как основной</li>
-                    <li>Shadowsocks — как резервный протокол</li>
+                    <li>Уступает VLESS Reality</li>
+                    <li>VLESS Reality — основным</li>
+                    <li>Shadowsocks — резерв</li>
                 </ul>
             </div>
             <div class="alert info rv d2 in">
                 <span class="tag">ℹ В 3SET</span>
-                <h3>Используем Shadowsocks 2022 по умолчанию</h3>
-                <p>На всех серверах 3set развёрнут Shadowsocks 2022 с шифром 2022-blake3-aes-256-gcm. Это последняя версия протокола с защитой от replay-атак и поддержкой single-port multi-user. Классические версии SS и SS-AEAD доступны по запросу.</p>
+                <h3>Наш набор: SS-2022</h3>
+                <p>По всему периметру развёрнут Shadowsocks 2022 с методом 2022-blake3-aes-256-gcm: стойкость к повторам и мультиюзер на едином порту. Древние SS и SS-AEAD доступны по запросу.</p>
                 <ul>
-                    <li>Шифр: 2022-blake3-aes-256-gcm</li>
-                    <li>Защита от replay-атак через PSK</li>
-                    <li>Single-port multi-user — один порт на всех пользователей</li>
-                    <li>Автоматическая ротация ключей</li>
+                    <li>Метод 2022-blake3-aes-256-gcm</li>
+                    <li>PSK против повторов</li>
+                    <li>Единый порт для абонентов</li>
+                    <li>Ротация ключей сама</li>
                 </ul>
             </div>
         </div>
@@ -848,33 +847,33 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
 <section id="setup" style="padding-top:0">
     <div class="wrap">
         <div class="rv in"><span class="kicker">06 · настройка</span>
-            <h2 data-scr="" data-orig="Настройка Shadowsocks на ваших устройствах" class="in">Настройка Shadowsocks на ваших устройствах</h2>
-            <p class="sub">Ключ Shadowsocks работает во всех клиентах 3set — на любой платформе. Выберите устройство и следуйте инструкции.</p>
+            <h2 data-scr="" data-orig="Shadowsocks на вашем гаджете" class="in">Shadowsocks на вашем гаджете</h2>
+            <p class="sub">Единый ключ годится для любой программы 3set. Берите свою систему и идите по шагам.</p>
         </div>
         <div class="setup-grid">
             <a class="setup rv in" href="/ios/">
                 <div class="setup-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 12.54c-.03-2.9 2.37-4.3 2.48-4.37-1.35-1.97-3.45-2.24-4.2-2.27-1.79-.18-3.49 1.05-4.4 1.05-.9 0-2.3-1.03-3.79-1-1.95.03-3.74 1.13-4.74 2.87-2.02 3.5-.52 8.69 1.45 11.54.96 1.4 2.11 2.96 3.62 2.9 1.45-.06 2-.94 3.76-.94s2.25.94 3.79.91c1.57-.03 2.56-1.42 3.52-2.83 1.1-1.62 1.56-3.19 1.58-3.27-.03-.02-3.04-1.17-3.07-4.59z"/></svg></div>
-                <div><b>iPhone и iPad</b><span>ИНСТРУКЦИЯ →</span></div>
+                <div><b>iPhone и iPad</b><span>ПЕРЕЙТИ К ГАЙДУ →</span></div>
             </a>
             <a class="setup rv d1 in" href="/android/">
                 <div class="setup-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.2 8.6h9.6c.5 0 .9.4.9.9v9.3c0 .5-.4.9-.9.9H7.2c-.5 0-.9-.4-.9-.9V9.5c0-.5.4-.9.9-.9zm-3 1c.5 0 .9.4.9.9v5c0 .5-.4.9-.9.9s-.9-.4-.9-.9v-5c0-.5.4-.9.9-.9zm15.6 0c.5 0 .9.4.9.9v5c0 .5-.4.9-.9.9s-.9-.4-.9-.9v-5c0-.5.4-.9.9-.9z"/></svg></div>
-                <div><b>Android</b><span>ИНСТРУКЦИЯ →</span></div>
+                <div><b>Android</b><span>ПЕРЕЙТИ К ГАЙДУ →</span></div>
             </a>
             <a class="setup rv d2 in" href="/windows/">
                 <div class="setup-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l8-1.1v7.1H3V5.5zm0 13l8 1.1v-7.1H3v6zM12 4.2L21 3v8.5h-9V4.2zm0 15.6L21 21v-8.5h-9v7.3z"/></svg></div>
-                <div><b>Windows</b><span>ИНСТРУКЦИЯ →</span></div>
+                <div><b>Windows</b><span>ПЕРЕЙТИ К ГАЙДУ →</span></div>
             </a>
             <a class="setup rv in" href="/mac/">
                 <div class="setup-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 18h20"/></svg></div>
-                <div><b>macOS</b><span>ИНСТРУКЦИЯ →</span></div>
+                <div><b>macOS</b><span>ПЕРЕЙТИ К ГАЙДУ →</span></div>
             </a>
             <a class="setup rv d1 in" href="/smart-tv/">
                 <div class="setup-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M9 21h6m-3-4v4"/></svg></div>
-                <div><b>Smart TV</b><span>ИНСТРУКЦИЯ →</span></div>
+                <div><b>Smart TV</b><span>ПЕРЕЙТИ К ГАЙДУ →</span></div>
             </a>
             <a class="setup rv d2 in" href="/router/">
                 <div class="setup-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="12" width="18" height="7" rx="1.5"/><path d="M7 12V8m10 4V6"/></svg></div>
-                <div><b>Роутер · OpenWrt</b><span>ИНСТРУКЦИЯ →</span></div>
+                <div><b>Роутер · OpenWrt</b><span>ПЕРЕЙТИ К ГАЙДУ →</span></div>
             </a>
         </div>
     </div>
@@ -884,16 +883,16 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
 <!-- ═══════════ FAQ ═══════════ -->
 <section id="faq">
     <div class="wrap">
-        <div class="rv in" style="text-align:center"><span class="kicker">faq · shadowsocks</span><h2 data-scr="" data-orig="Частые вопросы про Shadowsocks" class="in">Частые вопросы про Shadowsocks</h2></div>
+        <div class="rv in" style="text-align:center"><span class="kicker">faq · shadowsocks</span><h2 data-scr="" data-orig="Спрашивали — отвечаем" class="in">Спрашивали — отвечаем</h2></div>
         <div class="faq-wrap">
-            <div class="acc-item rv in"><button class="acc-q">Shadowsocks — это VPN?<span class="ic">+</span></button><div class="acc-a"><p>Технически — нет. Shadowsocks это зашифрованный прокси (SOCKS5), а не полноценный VPN. Он не создаёт виртуальный сетевой адаптер и не пропускает через себя весь трафик системы по умолчанию. Но в связке с TUN-режимом в клиенте (INCY, Happ, FlClashX) он работает как полноценный VPN — весь трафик идёт через зашифрованный туннель.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">В чём разница между Shadowsocks и VLESS Reality?<span class="ic">+</span></button><div class="acc-a"><p>VLESS Reality использует TLS 1.3 с валидным сертификатом и обеспечивает повышенную защиту соединения. Shadowsocks шифрует трафик и отличается минимальными накладными расходами. В нестабильных сетях VLESS Reality стабильнее, в обычных сетях Shadowsocks быстрее и легче.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">Какую версию Shadowsocks использовать?<span class="ic">+</span></button><div class="acc-a"><p>Только Shadowsocks 2022 с шифром 2022-blake3-aes-256-gcm. Классические версии (SS, SS-AEAD) считаются небезопасными — они уязвимы к replay-атакам и active probing. В 3set по умолчанию используется именно SS-2022 на всех серверах.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">Shadowsocks работает в России?<span class="ic">+</span></button><div class="acc-a"><p>Да. Shadowsocks 2022 подходит для повседневных задач. VLESS Reality обеспечивает более высокую защиту за счёт TLS 1.3 — его рекомендуем как основной, Shadowsocks — как резервный.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">Можно ли использовать Shadowsocks для торрентов?<span class="ic">+</span></button><div class="acc-a"><p>Да, Shadowsocks поддерживает UDP и работает с торрент-трафиком. Но для P2P лучше WireGuard — у него ниже накладные расходы и выше скорость на больших объёмах. Shadowsocks подойдёт, если WireGuard недоступен в вашей сети.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">Почему Shadowsocks быстрее VLESS Reality?<span class="ic">+</span></button><div class="acc-a"><p>Не всегда быстрее, но часто — да. VLESS Reality добавляет overhead на TLS-рукопожатие. Shadowsocks — минималистичный протокол с меньшим количеством слоёв. На слабых CPU (роутеры, старые телефоны) Shadowsocks даёт выигрыш 10–15%.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">Какой шифр выбрать — AES-256-GCM или ChaCha20?<span class="ic">+</span></button><div class="acc-a"><p>На современных устройствах (с AES-NI) — AES-256-GCM, он быстрее. На старых ARM-процессорах без аппаратного AES — ChaCha20-IETF-Poly1305, он не зависит от AES-NI и работает стабильнее. В Shadowsocks 2022 по умолчанию используется 2022-blake3-aes-256-gcm — это оптимальный выбор для большинства устройств.</p></div></div>
-            <div class="acc-item rv in"><button class="acc-q">Можно ли переключаться между протоколами на лету?<span class="ic">+</span></button><div class="acc-a"><p>Да. В клиентах INCY, Happ и FlClashX можно добавить несколько профилей — один VLESS Reality, другой Shadowsocks, третий WireGuard. Переключение между ними — в один тап. Если один протокол недоступен — сразу переходите на другой без переустановки ключа.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Shadowsocks считается VPN?<span class="ic">+</span></button><div class="acc-a"><p>Строго говоря, нет: это зашифрованный SOCKS5-прокси, а не полноценная виртуальная частная сеть. Он не создаёт сетевой адаптер и по умолчанию не забирает весь поток системы. Но с TUN-режимом в программе (INCY, Happ, FlClashX) ведёт себя как VPN: всё уходит в запечатанный туннель.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Чем отличается от VLESS Reality?<span class="ic">+</span></button><div class="acc-a"><p>VLESS Reality опирается на TLS 1.3 с валидным сертификатом и даёт более высокую защиту канала. Shadowsocks тоже прячет содержимое, но с минимальными издержками. В скачущей сети VLESS Reality живучее, в ровной Shadowsocks проворнее и легче.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Какая ревизия безопасна?<span class="ic">+</span></button><div class="acc-a"><p>Только SS-2022 с методом 2022-blake3-aes-256-gcm. Древние SS и SS-AEAD уже признаны небезопасными: они уязвимы к повторам и активному зондированию. У 3set по умолчанию стоит именно SS-2022 на всех узлах.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Работает ли в РФ?<span class="ic">+</span></button><div class="acc-a"><p>Да, для повседневных задач его хватает. Но VLESS Reality за счёт TLS 1.3 даёт более высокую защиту — его советуем как основной, а Shadowsocks как запасной.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">А торренты пойдут?<span class="ic">+</span></button><div class="acc-a"><p>UDP поддерживается, так что торрент-поток пройдёт. Но для P2P предпочтительнее WireGuard: ниже издержки и выше скорость на больших объёмах. Shadowsocks пригодится, если WireGuard в вашей сети недоступен.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Он правда проворнее VLESS?<span class="ic">+</span></button><div class="acc-a"><p>Не всегда, но часто. VLESS Reality тратит время на TLS-обмен, а у Shadowsocks меньше слоёв. На хилых процессорах (маршрутизаторы, давние телефоны) выигрыш достигает 10–15%.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">AES-256-GCM или ChaCha20?<span class="ic">+</span></button><div class="acc-a"><p>На современных чипах с AES-NI быстрее AES-256-GCM. На давних ARM без аппаратного AES стабильнее ChaCha20-IETF-Poly1305: он от AES-NI не зависит. В SS-2022 по умолчанию стоит 2022-blake3-aes-256-gcm — оптимум для большинства.</p></div></div>
+            <div class="acc-item rv in"><button class="acc-q">Можно менять схему на ходу?<span class="ic">+</span></button><div class="acc-a"><p>Да. В INCY, Happ и FlClashX держите несколько профилей: один VLESS Reality, второй Shadowsocks, третий WireGuard. Переход одним тапом: если один недоступен, сразу берите другой без переустановки ключа.</p></div></div>
         </div>
     </div>
 </section>
@@ -903,20 +902,19 @@ footer a{color:var(--muted)} footer a:hover{color:var(--lime)}
 <section id="cta">
     <div class="wrap">
         <div class="cta-band rv in">
-            <h2>Попробуйте Shadowsocks 2022 на всех серверах 3set</h2>
-            <p>На всех 41 серверах 3set включён Shadowsocks 2022 «из коробки». Подключение за 1 минуту — картой РФ или криптой. 7 дней гарантии возврата.</p>
+            <h2>SS-2022 ждёт вас на любом узле</h2>
+            <p>Доступен из коробки по всему периметру 3set. Подключение занимает минуту, оплата картой РФ или криптой, семь суток на возврат.</p>
             <div class="cta-actions">
-                <a class="btn btn-lime" href="https://dash.3set.online" target="_blank" rel="noopener">Купить подписку →</a>
-                <a class="btn btn-ghost" href="/#protocols">Все технологии 3set</a>
+                <a class="btn btn-lime" href="https://dash.3set.online" target="_blank" rel="noopener">Оформить доступ →</a>
+                <a class="btn btn-ghost" href="/#protocols">Другие схемы 3set</a>
             </div>
-            <div class="cta-guar"><span>✓ ПРОБНЫЙ ПЕРИОД 1 ДЕНЬ</span><span>✓ БЕЗ ЛОГОВ</span><span>✓ МИР / СБП / CRYPTO</span><span>✓ ПОДДЕРЖКА 24/7</span></div>
+            <div class="cta-guar"><span>✓ СУТКИ НА ТЕСТ</span><span>✓ ЛОГИ НЕ ХРАНИМ</span><span>✓ МИР · СБП · КРИПТА</span><span>✓ ОПЕРАТОР НА СВЯЗИ 24/7</span></div>
         </div>
     </div>
 </section>
 
 
 <!-- ═══════════ FOOTER ═══════════ -->
-
 <footer><div class="wrap">
   <div class="f-grid">
     <div class="f-about"><a class="logo" href="/" style="color:var(--ink)"><svg viewBox="0 0 32 32" fill="none" width="28" height="28" aria-hidden="true"><path d="M16 3l10 4.5V15c0 7-4.5 11-10 13C10.5 26 6 22 6 15V7.5L16 3z" stroke="#b7ff45" stroke-width="2.2"/><path d="M11 16l3.5 3.5L21 13" stroke="#b7ff45" stroke-width="2.4" stroke-linecap="round"/></svg><span>3<em>set</em><span class="tld">.online</span></span></a><p>Виртуальная частная сеть нового поколения. Приватный и стабильный доступ.</p></div>

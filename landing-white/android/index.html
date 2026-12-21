@@ -287,10 +287,42 @@ footer{background:var(--bg-2);color:var(--muted);padding:54px 0 28px;border-top:
   </div>
 </section>
 
+<section id="android-extra" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">04 · настройки Android</span>
+      <h2>Приватный DNS, «всегда включённый VPN» и рабочий профиль</h2>
+      <p class="sub">Три системные настройки, из-за которых VPN может работать не так, как вы ожидаете.</p>
+    </div>
+    <div class="tips-grid" style="grid-template-columns:repeat(2,1fr)">
+      <article class="card tip reveal">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18"/><path d="M12 3a15 15 0 0 0 0 18"/></svg></div>
+        <h3>Приватный DNS</h3>
+        <p>Если в системе включён приватный DNS, он может конфликтовать с VPN и менять картину утечек. Проверьте: Настройки → Сеть → Приватный DNS (путь зависит от версии). Для диагностики поставьте «Авто» и отдельно проверьте DNS.</p>
+      </article>
+      <article class="card tip reveal d1">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <h3>Всегда включённый VPN</h3>
+        <p>В настройках VPN есть «Всегда включённый VPN» и «Блокировать соединения без VPN». Это защищает, но при смене сервера или подписки может оставить телефон без сети. Отключайте на время диагностики.</p>
+      </article>
+      <article class="card tip reveal">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+        <h3>Рабочий профиль</h3>
+        <p>В рабочем профиле Android свои приложения и свои VPN-настройки. Корпоративный VPN может конфликтовать с личным: проверьте, в каком профиле запущен клиент и куда идёт трафик.</p>
+      </article>
+      <article class="card tip reveal d1">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg></div>
+        <h3>Раздельное туннелирование</h3>
+        <p>Если приложение исключено из VPN, оно ходит напрямую. Проверьте список исключений: банк может работать, а нужный сервис — нет, или наоборот.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
 <section id="faq" style="padding-top:0">
   <div class="wrap">
     <div class="sec-head reveal" style="text-align:center">
-      <span class="kicker" style="justify-content:center">04 · faq</span>
+      <span class="kicker" style="justify-content:center">05 · faq</span>
       <h2>Разбор частых ситуаций на Android</h2>
     </div>
     <div class="faq-wrap">

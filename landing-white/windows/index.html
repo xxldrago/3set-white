@@ -322,10 +322,41 @@ footer{background:var(--bg-2);color:var(--muted);padding:54px 0 28px;border-top:
     <div class="note" style="margin-top:18px"><b>Как понять, что режим правильный:</b> на главном экране клиента обычно написано TUN, System Proxy или Direct. Если выбран Direct, трафик идёт без VPN, даже когда кнопка выглядит включённой.</div>
   </div>
 </section>
+<section id="windows-extra" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">05 · система</span>
+      <h2>Windows 10 и 11: что проверить кроме клиента</h2>
+      <p class="sub">Четыре вещи, из-за которых VPN может работать не так, как ожидается.</p>
+    </div>
+    <div class="tips-grid" style="grid-template-columns:repeat(2,1fr)">
+      <article class="card tip reveal">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18"/><path d="M12 3a15 15 0 0 0 0 18"/></svg></div>
+        <h3>IPv6 и утечки</h3>
+        <p>Если туннель обрабатывает только IPv4, часть трафика по IPv6 может идти мимо VPN. Проверьте IP и DNS на /blog/utechki-dns-ip-webrtc/ и /blog/kak-proverit-vpn/. Если IPv6 не нужен, его можно отключить на адаптере, но это меняет настройки сети.</p>
+      </article>
+      <article class="card tip reveal d1">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/></svg></div>
+        <h3>Виртуальные адаптеры</h3>
+        <p>Hyper-V, WSL, VirtualBox и VMware создают свои сетевые интерфейсы. Они могут влиять на маршрут и метрику адаптера. Если VPN ведёт себя странно, отключите лишние виртуальные адаптеры на время диагностики.</p>
+      </article>
+      <article class="card tip reveal d2">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+        <h3>Несколько пользователей</h3>
+        <p>VPN работает в рамках сеанса пользователя. Если на компьютере несколько учётных записей, подключение в одной не защищает другую. Проверьте, под какой учётной записью запущен клиент.</p>
+      </article>
+      <article class="card tip reveal d2">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+        <h3>Шифрованный DNS</h3>
+        <p>Windows 11 умеет DNS поверх HTTPS. Если он включён для адаптера или приложения, DNS может идти не туда, куда вы думаете. Сверьте настройки и проверьте DNS отдельно от IP.</p>
+      </article>
+    </div>
+  </div>
+</section>
 <section id="faq" style="padding-top:0">
   <div class="wrap">
     <div class="sec-head reveal" style="text-align:center">
-      <span class="kicker" style="justify-content:center">05 · faq</span>
+      <span class="kicker" style="justify-content:center">06 · faq</span>
       <h2>Вопросы, которые возникают чаще всего</h2>
     </div>
     <div class="faq-wrap">

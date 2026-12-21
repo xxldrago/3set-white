@@ -14,6 +14,8 @@
 <link rel="preload" href="/assets/support-intake.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="/assets/support-intake.css"></noscript>
 <style>
+@import url('/assets/fonts-variable.css');
+
 :root{
     --bg:#f6f4ee; --bg2:#eeebe1; --panel:#ffffff; --panel2:#fbfaf5;
     --line:#e4dfd1; --line2:#cec7b4;
@@ -329,6 +331,8 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="3set">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "@id": "https://3set.online/#organization", "name": "3set", "url": "https://3set.online/", "logo": "https://white.3set.online/assets/icons/icon-512.png", "email": "support@3set.online"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "@id": "https://white.3set.online/#website", "name": "3set · VPN", "url": "https://white.3set.online/", "inLanguage": "ru", "publisher": {"@id": "https://3set.online/#organization"}}</script>
 </head>
 <body>
 <!-- Yandex.Metrika noscript -->
@@ -726,7 +730,7 @@ footer{background:var(--ink);color:#b6c3b7;padding:60px 0 30px}
 <!-- ═══════════ CHAT ═══════════ -->
 <button id="chatBtn" aria-label="Открыть чат поддержки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12c0 4.4-4 8-9 8-1.1 0-2.2-.2-3.1-.5L4 21l1.3-3.6C4.5 16 4 14.1 4 12c0-4.4 4-8 8-8s9 3.6 9 8z" fill="currentColor" stroke="none"></path></svg></button>
 <div id="chatPanel" role="dialog" aria-label="Чат поддержки">
-    <div class="chat-hd"><span class="av">А</span><div>Аня · поддержка 3set<small>онлайн · отвечает ~5 мин</small></div></div>
+    <div class="chat-hd"><span class="av">А</span><div>Аня · поддержка 3set<small>отвечает в течение рабочего дня</small></div></div>
     <div id="chatMsgs"></div>
     <div class="chat-chips"><button data-q="Как настроить VPN?">С чего начать?</button><button data-q="Какой протокол выбрать?">Выбор протокола</button><button data-q="Где купить подписку?">Купить подписку</button></div>
     <div class="chat-in"><input id="chatInput" type="text" placeholder="Напишите сообщение…" aria-label="Сообщение"><button id="chatSend" aria-label="Отправить">➤</button></div>

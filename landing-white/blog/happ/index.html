@@ -27,12 +27,16 @@
   "description": "Как добавить подписку, выбрать сервер и что делать, если Happ пишет «не удалось подключиться».",
   "url": "https://white.3set.online/blog/happ/",
   "inLanguage": "ru",
-  "dateModified": "2026-12-16",
-  "publisher": { "@type": "Organization", "name": "3set.online", "url": "https://white.3set.online/" }
+  "dateModified": "2026-12-21",
+  "author": { "@type": "Organization", "name": "Редакция 3set", "url": "https://white.3set.online/about/" },
+  "publisher": { "@id": "https://3set.online/#organization" },
+  "mainEntityOfPage": { "@type": "WebPage", "@id": "https://white.3set.online/blog/happ/" }
 }
 </script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "@id": "https://3set.online/#organization", "name": "3set", "url": "https://3set.online/", "logo": "https://white.3set.online/assets/icons/icon-512.png", "email": "support@3set.online"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "@id": "https://white.3set.online/#website", "name": "3set · VPN", "url": "https://white.3set.online/", "inLanguage": "ru", "publisher": {"@id": "https://3set.online/#organization"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://white.3set.online/"}, {"@type": "ListItem", "position": 2, "name": "Блог", "item": "https://white.3set.online/blog/"}, {"@type": "ListItem", "position": 3, "name": "Happ VPN: настройка и частые ошибки", "item": "https://white.3set.online/blog/happ/"}]}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Happ бесплатный?", "acceptedAnswer": {"@type": "Answer", "text": "Приложение может быть бесплатным, серверы и подписка оплачиваются отдельно."}}, {"@type": "Question", "name": "Happ продаёт VPN?", "acceptedAnswer": {"@type": "Answer", "text": "Happ — клиент, серверы выдаёт сервис."}}, {"@type": "Question", "name": "Какой ключ вставлять?", "acceptedAnswer": {"@type": "Answer", "text": "То, что дал сервис: подписка/конфигурационная ссылка/QR."}}, {"@type": "Question", "name": "Не работает после обновления.", "acceptedAnswer": {"@type": "Answer", "text": "Обновить подписку, перезапустить, сменить сервер."}}, {"@type": "Question", "name": "На каких устройствах.", "acceptedAnswer": {"@type": "Answer", "text": "Актуальный список платформ проверять в официальном источнике."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Happ бесплатный?", "acceptedAnswer": {"@type": "Answer", "text": "Приложение может быть бесплатным, серверы и подписка оплачиваются отдельно."}}, {"@type": "Question", "name": "Happ продаёт VPN?", "acceptedAnswer": {"@type": "Answer", "text": "Happ — клиент, серверы выдаёт сервис."}}, {"@type": "Question", "name": "Какой ключ вставлять?", "acceptedAnswer": {"@type": "Answer", "text": "То, что дал сервис: подписка/конфигурационная ссылка/QR."}}, {"@type": "Question", "name": "Не работает после обновления.", "acceptedAnswer": {"@type": "Answer", "text": "Обновить подписку, перезапустить, сменить сервер."}}, {"@type": "Question", "name": "На каких устройствах.", "acceptedAnswer": {"@type": "Answer", "text": "Актуальный список платформ проверять в официальном источнике."}}, {"@type": "Question", "name": "Почему Happ не подключается?", "acceptedAnswer": {"@type": "Answer", "text": "Нет разрешения VPN, включён второй VPN, сервер недоступен или подписка устарела."}}, {"@type": "Question", "name": "Сколько устройств можно?", "acceptedAnswer": {"@type": "Answer", "text": "По тарифу 3set: 2, 3 или 10 плюс роутер."}}]}</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -118,7 +122,7 @@
         <h1>Happ VPN: настройка и частые ошибки</h1>
         <p class="lead">Как добавить подписку, выбрать сервер и что делать, если Happ пишет «не удалось подключиться».</p>
         <div class="meta-row">
-          <span class="pill"><i class="live-dot"></i> ≈ 3 мин чтения</span>
+          <span class="pill"><i class="live-dot"></i> ≈ 4 мин чтения</span>
           <span class="pill">Проверено редакцией 3set</span>
           <span class="spacer"></span>
           <button class="btn btn-ghost btn-sm" id="copyLink">
@@ -133,9 +137,9 @@
       <details class="ssot">
         <summary>Откуда цифры в блоке выше · единый источник фактов</summary>
         <ul>
-          <li><code>41 сервер</code> — владелец: администратор; источник: ARTEMIDA_API + администратор; проверено: 2026-12-16; обновляется при добавлении/снятии сервера.</li>
-          <li><code>99.98% аптайм за 90 дней</code> — владелец: администратор; проверено: 2026-12-16; обновляется ежемесячно.</li>
-          <li><code>3 протокола в стеке</code> — VLESS Reality, Shadowsocks, WireGuard; владелец: администратор; проверено: 2026-12-16; обновляется при смене стека.</li>
+          <li><code>41 сервер</code> — владелец: администратор; источник: ARTEMIDA_API + администратор; проверено: 2026-12-21; обновляется при добавлении/снятии сервера.</li>
+          <li><code>99.98% аптайм за 90 дней</code> — владелец: администратор; проверено: 2026-12-21; обновляется ежемесячно.</li>
+          <li><code>3 протокола в стеке</code> — VLESS Reality, Shadowsocks, WireGuard; владелец: администратор; проверено: 2026-12-21; обновляется при смене стека.</li>
         </ul>
       </details>
         <div class="card fact"><div class="v" data-count="99.98" data-decimals="2" data-suffix="%">0</div><div class="l">Аптайм за 90 дней</div></div>
@@ -151,30 +155,45 @@
 <ol><li>Скачайте Happ только из официального магазина приложений или официального источника проекта.</li><li>Не ставьте моды, «премиум»-копии и APK из случайных каналов.</li><li>Разрешите приложению создать VPN-соединение (системный запрос).</li></ol>
 <p>Доступность магазинов и самого приложения меняется; проверяйте актуально в официальном источнике. Подробно для компьютера: <a href="/blog/happ-na-pk/">Happ VPN на ПК: Windows и macOS</a>.</p>
 </section>
-<section id="s3-dobavlenie-podpiski" class="reveal"><h2>Добавление подписки</h2>
+<section id="s3-platformy" class="reveal"><h2>Платформы</h2>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Платформа</th><th>Что проверить</th></tr></thead><tbody><tr><td>iOS</td><td>официальный магазин, разрешение VPN</td></tr><tr><td>Android</td><td>официальный магазин или источник, без модов</td></tr><tr><td>Windows</td><td>установщик и права администратора: <a href="/blog/happ-na-pk/">Happ VPN на ПК: Windows и macOS</a></td></tr><tr><td>macOS</td><td>разрешение VPN-конфигурации: <a href="/blog/happ-na-pk/">Happ VPN на ПК: Windows и macOS</a></td></tr><tr><td>TV</td><td>способ установки и управление с пульта; поддержку сверяйте в источнике</td></tr></tbody></table></div>
+</section>
+<section id="s4-dobavlenie-podpiski" class="reveal"><h2>Добавление подписки</h2>
 <ol><li>Получите ссылку или QR-код у сервиса.</li><li>В Happ выберите добавление профиля/подписки.</li><li>Вставьте ссылку или отсканируйте QR.</li><li>Обновите подписку (если кнопка есть).</li><li>Дождитесь списка серверов.</li><li>Выберите сервер.</li><li>Нажмите подключение.</li></ol>
 <p>Названия пунктов меню отличаются по версии; суть одна.</p>
 </section>
-<section id="s4-proverka-chto-rabotaet" class="reveal"><h2>Проверка, что работает</h2>
+<section id="s5-obnovlenie-podpiski" class="reveal"><h2>Обновление подписки</h2>
+<ul class="check-list"><li>Список серверов обновляется из подписки: если он пустой, обновите её вручную.</li><li>Ссылка может истечь: тогда запросите новую у 3set.</li><li>Если серверы пропали после оплаты, проверьте, что подписка активна в кабинете.</li><li>Не добавляйте вторую подписку, если достаточно обновить существующую.</li></ul>
+</section>
+<section id="s6-proverka-chto-rabotaet" class="reveal"><h2>Проверка, что работает</h2>
 <ul class="check-list"><li>Откройте сервис «мой IP».</li><li>Страна и адрес совпадают с выбранным сервером?</li><li>Открывается ли нужный сайт?</li><li>Не включён ли второй VPN?</li><li>Есть ли DNS-утечки? См. <a href="/blog/dns-i-vpn/">DNS и VPN: утечки и настройка</a>, <a href="/blog/kak-proverit-vpn/">Как проверить VPN: IP, DNS, утечки</a>.</li></ul>
 </section>
-<section id="s5-chastye-oshibki" class="reveal"><h2>Частые ошибки</h2>
-<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ошибка</th><th>Вероятная причина</th><th>Что делать</th></tr></thead><tbody><tr><td>«Не удалось подключиться к серверу»</td><td>сервер недоступен</td><td>другой сервер; обновить подписку</td></tr><tr><td>Подписка не добавляется</td><td>включён другой VPN; старая ссылка</td><td>отключить; добавить заново</td></tr><tr><td>Все серверы «красные»</td><td>подписка не загрузилась; сеть</td><td><a href="/blog/vse-servery-krasnye/">Все серверы VPN красные: причины и решение</a></td></tr><tr><td>Подключено, но интернета нет</td><td>DNS; маршрут; сервер</td><td><a href="/blog/podklyucheno-no-interneta/">VPN подключён, но интернета нет: что делать</a></td></tr><tr><td>Не работает на мобильном, работает на Wi-Fi</td><td>DPI; оператор</td><td>другой протокол/сервер</td></tr><tr><td>TLS / Xray / 502 ошибки</td><td>разные причины</td><td>гайд вендора; поддержка</td></tr></tbody></table></div>
+<section id="s7-chastye-oshibki" class="reveal"><h2>Частые ошибки</h2>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ошибка</th><th>Вероятная причина</th><th>Что делать</th></tr></thead><tbody><tr><td>«Не удалось подключиться к серверу»</td><td>сервер недоступен</td><td>другой сервер; обновить подписку</td></tr><tr><td>Подписка не добавляется</td><td>включён другой VPN; старая ссылка</td><td>отключить; добавить заново</td></tr><tr><td>Все серверы «красные»</td><td>подписка не загрузилась; сеть</td><td><a href="/blog/vse-servery-krasnye/">Все серверы VPN красные: причины и решение</a></td></tr><tr><td>Подключено, но интернета нет</td><td>DNS; маршрут; сервер</td><td><a href="/blog/podklyucheno-no-interneta/">VPN подключён, но интернета нет: что делать</a></td></tr><tr><td>Не работает на мобильном, работает на Wi-Fi</td><td>DPI; оператор</td><td>другой протокол/сервер</td></tr><tr><td>TLS / Xray / 502 ошибки</td><td>разные причины</td><td>гайд вендора; поддержка</td></tr><tr><td>Открывается, но не подключается</td><td>нет разрешения VPN/TUN; второй VPN</td><td>разрешения; перезапуск; переустановка</td></tr><tr><td>После обновления всё сломалось</td><td>устаревшая подписка; кэш</td><td>обновить подписку; перезапустить; сменить сервер</td></tr></tbody></table></div>
 </section>
-<section id="s6-marshrutizaciya" class="reveal"><h2>Маршрутизация</h2>
+<section id="s8-happ-ili-karing" class="reveal"><h2>Happ или Karing</h2>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Критерий</th><th>Happ</th><th>Karing</th></tr></thead><tbody><tr><td>Простота</td><td>проще для старта</td><td>больше настроек</td></tr><tr><td>Маршрутизация</td><td>базовая</td><td>гибкая</td></tr><tr><td>Когда выбрать</td><td>нужен быстрый старт</td><td>нужны профили и маршруты</td></tr></tbody></table></div>
+<p>Оба клиента работают с подпиской 3set. «Лучший» зависит от задачи: <a href="/blog/kakie-vpn-klienty/">VPN-клиенты: какой выбрать</a>.</p>
+</section>
+<section id="s9-marshrutizaciya" class="reveal"><h2>Маршрутизация</h2>
 <p>Если есть split tunneling / маршрутизация:</p>
 <ul class="check-list"><li>весь трафик через VPN или только выбранное;</li><li>проверьте, что нужные приложения не исключены;</li><li>российские сервисы можно исключать только если это вам нужно.</li></ul>
 </section>
-<section id="s7-faq" class="reveal"><h2>FAQ</h2>
+<section id="s10-faq" class="reveal"><h2>FAQ</h2>
 <div class="faq"><div class="faq-item"><button class="faq-q" aria-expanded="false">Happ бесплатный?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="faq-a"><div><p>Приложение может быть бесплатным, серверы и подписка оплачиваются отдельно.</p></div></div></div></div>
 <div class="faq"><div class="faq-item"><button class="faq-q" aria-expanded="false">Happ продаёт VPN?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="faq-a"><div><p>Happ — клиент, серверы выдаёт сервис.</p></div></div></div></div>
 <div class="faq"><div class="faq-item"><button class="faq-q" aria-expanded="false">Какой ключ вставлять?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="faq-a"><div><p>То, что дал сервис: подписка/конфигурационная ссылка/QR.</p></div></div></div></div>
 <div class="faq"><div class="faq-item"><button class="faq-q" aria-expanded="false">Не работает после обновления.<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="faq-a"><div><p>Обновить подписку, перезапустить, сменить сервер.</p></div></div></div></div>
 <div class="faq"><div class="faq-item"><button class="faq-q" aria-expanded="false">На каких устройствах.<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="faq-a"><div><p>Актуальный список платформ проверять в официальном источнике.</p></div></div></div></div>
+<div class="faq"><div class="faq-item"><button class="faq-q" aria-expanded="false">Почему Happ не подключается?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="faq-a"><div><p>Нет разрешения VPN, включён второй VPN, сервер недоступен или подписка устарела.</p></div></div></div></div>
+<div class="faq"><div class="faq-item"><button class="faq-q" aria-expanded="false">Сколько устройств можно?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="faq-a"><div><p>По тарифу 3set: 2, 3 или 10 плюс роутер.</p></div></div></div></div>
 </section>
-<section id="s8-ogranicheniya" class="reveal"><h2>Ограничения</h2>
+<section id="s11-ogranicheniya" class="reveal"><h2>Ограничения</h2>
 <p>Не описаны элементы интерфейса, зависящие от версии. Для точного пути по меню смотреть документацию Happ. Не гарантируется работа в жёстких ограничениях сети.</p>
-</section>
+</section><div class="author-box">
+<p><strong>Автор:</strong> <a href="/about/">редакция 3set</a> · <strong>Проверено:</strong> 21 декабря 2026</p>
+<p class="author-note">Как мы готовим материалы: <a href="/editorial-policy/">редакционная политика</a>.</p>
+</div>
       <!-- commercial-tail -->
 <div class="callout info commercial-tail">
   <span class="kicker">Что дальше</span>
@@ -188,7 +207,7 @@
     <aside class="toc" aria-label="Оглавление статьи">
       <div class="card toc-card">
         <div class="kicker toc-title">Оглавление</div>
-        <ul class="toc-list" id="tocList"><li><a href="#s1-chto-takoe-happ">Что такое Happ</a></li><li><a href="#s2-ustanovka">Установка</a></li><li><a href="#s3-dobavlenie-podpiski">Добавление подписки</a></li><li><a href="#s4-proverka-chto-rabotaet">Проверка, что работает</a></li><li><a href="#s5-chastye-oshibki">Частые ошибки</a></li><li><a href="#s6-marshrutizaciya">Маршрутизация</a></li><li><a href="#s7-faq">FAQ</a></li><li><a href="#s8-ogranicheniya">Ограничения</a></li></ul>
+        <ul class="toc-list" id="tocList"><li><a href="#s1-chto-takoe-happ">Что такое Happ</a></li><li><a href="#s2-ustanovka">Установка</a></li><li><a href="#s3-platformy">Платформы</a></li><li><a href="#s4-dobavlenie-podpiski">Добавление подписки</a></li><li><a href="#s5-obnovlenie-podpiski">Обновление подписки</a></li><li><a href="#s6-proverka-chto-rabotaet">Проверка, что работает</a></li><li><a href="#s7-chastye-oshibki">Частые ошибки</a></li><li><a href="#s8-happ-ili-karing">Happ или Karing</a></li><li><a href="#s9-marshrutizaciya">Маршрутизация</a></li><li><a href="#s10-faq">FAQ</a></li><li><a href="#s11-ogranicheniya">Ограничения</a></li></ul>
         <div class="toc-sep"></div>
         <div class="kicker" style="margin-bottom:12px">Читайте дальше</div>
         <ul class="related"><li><a href="/blog/kakie-vpn-klienty/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>VPN-клиенты: какой выбрать</a></li><li><a href="/blog/kak-polzovatsya-klyuchom/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>Как пользоваться VPN-ключом</a></li><li><a href="/blog/podpiska-ne-dobavlyaetsya/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>Подписка не добавляется в VPN: что делать</a></li><li><a href="/setup/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>Настройка</a></li></ul>

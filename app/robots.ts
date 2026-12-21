@@ -1,5 +1,4 @@
 import type { MetadataRoute } from 'next';
-import { env } from '@/lib/env';
 
 // The cabinet is mostly private; crawlers should only index the public
 // entry points (auth, partner program, help) and stay out of session,
@@ -24,6 +23,5 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    host: env.APP_BASE_URL,
   };
 }

@@ -400,10 +400,41 @@ footer{background:var(--bg-2);color:var(--muted);padding:54px 0 28px;border-top:
     </div>
   </div>
 </section>
+<section id="ios-extra" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">04 · настройки iOS</span>
+      <h2>Что может мешать на iPhone и iPad</h2>
+      <p class="sub">Четыре системные настройки, которые чаще всего объясняют «VPN не работает».</p>
+    </div>
+    <div class="tips-grid" style="grid-template-columns:repeat(2,1fr)">
+      <article class="card tip reveal">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.6 1.6A3.5 3.5 0 0 0 7 19z"/></svg></div>
+        <h3>Приватный узел iCloud</h3>
+        <p>Private Relay и VPN могут конфликтовать: оба меняют маршрут трафика. Проверьте: Настройки → Apple ID → iCloud → Приватный узел. Если он включён и VPN не работает, попробуйте выключить его на время диагностики.</p>
+      </article>
+      <article class="card tip reveal d1">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></div>
+        <h3>«Подключаться по запросу»</h3>
+        <p>Профиль VPN может включаться автоматически после перезагрузки или смены сети. Это удобно, но при диагностике мешает понять, когда туннель действительно поднялся. Настройки → VPN и управление устройством.</p>
+      </article>
+      <article class="card tip reveal d2">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2"/><path d="M6 11v2"/></svg></div>
+        <h3>Энергосбережение</h3>
+        <p>Режим низкого энергопотребления и ограничение фоновой активности могут разрывать соединение. Если VPN отваливается с выключенным экраном, проверьте расход заряда по приложению.</p>
+      </article>
+      <article class="card tip reveal d2">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+        <h3>Apple ID и регион магазина</h3>
+        <p>Доступность приложений зависит от региона App Store. Не покупайте чужие или общие Apple ID: это риск для аккаунта и данных. Если приложения нет в вашем регионе, уточните официальный путь у поддержки.</p>
+      </article>
+    </div>
+  </div>
+</section>
 <section id="faq" style="padding-top:0">
   <div class="wrap">
     <div class="sec-head reveal" style="text-align:center">
-      <span class="kicker" style="justify-content:center">04 · faq</span>
+      <span class="kicker" style="justify-content:center">05 · faq</span>
       <h2>Частые вопросы по iOS</h2>
     </div>
     <div class="faq-wrap">
